@@ -1,0 +1,1457 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<meta name="color-scheme" content="dark">
+<title>CGU Glory — Admin</title>
+<script>if(matchMedia("(pointer:coarse),(max-width:820px)").matches)document.documentElement.classList.add("lite")</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
+<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" onload="this.onload=null;this.rel='stylesheet'">
+<link rel="preload" as="style" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css"></noscript>
+<style>
+/* ==========================================================================
+   CGU Glory — Liquid Glass (iOS style) · monochrome
+   Dipakai bersama oleh login, dashboard, index, dan admin.
+   ========================================================================== */
+
+@property --glare{syntax:'<number>';inherits:true;initial-value:0}
+
+:root{
+  color-scheme:dark;
+  --bg:#000;
+  --t1:#f5f5f7; --t2:rgba(245,245,247,.64); --t3:rgba(245,245,247,.38);
+  --fill:rgba(255,255,255,.065); --fill2:rgba(255,255,255,.10); --fill3:rgba(255,255,255,.16);
+  --line:rgba(255,255,255,.11); --line2:rgba(255,255,255,.22);
+  --hi:inset 0 1px 0 rgba(255,255,255,.26),inset 0 0 0 1px rgba(255,255,255,.05),inset 0 -14px 26px -16px rgba(255,255,255,.10);
+  --sh:0 24px 60px -18px rgba(0,0,0,.75),0 2px 8px rgba(0,0,0,.4);
+  --blur:blur(26px) saturate(170%);
+  --r1:30px; --r2:22px; --r3:16px;
+  --font:"SF Pro Display","SF Pro Text",-apple-system,BlinkMacSystemFont,Inter,system-ui,"Segoe UI",sans-serif;
+  --mono:"SF Mono",ui-monospace,"JetBrains Mono",Menlo,monospace;
+  --ease:cubic-bezier(.22,1,.36,1);
+  --spring:cubic-bezier(.34,1.45,.64,1);
+  /* alias nama lama supaya inline style di JS tetap aman (semua abu) */
+  --tx:var(--t1); --dim:var(--t2); --mut:var(--t3);
+  --gold:var(--t1); --green:var(--t1); --red:var(--t2); --cyan:var(--t1);
+  --fire:var(--t1); --fire2:var(--t1); --ice:var(--t1); --ok:var(--t1); --warn:var(--t2); --err:var(--t2);
+}
+@supports (transition-timing-function:linear(0,1)){
+  :root{--spring:linear(0,.2 6%,.56 12%,.86 18%,1.04 25%,1.09 32%,1.07 40%,1.02 50%,.99 62%,1.005 78%,1)}
+}
+
+*{box-sizing:border-box;margin:0;padding:0;font-family:var(--font);-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none}
+html{scroll-behavior:auto;-webkit-text-size-adjust:100%}
+html.lenis,html.lenis body{height:auto}
+.lenis.lenis-smooth{scroll-behavior:auto!important}
+.lenis.lenis-stopped{overflow:hidden}
+body{min-height:100svh;background:var(--bg);color:var(--t1);font-size:14px;line-height:1.45;overflow-x:hidden;
+  font-feature-settings:"ss01","cv11";-webkit-font-smoothing:antialiased}
+::selection{background:rgba(255,255,255,.22);color:#fff}
+a{color:inherit;text-decoration:none}
+img{-webkit-user-drag:none}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;outline:none}
+button,.btn,.dock-item,.sq-chip,.ftab,.adm-chip-btn,.tab,.buy-banner,.nav-btn,label,.card-title,.gsel-btn{-webkit-user-select:none;user-select:none}
+button:disabled{opacity:.45;cursor:not-allowed}
+:focus{outline:none}
+:focus-visible{outline:2px solid rgba(255,255,255,.55);outline-offset:3px;border-radius:inherit}
+input:focus-visible,select:focus-visible,textarea:focus-visible{outline:none}
+::-webkit-scrollbar{width:8px;height:8px}::-webkit-scrollbar-thumb{background:rgba(255,255,255,.16);border-radius:9px;border:2px solid transparent;background-clip:padding-box}
+::-webkit-scrollbar-track{background:transparent}
+*{scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.18) transparent}
+
+/* ---------- latar: orb abu mengambang di balik kaca ---------- */
+.orbs{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none;background:radial-gradient(120% 80% at 50% -10%,#1a1a1c,#000 62%)}
+.orbs i{position:absolute;border-radius:50%;opacity:.5;will-change:transform;transform:translateZ(0)}
+.orbs i:nth-child(1){width:46vmax;height:46vmax;left:-14vmax;top:-12vmax;background:radial-gradient(circle,#9a9aa0,transparent 68%);opacity:.30}
+.orbs i:nth-child(2){width:38vmax;height:38vmax;right:-12vmax;top:22vh;background:radial-gradient(circle,#5c5c62,transparent 68%);opacity:.42}
+.orbs i:nth-child(3){width:34vmax;height:34vmax;left:18vw;bottom:-18vmax;background:radial-gradient(circle,#c9c9ce,transparent 68%);opacity:.20}
+html:not(.has-gsap) .orbs i:nth-child(1){animation:drift 24s ease-in-out infinite alternate}
+html:not(.has-gsap) .orbs i:nth-child(2){animation:drift 30s ease-in-out infinite alternate-reverse}
+html:not(.has-gsap) .orbs i:nth-child(3){animation:drift 27s ease-in-out infinite alternate}
+@keyframes drift{to{transform:translate(8vmax,6vmax) scale(1.15)}}
+
+/* ---------- permukaan kaca ---------- */
+.card,.panel,.stat,.stat-box,.buy-banner,.glass,.clan-hero,.clan-map-wrap,.glory-chart-card,.guild-card,.gi-card,.account,
+.login-card,.admin-intro,.topbar,.top,.dock,.tb-pill,.tb-avatar,.avatar-menu,.gsel-menu,.toast,
+.modal,.notice-modal,.jxe-pop-card,.launch-modal-box,.dialog,#adm-pop-card{
+  background:radial-gradient(280px circle at var(--mx,50%) var(--my,0%),rgba(255,255,255,calc(var(--glare) * .13)),transparent 62%),var(--fill);
+  -webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);
+  border:1px solid var(--line);box-shadow:var(--hi),var(--sh);
+  transition:--glare .35s ease,translate .5s var(--spring),border-color .3s,background-color .3s}
+.card:hover,.panel:hover,.stat:hover,.stat-box:hover,.buy-banner:hover,.clan-hero:hover,.clan-map-wrap:hover,.glory-chart-card:hover,
+.guild-card:hover,.gi-card:hover,.account:hover,.glass:hover,.row:hover{--glare:1}
+.stat:hover,.stat-box:hover,.guild-card:hover,.gi-card:hover,.account:hover,.buy-banner:hover{translate:0 -3px;border-color:var(--line2)}
+.card,.panel,.clan-hero,.clan-map-wrap,.glory-chart-card,.login-card,.admin-intro{border-radius:var(--r1)}
+.guild-card,.gi-card,.account,.stat,.stat-box,.buy-banner{border-radius:var(--r2)}
+/* kotak di dalam kaca: tanpa blur ganda */
+.tx-row,.row,.gc-strip,.gc-bot-tile,.gcc-kpi,.ckpi,.gi-num,.map-clan-box,.map-grp-node,.squad-bot,.dtl-kpi,.dtl-bot,.lm-info,.lm-steps-box,
+.launch-footer,.gcc-svg-box,.chart-svg-box,.jxe-pop-meta,.info,.cbars,.adm-log-row,.log{
+  background:var(--fill);border:1px solid var(--line);border-radius:var(--r3);box-shadow:inset 0 1px 0 rgba(255,255,255,.07)}
+
+/* ---------- tipografi ---------- */
+.card-title,.panel-head h2,.gcc-title,.modal-head h3,.lm-tt,.jxe-pop-tt,.notice-title,.lg-title,.intro-title{font-weight:650;letter-spacing:-.015em}
+.card-title{font-size:18px}
+.field label,.stat .label,.stat-box .lbl,.k,.l,.lbl,.intro-kicker,.pop-kicker,.lm-ey,.jxe-pop-ey{
+  font-size:12px;font-weight:550;color:var(--t3);letter-spacing:0;text-transform:none}
+.mono,.gid,.row-code,.acc-id,.gi-id,.v.font-mono{font-family:var(--mono)}
+.empty,.empty-groups{text-align:center;color:var(--t3);padding:34px 16px;font-size:13px}
+.empty i,.empty-groups .box i{display:block;font-size:22px;margin-bottom:10px;color:var(--t2);animation:float 4.5s ease-in-out infinite}
+.empty-groups .box{width:60px;height:60px;margin:0 auto 12px;border-radius:50%;display:grid;place-items:center;background:var(--fill2);border:1px solid var(--line);box-shadow:var(--hi)}
+.empty-groups .box i{margin:0;font-size:21px}
+.empty-groups .t1{color:var(--t1);font-weight:650;margin-bottom:3px}.empty-groups .t2{font-size:12.5px}
+@keyframes float{50%{transform:translateY(-6px)}}
+
+/* ---------- tombol ---------- */
+.btn,.ref,.ch-sync-btn,.sq-mini-btn,.gc-pill-btn,.dtl-btn,.dtl-bar-btn,.adm-sm,.adm-chip-btn,.copy,.modal-close,.notice-x,.lm-x,.squad-copy{
+  position:relative;display:inline-flex;align-items:center;justify-content:center;gap:7px;overflow:hidden;
+  min-height:38px;padding:0 16px;border-radius:999px;font-size:13px;font-weight:600;color:var(--t1);
+  background:var(--fill2);border:1px solid var(--line);box-shadow:var(--hi);
+  transition:background-color .25s,border-color .25s,color .25s,translate .5s var(--spring),opacity .2s}
+.btn:hover:not(:disabled),.ref:hover,.ch-sync-btn:hover,.sq-mini-btn:hover,.gc-pill-btn:hover:not(:disabled),.dtl-btn:hover,.dtl-bar-btn:hover,.adm-sm:hover,.adm-chip-btn:hover,.copy:hover,.squad-copy:hover{background:var(--fill3);border-color:var(--line2);translate:0 -1px}
+html:not(.has-motion) :is(.btn,.ref,.gc-pill-btn,.adm-sm,.adm-chip-btn,.launch-btn,.lg-btn,.dock-item):active{scale:.95;transition:scale .15s}
+.btn.small,.adm-sm,.dtl-btn{min-height:32px;padding:0 13px;font-size:12px}
+.modal-close,.notice-x,.lm-x,.squad-copy{width:36px;min-height:36px;padding:0;border-radius:50%}
+/* tombol utama = kaca putih terang */
+.btn.primary,.btn-gold,.btn-violet,.launch-btn,.lg-btn,.notice-btn,.squad-download-btn,.jxe-pop-btn.ok,.lm-foot-btn:not(:disabled),.gc-pill-btn.accent,.dtl-btn.accent,.dtl-bar-btn.gold,.adm-chip-btn.active,.adm-sm.gold,#adm-pop-yes{
+  color:#050505!important;border-color:rgba(255,255,255,.7);
+  background:linear-gradient(180deg,#fff,#d4d4d9)!important;
+  box-shadow:inset 0 1px 0 #fff,0 10px 28px -8px rgba(255,255,255,.35),0 2px 6px rgba(0,0,0,.4)}
+.btn.primary:hover:not(:disabled),.btn-gold:hover:not(:disabled),.btn-violet:hover:not(:disabled),.launch-btn:hover:not(:disabled),.lg-btn:hover:not(:disabled),.notice-btn:hover,.squad-download-btn:hover{filter:brightness(1.06);translate:0 -2px}
+.btn.primary::after,.btn-gold::after,.btn-violet::after,.launch-btn::after,.lg-btn::after,.notice-btn::after{
+  content:"";position:absolute;inset:0;background:linear-gradient(105deg,transparent 35%,rgba(255,255,255,.85) 50%,transparent 65%);translate:-120% 0;transition:translate .8s var(--ease);pointer-events:none}
+.btn.primary:hover::after,.btn-gold:hover::after,.btn-violet:hover::after,.launch-btn:hover::after,.lg-btn:hover::after,.notice-btn:hover::after{translate:120% 0}
+.launch-btn,.lg-btn,.notice-btn,.squad-download-btn{width:100%;height:54px;font-size:15px;font-weight:650;border-radius:999px;display:flex;align-items:center;justify-content:center;gap:9px;position:relative;overflow:hidden}
+.launch-btn.insufficient,.lm-foot-btn:disabled{background:var(--fill2)!important;color:var(--t3)!important;box-shadow:var(--hi);border-color:var(--line)}
+.btn.danger,.btn-danger,.adm-sm.danger,.adm-chip-btn.danger,.gc-pill-btn.del-ic,.jxe-pop-btn.ok.danger{background:rgba(0,0,0,.35)!important;color:var(--t2)!important;border:1px solid var(--line2);box-shadow:none}
+.btn.danger:hover,.btn-danger:hover,.adm-sm.danger:hover,.adm-chip-btn.danger:hover,.gc-pill-btn.del-ic:hover{background:rgba(255,255,255,.12)!important;color:var(--t1)!important}
+.gc-pill-btn.emerald,.adm-chip-btn.emerald,.dtl-bar-btn.emerald{background:var(--fill3);color:var(--t1)}
+.fa-spinner,.fa-spin{animation:spin .8s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
+
+/* ---------- form ---------- */
+.field{display:flex;flex-direction:column;gap:8px;min-width:0;position:relative}
+.field label{display:flex;gap:7px;align-items:center;padding-left:6px}
+input,select,textarea{font-family:inherit}
+.field input,.field select,.field textarea,.search,.sq-search,.admin-search,#adm-pop-input,.gsel-btn{
+  width:100%;height:50px;padding:0 18px;border-radius:var(--r3);background:rgba(0,0,0,.34);border:1px solid var(--line);color:var(--t1);font-size:16px;
+  box-shadow:inset 0 2px 8px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.05);caret-color:#fff;transition:border-color .25s,box-shadow .25s,background-color .25s;appearance:none;-webkit-appearance:none}
+.field textarea{height:auto;min-height:96px;padding:14px 18px;resize:vertical;line-height:1.5}
+.search,.sq-search,.admin-search{height:40px;font-size:14px;border-radius:999px;width:auto;min-width:0}
+::placeholder{color:var(--t3)}
+input:focus,select:focus,textarea:focus,.gsel-btn:focus-visible,.gsel.open .gsel-btn{border-color:var(--line2);background:rgba(0,0,0,.5);box-shadow:inset 0 2px 8px rgba(0,0,0,.35),0 0 0 4px rgba(255,255,255,.09)}
+input:-webkit-autofill{-webkit-text-fill-color:var(--t1);-webkit-box-shadow:0 0 0 60px #151516 inset;caret-color:#fff;transition:background-color 9999s}
+input[type=number]{-moz-appearance:textfield}
+.field select{padding-right:40px}
+.field select option{background:#1b1b1d;color:#f5f5f7}
+.field i.lead{position:absolute;left:18px;bottom:17px;color:var(--t2);font-size:14px;pointer-events:none}
+/* select kustom (menggantikan dropdown bawaan yang biru) */
+.gsel{position:relative}.gsel select{position:absolute;opacity:0;pointer-events:none;inset:0}
+.gsel-btn{display:flex;align-items:center;justify-content:space-between;text-align:left;cursor:pointer;gap:10px}
+.gsel-btn i{font-size:11px;color:var(--t2);transition:transform .45s var(--spring)}.gsel.open .gsel-btn i{transform:rotate(180deg)}
+.gsel-menu{position:absolute;z-index:60;left:0;right:0;top:calc(100% + 8px);padding:6px;border-radius:20px;opacity:0;visibility:hidden;transform-origin:top center;max-height:260px;overflow:auto;background:rgba(28,28,30,.72)}
+.gsel.open .gsel-menu{opacity:1;visibility:visible}
+.gsel-opt{display:flex;align-items:center;justify-content:space-between;width:100%;padding:11px 14px;border-radius:14px;font-size:14px;color:var(--t2);text-align:left;transition:background-color .2s,color .2s}
+.gsel-opt:hover{background:var(--fill2);color:var(--t1)}.gsel-opt.sel{color:var(--t1);font-weight:600}.gsel-opt.sel::after{content:"\f00c";font:900 11px "Font Awesome 6 Free"}
+.msg{display:none;margin-top:12px;padding:12px 16px;border-radius:var(--r3);font-size:13px;font-weight:550;background:var(--fill);border:1px solid var(--line)}
+.msg.ok,.msg.err{display:block}.msg.err{color:var(--t2);border-style:dashed}.msg.ok{color:var(--t1)}
+.info{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;margin-bottom:14px;color:var(--t2);font-size:12.5px}.info i{margin-top:2px;color:var(--t1)}
+
+/* ---------- segmented / indikator kaca cair ---------- */
+[data-seg]{position:relative;isolation:isolate}
+[data-seg]>.ind{position:absolute;z-index:-1;left:0;top:0;width:0;height:0;border-radius:999px;pointer-events:none;opacity:0;
+  background:linear-gradient(180deg,rgba(255,255,255,.26),rgba(255,255,255,.09));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.55),inset 0 0 0 1px rgba(255,255,255,.12),inset 0 -8px 14px -8px rgba(255,255,255,.22),0 8px 22px -6px rgba(0,0,0,.55);
+}
+html:not(.has-motion) [data-seg]>.ind{transition:transform .55s var(--spring),width .55s var(--spring),height .3s,top .3s,opacity .2s}
+.seg,.filters,.sq-filters,.adm-acts.seg{display:inline-flex;gap:2px;padding:4px;border-radius:999px;background:rgba(0,0,0,.34);border:1px solid var(--line);box-shadow:inset 0 2px 6px rgba(0,0,0,.4);max-width:100%;overflow-x:auto;scrollbar-width:none}
+.sq-chip,.ftab,.tab,[data-seg=chips]>button{position:relative;flex:none;min-height:34px;padding:0 15px;border-radius:999px;font-size:12.5px;font-weight:600;color:var(--t3);background:none;border:0;transition:color .25s}
+.sq-chip:hover,.ftab:hover,.tab:hover{color:var(--t1)}.sq-chip.active,.ftab.active,.tab.active{color:var(--t1)}
+.filters{align-items:center}.filters .search{margin-left:6px;height:34px;background:transparent;box-shadow:none;border:0;border-left:1px solid var(--line);border-radius:0;padding-left:14px;width:170px}
+.filters .search:focus{box-shadow:none;background:transparent}
+
+/* ---------- dock (iOS) ---------- */
+.dock{position:fixed;z-index:300;left:0;right:0;margin:0 auto;width:fit-content;max-width:calc(100% - 20px);bottom:max(14px,env(safe-area-inset-bottom));
+  display:flex;align-items:stretch;gap:2px;padding:8px;border-radius:34px;background:rgba(36,36,38,.42);-webkit-backdrop-filter:blur(32px) saturate(190%);backdrop-filter:blur(32px) saturate(190%);
+  box-shadow:var(--hi),0 24px 70px -10px rgba(0,0,0,.8),0 0 0 .5px rgba(0,0,0,.5);overflow-x:auto;scrollbar-width:none}
+.dock::-webkit-scrollbar{display:none}
+.dock>.ind{border-radius:26px}
+.dock-item,.nav-btn{position:relative;flex:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-width:64px;padding:9px 14px 8px;border-radius:26px;color:var(--t3);font-size:10.5px;font-weight:600;transition:color .3s}
+.dock-item i,.nav-btn i{font-size:19px;line-height:1;transform-origin:50% 100%;will-change:transform}
+.dock-item:hover,.nav-btn:hover{color:var(--t2)}.dock-item.active,.nav-btn.active{color:#fff}
+.dock-item .bdg{position:absolute;top:5px;right:10px;min-width:17px;height:17px;padding:0 5px;border-radius:9px;display:grid;place-items:center;background:#fff;color:#000;font-size:10px;font-weight:700}
+@media(max-width:560px){.dock{padding:7px}.dock-item{min-width:0;padding:9px 12px 8px}}
+@media(max-width:400px){.dock-item{padding:9px 9px 8px;font-size:10px}}
+
+/* ---------- header melayang ---------- */
+.topbar,.top{position:sticky;top:max(10px,env(safe-area-inset-top));z-index:200;width:min(calc(100% - 24px),1000px);margin:10px auto 0;
+  display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 10px 8px 12px;border-radius:999px;background:rgba(40,40,42,.4)}
+.top{border-radius:30px;padding:14px 16px 14px 18px;flex-wrap:wrap}
+.tb-left,.tb-right{display:flex;align-items:center;gap:10px;min-width:0}
+.tb-logo,.tb-ic,.logo,.logo-box,.lg-ic,.gi-av,.ch-avatar{overflow:hidden;flex:none;position:relative;background:var(--fill2);border:1px solid var(--line2);box-shadow:var(--hi)}
+.tb-logo,.tb-ic{width:38px;height:38px;border-radius:50%}.logo{width:48px;height:48px;border-radius:16px}.lg-ic{width:56px;height:56px;border-radius:18px}
+.tb-logo img,.tb-ic img,.logo img,.logo-box img,.lg-ic img,.gi-av img,.ch-avatar img{width:100%;height:100%;object-fit:cover;display:block}
+.tb-brand,.tb-name{font-size:16px;font-weight:700;letter-spacing:-.02em;white-space:nowrap}.tb-brand span,.tb-name span{color:var(--t2);font-weight:500}
+.tb-sub{font-size:11px;color:var(--t3);margin-top:1px}
+.tb-pill{display:inline-flex;align-items:center;gap:7px;min-height:36px;padding:0 14px;border-radius:999px;font-size:12.5px;font-weight:600;white-space:nowrap;box-shadow:var(--hi)}
+.tb-pill i{color:var(--t2)}
+.pro-badge{background:linear-gradient(180deg,#fff,#cfcfd4);color:#000;border-color:#fff}.pro-badge i{color:#000}
+.tb-avatar{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font-weight:700;flex:none;background:var(--fill3)}
+.avatar-menu{position:fixed;top:72px;right:max(14px,calc(50% - 488px));z-index:400;min-width:210px;padding:7px;border-radius:24px;background:rgba(32,32,34,.7);opacity:0;visibility:hidden;transform-origin:top right;transform:scale(.9) translateY(-8px)}
+.avatar-menu.active{opacity:1;visibility:visible;transform:none;transition:opacity .2s,transform .55s var(--spring)}
+.avatar-menu>div{padding:10px 14px 8px;font-size:12px;color:var(--t3)}
+.avatar-menu button{width:100%;display:flex;gap:10px;align-items:center;padding:12px 14px;border-radius:16px;font-size:14px;font-weight:550;text-align:left;transition:background-color .2s}
+.avatar-menu button:hover{background:var(--fill2)}.avatar-menu .danger{color:var(--t2)}
+.brand{display:flex;align-items:center;gap:14px;min-width:0}.brand h1{font-size:20px;font-weight:700;letter-spacing:-.025em}.brand h1 span{color:var(--t2);font-weight:500}
+.brand p{font-size:12px;color:var(--t3);margin-top:3px}.brand-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.live-pill{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 10px;border-radius:99px;background:var(--fill2);border:1px solid var(--line);font-size:11px;font-weight:600}
+.live-pill i{width:7px;height:7px;border-radius:50%;background:#fff;box-shadow:0 0 10px #fff;animation:pulse 1.8s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.35;transform:scale(.75)}}
+.actions,.hdr-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+@media(max-width:560px){.hdr-actions .btn span,.actions .btn span.lbl-t{display:none}.hdr-actions .btn{padding:0;width:40px}.tb-sub,.brand p{display:none}}
+
+/* ---------- tata letak halaman ---------- */
+.shell,.wrap{width:min(100%,1000px);margin:0 auto;padding:22px 14px calc(130px + env(safe-area-inset-bottom))}
+.tab-page,.page{display:none}.tab-page.active,.page.active{display:block}
+html:not(.has-gsap):not(.has-motion) .tab-page.active,html:not(.has-gsap):not(.has-motion) .page.active{animation:pageIn .5s var(--ease)}
+@keyframes pageIn{from{opacity:0;transform:translateY(14px)}}
+.card,.panel{padding:22px;margin-bottom:16px}
+.card-head,.panel-head{display:flex;align-items:center;gap:12px;margin-bottom:18px;flex-wrap:wrap}
+.panel-head{justify-content:space-between}.panel-head h2{display:flex;align-items:center;gap:10px;font-size:18px}
+.card-ic{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:var(--fill3);border:1px solid var(--line2);box-shadow:var(--hi);color:var(--t1);font-size:15px;flex:none}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:14px;margin-bottom:16px}
+.grid>.card{margin:0}
+.form-grid-3,.form-grid-2,.eng-grid{display:grid;gap:14px;margin-bottom:16px}
+.form-grid-3{grid-template-columns:1fr 1.3fr .9fr}.form-grid-2,.eng-grid{grid-template-columns:1fr 1fr}
+@media(max-width:760px){.form-grid-3,.form-grid-2,.eng-grid{grid-template-columns:1fr}.card,.panel{padding:18px;border-radius:26px}}
+
+/* ---------- banner / launch ---------- */
+.buy-banner{display:flex;align-items:center;justify-content:space-between;gap:12px;cursor:pointer;padding:16px 20px;margin-bottom:16px}
+.bb-left{display:flex;align-items:center;gap:14px}
+.bb-ic{width:46px;height:46px;border-radius:50%;background:linear-gradient(180deg,#fff,#cfcfd4);color:#000;display:grid;place-items:center;box-shadow:0 8px 20px -6px rgba(255,255,255,.4)}
+.bb-title{font-size:17px;font-weight:650}.bb-sub{display:flex;gap:14px;font-size:12.5px;color:var(--t3);margin-top:2px}.bb-sub b{color:var(--t1);font-weight:600}
+.bb-arrow{color:var(--t3);transition:translate .5s var(--spring)}.buy-banner:hover .bb-arrow{translate:4px 0;color:var(--t1)}
+.launch-caption{display:flex;gap:9px;color:var(--t2);font-size:13px;margin:-6px 0 18px}.launch-caption i{margin-top:3px;color:var(--t1)}
+.launch-footer{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:13px 16px;margin-bottom:16px;font-size:12.5px;color:var(--t2)}
+.launch-footer i{margin-right:7px;color:var(--t1)}.lf-cost{color:var(--t1);font-weight:650}
+
+/* ---------- daftar guild (dashboard) ---------- */
+.groups-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:16px}
+.gh-l,.gh-r{display:flex;align-items:center;gap:10px}.gh-r{color:var(--t3);font-size:12px}
+.gh-badge{min-width:28px;height:26px;display:grid;place-items:center;padding:0 9px;border-radius:99px;background:var(--fill3);border:1px solid var(--line2);font-size:12px;font-weight:700}
+.squad-toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-bottom:16px}
+.sq-tools{display:flex;gap:8px;flex:1;min-width:210px;justify-content:flex-end}.sq-search{flex:1;max-width:260px}
+.clan-hero{position:relative;padding:22px;margin-bottom:14px;overflow:hidden}
+.clan-hero::after{content:"";position:absolute;right:-70px;top:-70px;width:220px;height:220px;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.16),transparent 70%);pointer-events:none;animation:float 7s ease-in-out infinite}
+.ch-pill{position:absolute;top:16px;right:16px;z-index:1;padding:6px 13px;border-radius:99px;background:var(--fill3);border:1px solid var(--line2);font-size:11.5px;font-weight:650}
+.ch-top{padding-right:100px}.ch-left{display:flex;gap:14px;align-items:flex-start}
+.ch-avatar{width:64px;height:64px;border-radius:22px}.ch-avatar .lv,.gi-av span{position:absolute;inset:auto 0 0 0;text-align:center;font-size:10px;font-weight:700;background:rgba(0,0,0,.6);padding:2px 0}
+.ch-title{font-size:clamp(20px,4vw,27px);line-height:1.1;font-weight:700;letter-spacing:-.03em;overflow-wrap:anywhere}
+.ch-slogan{color:var(--t2);font-size:13px;margin-top:4px}
+.ch-subid{display:flex;flex-wrap:wrap;gap:6px;color:var(--t3);font-size:12px;margin-top:7px}.ch-subid b{color:var(--t1);font-family:var(--mono);font-weight:600}
+.ch-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:14px}.ch-sync-meta{font-size:11px;color:var(--t3)}
+.ch-bot-metrics{position:relative;z-index:1;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:16px;margin-top:20px;padding-top:18px;border-top:1px solid var(--line)}
+.ch-big-glory .val{font-size:clamp(32px,7vw,48px);line-height:1;font-weight:750;letter-spacing:-.04em;margin:5px 0;font-variant-numeric:tabular-nums}
+.ch-big-glory .sub{font-size:13px;color:var(--t2);font-weight:550}
+.ch-right-stats{display:flex;gap:22px;flex-wrap:wrap}.ch-rstat .v{font-weight:700;font-size:16px;margin-top:3px;font-variant-numeric:tabular-nums}
+.clan-map-wrap{padding:18px;margin-bottom:14px}
+.clan-map-head{display:flex;justify-content:space-between;gap:10px;font-size:12px;font-weight:600;color:var(--t2);margin-bottom:14px}
+.clan-map-grid{display:grid;grid-template-columns:minmax(0,1fr) 64px minmax(0,1.2fr);align-items:center}
+.map-clan-box,.map-grp-node{padding:14px 16px;border-radius:var(--r2)}
+.map-clan-box .ey{font-size:11px;color:var(--t3)}.map-clan-box .nm{font-size:16px;font-weight:650;margin-top:3px;overflow-wrap:anywhere}
+.map-clan-box .id{font:600 11px var(--mono);color:var(--t2);margin-top:2px}.map-clan-box .wl{font-size:11px;color:var(--t3);margin-top:10px}.map-clan-box .wv{font-size:23px;font-weight:700;letter-spacing:-.03em}
+.map-svg{width:100%;min-height:90px}.map-dash-path{fill:none;stroke:rgba(255,255,255,.4);stroke-width:1.5;stroke-dasharray:4 5;animation:dash 16s linear infinite}@keyframes dash{to{stroke-dashoffset:-200}}
+.map-groups-col{display:flex;flex-direction:column;gap:8px}
+.map-grp-node{cursor:pointer;transition:translate .5s var(--spring),background-color .25s}.map-grp-node:hover{translate:4px 0;background:var(--fill2)}
+.map-grp-node .st{display:flex;align-items:center;gap:7px;font-size:11px;font-weight:650;color:var(--t1)}
+.map-grp-node .st i,.gc-running .d,.gc-feed-line i,.dtl-bot-st i,.dotpill i{width:7px;height:7px;border-radius:50%;background:currentColor;flex:none;box-shadow:0 0 8px currentColor}
+.map-grp-node .gid{font:600 11px var(--mono);color:var(--t3);margin-top:3px}.map-grp-node .glv{font-weight:700;font-size:15px;margin-top:2px}.map-grp-node .vw{font-size:11px;color:var(--t3)}
+.glory-chart-card{padding:18px;margin-bottom:14px}
+.gcc-head{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:14px;align-items:center}
+.gcc-title{display:flex;gap:9px;align-items:center;font-size:15px}.gcc-title i{color:var(--t2)}
+.gcc-kpis,.chart-kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:16px}
+.gcc-kpi,.ckpi{padding:12px 14px}.gcc-kpi .v,.ckpi .v{font-weight:700;font-size:16px;margin-top:3px;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.gcc-bars,.cbars{display:grid;gap:11px;margin-bottom:16px}.cbars{padding:14px}
+.gcc-bar-row,.cbar-row{display:grid;grid-template-columns:96px 1fr 84px;align-items:center;gap:12px;font-size:12px}
+.gcc-bar-row .lbl,.cbar-row .lbl{color:var(--t2);font-size:12px}.gcc-bar-row .num,.cbar-row .val{text-align:right;font-weight:650;font-variant-numeric:tabular-nums}
+.gcc-bar-track,.cbar-track,.bar{height:8px;border-radius:99px;background:rgba(0,0,0,.4);box-shadow:inset 0 1px 3px rgba(0,0,0,.5);overflow:hidden}
+.gcc-bar-fill,.cbar-fill,.bar span{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,rgba(255,255,255,.5),#fff);transition:width .9s var(--ease)}
+.gcc-bar-fill.b-init{background:rgba(255,255,255,.22)}.gcc-bar-fill.b-gain{background:rgba(255,255,255,.72)}
+.gcc-svg-box,.chart-svg-box{padding:12px 14px 8px}.gcc-svg-box svg,.chart-svg-box svg{width:100%;height:100px;display:block}
+.chip{font:600 11px var(--mono);padding:4px 10px;border-radius:99px;background:var(--fill2);border:1px solid var(--line);color:var(--t2)}.chip.hi{color:var(--t1);background:var(--fill3)}
+.gc-cards-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:14px}
+.guild-card{display:flex;flex-direction:column;gap:14px;padding:18px}
+.gc-head{display:flex;justify-content:space-between;align-items:center;gap:10px}.gc-head-l{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;min-width:0}
+.gc-sq-id{font-size:17px;font-weight:700;letter-spacing:-.02em}.gc-subdot{font-size:12px;color:var(--t3)}.gc-subdot b{color:var(--t1)}
+.gc-running{display:inline-flex;align-items:center;gap:7px;padding:6px 12px;border-radius:99px;background:var(--fill2);border:1px solid var(--line);color:var(--t2);font-size:11.5px;font-weight:650;white-space:nowrap}
+.gc-running.is-match{color:#fff;background:var(--fill3);border-color:var(--line2)}.gc-running.is-match .d{animation:pulse 1.4s infinite}
+.gc-running.is-conn .d{animation:pulse 1s infinite}.gc-running.is-pause,.gc-running.is-off{color:var(--t3)}
+.gc-running.is-off{border-style:dashed}.gc-running.is-pause .d,.gc-running.is-off .d{box-shadow:none;background:transparent;border:1.5px solid currentColor;animation:none}
+.gc-strip{display:grid;grid-template-columns:repeat(4,1fr)}.gc-kpi-cell{padding:12px;min-width:0}.gc-kpi-cell+.gc-kpi-cell{border-left:1px solid var(--line)}
+.gc-kpi-cell .v{font-weight:700;font-size:15px;margin-top:3px;font-variant-numeric:tabular-nums;white-space:nowrap;letter-spacing:-.02em}
+.gc-kpi-cell .s{font-size:10.5px;color:var(--t3);margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gc-thin-bar{height:5px;border-radius:99px;background:rgba(0,0,0,.4);overflow:hidden;margin-top:-6px}.gc-thin-bar i{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,rgba(255,255,255,.45),#fff);transition:width .8s var(--ease)}
+.gc-bots-row{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.gc-bot-tile{padding:12px 14px;display:flex;flex-direction:column;gap:6px;min-width:0}
+.gc-bot-top,.gc-bot-btm{display:flex;justify-content:space-between;align-items:center;gap:6px}.gc-bot-top .bn{font-weight:650;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gc-bot-btm{font-size:11px;color:var(--t3)}.gc-bot-btm .bg{color:var(--t1);font-weight:650}.gc-bot-btm .bg.pending{color:var(--t3)}
+.dotpill{display:inline-flex;align-items:center;gap:6px;font-size:10.5px;font-weight:650;white-space:nowrap;color:var(--t1)}
+.dotpill.warn{color:var(--t2)}.dotpill.err{color:var(--t3)}.dotpill.err i{background:transparent;box-shadow:none;border:1.5px solid currentColor}
+.dotpill.match i,.dotpill.ok i{animation:pulse 1.8s infinite}
+.gc-feed-line{display:flex;align-items:center;gap:9px;font:500 11px var(--mono);color:var(--t2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gc-bar-actions{display:grid;grid-template-columns:repeat(4,1fr) 44px;gap:8px}.gc-pill-btn{min-height:42px;padding:0 8px;font-size:12px}
+@media(max-width:760px){
+  .clan-map-grid{grid-template-columns:1fr;gap:10px}.map-svg{display:none}
+  .ch-top{padding-right:0}.ch-pill{position:static;display:inline-block;margin-bottom:10px}.ch-right-stats{gap:14px;width:100%}
+  .gc-strip{grid-template-columns:1fr 1fr}.gc-kpi-cell:nth-child(3){border-left:0}.gc-kpi-cell:nth-child(n+3){border-top:1px solid var(--line)}
+  .gc-bar-actions{grid-template-columns:1fr 1fr}.gc-pill-btn.del-ic{grid-column:1/-1}.gcc-bar-row,.cbar-row{grid-template-columns:78px 1fr 64px}.sq-tools{min-width:100%}.sq-search{max-width:none}}
+@media(max-width:420px){.gc-bots-row,.gcc-kpis,.chart-kpis{grid-template-columns:1fr}}
+
+/* ---------- modal & sheet ---------- */
+.modal-bg,.notice-modal-bg,.jxe-pop-bg,.premium-load,.overlay,#adm-pop-bg{position:fixed;inset:0;z-index:500;display:flex;align-items:center;justify-content:center;padding:16px;overflow-y:auto;
+  background:rgba(0,0,0,.5);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);opacity:0;visibility:hidden;pointer-events:none;transition:opacity .3s,visibility 0s .3s}
+.notice-modal-bg{z-index:800}.premium-load{z-index:900}.jxe-pop-bg,.overlay,#adm-pop-bg{z-index:950}
+.modal-bg.active,.notice-modal-bg.active,.jxe-pop-bg.active,.premium-load.active,.overlay.show,.overlay.open,#adm-pop-bg.open{opacity:1;visibility:visible;pointer-events:auto;transition:opacity .3s}
+.modal,.notice-modal,.jxe-pop-card,.launch-modal-box,.dialog,#adm-pop-card{width:min(100%,460px);padding:22px;border-radius:34px;max-height:calc(100svh - 32px);overflow-y:auto;background:rgba(38,38,40,.62);
+  transform:translateY(34px) scale(.92);opacity:0;transition:transform .7s var(--spring),opacity .25s}
+.modal-bg.active .modal,.notice-modal-bg.active .notice-modal,.jxe-pop-bg.active .jxe-pop-card,.premium-load.active .launch-modal-box,.overlay.show .dialog,.overlay.open .dialog,#adm-pop-bg.open #adm-pop-card{transform:none;opacity:1}
+.jxe-pop-card,#adm-pop-card{width:min(100%,400px)}.launch-modal-box{width:min(100%,420px)}
+.modal-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}.modal-head h3,.dialog h3{display:flex;gap:10px;align-items:center;font-size:18px;margin-bottom:0}.dialog h3{margin-bottom:16px}
+.notice-modal{position:relative;text-align:center}.notice-x{position:absolute;top:14px;right:14px}
+.notice-check{width:60px;height:60px;margin:6px auto 16px;border-radius:50%;display:grid;place-items:center;background:var(--fill3);border:1px solid var(--line2);box-shadow:var(--hi);font-size:22px;animation:float 4s ease-in-out infinite}
+.notice-title{font-size:20px;margin-bottom:10px}.notice-msg{color:var(--t2);font-size:14px;line-height:1.65;margin-bottom:20px}
+.dialog-actions,.pop-btns,.jxe-pop-acts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px}
+.jxe-pop-head,.pop-head,.lm-hl{display:flex;gap:13px;align-items:center;margin-bottom:12px}.lm-head{display:flex;justify-content:space-between;gap:12px;margin-bottom:12px}
+.jxe-pop-ic,.lm-ic,#adm-pop-ic{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:var(--fill3);border:1px solid var(--line2);box-shadow:var(--hi);flex:none}
+.jxe-pop-tt,.lm-tt,#adm-pop-tt{font-size:17px;font-weight:650}.jxe-pop-msg,#adm-pop-msg,.lm-sub{color:var(--t2);font-size:13.5px;line-height:1.55;margin-bottom:6px}
+.jxe-pop-meta{display:none;margin-bottom:10px;padding:9px 14px;font-size:12px;color:var(--t2)}.jxe-pop-meta.show{display:flex;justify-content:space-between;gap:8px}
+.jxe-pop-btn,#adm-pop-no,#adm-pop-yes{height:46px;border-radius:99px;font-weight:650;font-size:14px;background:var(--fill2);border:1px solid var(--line);position:relative;overflow:hidden}
+#adm-pop-input{display:none;margin-top:10px}
+@media(max-width:760px){.modal-bg{align-items:flex-end;padding:0}.modal{max-width:100%;border-radius:34px 34px 0 0;max-height:88svh;padding-bottom:calc(22px + env(safe-area-inset-bottom));transform:translateY(100%)}
+  .modal::before{content:"";display:block;width:38px;height:5px;border-radius:9px;background:var(--line2);margin:-8px auto 14px}}
+.squad-bot{padding:14px;margin-bottom:10px}.squad-bot-top{display:flex;align-items:center;gap:12px;margin-bottom:8px}
+.squad-bot-ic{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-weight:700;background:var(--fill3);border:1px solid var(--line2);flex:none}
+.squad-bot-name{font-weight:650}.squad-bot-meta{font-size:11.5px;color:var(--t3)}.profile-tag{padding:3px 10px;border-radius:99px;background:var(--fill2);color:var(--t2);font:600 10px var(--mono)}
+.squad-bot-row{display:grid;grid-template-columns:76px minmax(0,1fr) 36px;gap:8px;align-items:center;padding:7px 0;border-top:1px solid var(--line);font-size:12px}
+.squad-bot-row .k{color:var(--t3);font-size:12px}.squad-bot-row .v{font-family:var(--mono);font-size:11px;overflow-wrap:anywhere}.squad-copy{min-height:32px;width:32px}
+.squad-download{margin-top:14px}.squad-download[hidden]{display:none}
+.dtl-kpis{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-bottom:10px}.dtl-kpi{padding:12px 14px}.dtl-kpi .v{font-weight:700;margin-top:3px;overflow-wrap:anywhere}.dtl-kpi .s{font-size:10.5px;color:var(--t3);margin-top:2px}
+.dtl-bar{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}.dtl-bots{display:flex;flex-direction:column;gap:9px}
+.dtl-bot{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center;padding:13px 14px}.dtl-bot-l{flex:1 1 180px;min-width:0}.dtl-bot-top{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.dtl-bot-name{font-weight:650}
+.dtl-bot-st{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:650}.dtl-bot-st.warn{color:var(--t2)}.dtl-bot-st.err{color:var(--t3)}.dtl-bot-sub{font-size:11px;color:var(--t3);margin-top:3px}.dtl-bot-acts{display:flex;gap:6px}
+.lm-info,.lm-steps-box{padding:6px 16px;margin-bottom:12px}.lm-steps-box{padding:18px 16px}
+.lm-row{display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--line);font-size:13px}.lm-row:last-child{border:0}.lm-row .k{color:var(--t3);font-size:13px}.lm-row .v{font-weight:650}
+.lm-3steps{display:flex;align-items:center;gap:6px;margin-bottom:18px}.lm-st{display:flex;flex-direction:column;align-items:center;gap:7px;min-width:64px}
+.lm-st-ic{position:relative;width:42px;height:42px;border-radius:50%;display:grid;place-items:center;background:var(--fill);border:1px solid var(--line);color:var(--t3);transition:.4s var(--ease)}
+.lm-st b{font-size:11px;color:var(--t3);font-weight:600}.lm-st.done .lm-st-ic{background:var(--fill3);border-color:var(--line2);color:#fff}
+.lm-st.active .lm-st-ic{color:#fff;border-color:var(--line2)}.lm-st.active .lm-st-ic::after{content:"";position:absolute;inset:-5px;border-radius:50%;border:2px solid transparent;border-top-color:#fff;animation:spin 1s linear infinite}
+.lm-st.done b,.lm-st.active b{color:var(--t1)}.lm-line{flex:1;height:2px;border-radius:2px;background:var(--line)}.lm-line.done{background:rgba(255,255,255,.7)}
+.lm-gen-title{font-weight:650;font-size:13px;margin-bottom:10px}.lm-gen-grid{display:flex;justify-content:space-between;margin-bottom:12px}.lm-gen-grid .num{font-size:20px;font-weight:700;margin-top:2px;letter-spacing:-.03em}
+.lm-bar{height:6px;border-radius:99px;background:rgba(0,0,0,.4);overflow:hidden;margin-bottom:12px}.lm-bar i{display:block;height:100%;width:10%;border-radius:inherit;background:linear-gradient(90deg,rgba(255,255,255,.5),#fff);transition:width .5s var(--ease)}
+.lm-live-line{display:flex;align-items:center;gap:9px;font-size:12px;color:var(--t2)}.lm-spin-sm{width:15px;height:15px;border-radius:50%;border:2px solid var(--line2);border-top-color:#fff;animation:spin .8s linear infinite;flex:none}
+.lm-foot-btn{width:100%;height:48px;border-radius:99px;font-weight:650;background:var(--fill2);color:var(--t3)}
+.tx-row{display:flex;align-items:center;gap:13px;padding:13px 16px;margin-bottom:10px}
+.tx-ic{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;flex:none;background:var(--fill3);border:1px solid var(--line2)}
+.tx-info{flex:1;min-width:0}.tx-title{font-weight:650;font-size:14px;overflow-wrap:anywhere}.tx-time{font-size:12px;color:var(--t3);margin-top:2px}.tx-amt{font-weight:750;font-size:17px}
+
+/* ---------- toast ---------- */
+.toast-wrap,.toasts{position:fixed;top:max(80px,calc(env(safe-area-inset-top) + 70px));left:0;right:0;z-index:9999;display:flex;flex-direction:column;align-items:center;gap:8px;pointer-events:none;padding:0 14px}
+.toast{pointer-events:auto;display:flex;align-items:center;gap:11px;padding:12px 18px 12px 12px;border-radius:99px;font-size:13px;font-weight:600;max-width:100%;background:rgba(40,40,42,.62);animation:toastIn .7s var(--spring);transition:opacity .3s}
+.toast::before{content:"i";width:24px;height:24px;border-radius:50%;display:grid;place-items:center;flex:none;background:var(--fill3);font-size:12px;font-weight:700}
+.toast.success::before{content:"\2713"}.toast.error::before{content:"!";background:#fff;color:#000}
+@keyframes toastIn{from{opacity:0;transform:translateY(-22px) scale(.88)}}
+
+/* ---------- skeleton shimmer ---------- */
+.skel{position:relative;overflow:hidden;background:var(--fill);border-radius:14px;min-height:14px;contain:paint;isolation:isolate}
+.skel::after{content:"";position:absolute;inset:0;transform:translate3d(-100%,0,0);background:linear-gradient(100deg,transparent 20%,rgba(255,255,255,.16) 50%,transparent 80%);animation:shimmer 1.4s linear infinite;will-change:transform}
+@keyframes shimmer{to{transform:translate3d(100%,0,0)}}
+.skel-wrap{display:grid;gap:12px}.skel-wrap .sk-h{height:22px;width:42%}.skel-wrap .sk-l{height:14px}.skel-wrap .sk-l.s{width:68%}.skel-wrap .sk-b{height:92px;border-radius:20px}.skel-wrap .sk-c{height:150px;border-radius:26px}
+.skel-wrap .sk-pill{height:34px;width:96px;border-radius:99px}.skel-row{display:flex;gap:10px;flex-wrap:wrap}
+.skel-val{display:inline-block;width:64px;height:24px;vertical-align:middle}
+
+/* ---------- index ---------- */
+.stat{padding:18px 20px;display:flex;flex-direction:column;gap:6px}.stat .value{font-size:30px;font-weight:750;letter-spacing:-.04em;font-variant-numeric:tabular-nums}.stat .hint{font-size:12px;color:var(--t3)}
+.guild-analytics{display:grid;grid-template-columns:1fr 1fr;gap:16px}.guild-analytics>.panel{margin:0}@media(max-width:860px){.guild-analytics{grid-template-columns:1fr}}
+.guild-indexer-list,.account-list{display:grid;gap:12px}.account-list{grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr))}
+.gi-card{padding:16px}.gi-top{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}.gi-left{display:flex;gap:12px;align-items:center;min-width:0}
+.gi-av{width:54px;height:54px;border-radius:18px}.gi-name{font-weight:700;font-size:16px;letter-spacing:-.02em}.gi-id{font-size:11.5px;color:var(--t3);margin-top:2px}.gi-meta{font-size:12px;color:var(--t2);margin-top:2px}
+.gi-right{text-align:right}.gi-glory-lbl{font-size:11px;color:var(--t3)}.gi-glory-val{font-size:26px;font-weight:750;letter-spacing:-.04em;font-variant-numeric:tabular-nums}.gi-glory-sub{font-size:11.5px;color:var(--t2)}
+.gi-nums{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:14px}@media(max-width:560px){.gi-nums{grid-template-columns:1fr 1fr}}
+.gi-num{padding:10px 12px}.gi-num .v{font-weight:700;font-size:13.5px;margin-top:2px}
+.chart-foot{display:flex;justify-content:space-between;font-size:10.5px;color:var(--t3);padding-top:6px}
+.account{padding:16px;display:flex;flex-direction:column;gap:12px}.acc-top{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+.acc-name{font-weight:700;font-size:15px;letter-spacing:-.01em;overflow-wrap:anywhere}.acc-sub,.acc-id{font-size:11.5px;color:var(--t3);margin-top:2px}
+.acc-stats{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;color:var(--t3)}.acc-stats b{color:var(--t1);font-weight:650}
+.acc-actions{display:flex;gap:7px;flex-wrap:wrap}
+.pill{display:inline-flex;align-items:center;gap:7px;padding:5px 12px;border-radius:99px;background:var(--fill2);border:1px solid var(--line);font-size:11.5px;font-weight:650;color:var(--t2);white-space:nowrap}
+.pill .dot{width:7px;height:7px;border-radius:50%;background:currentColor;box-shadow:0 0 8px currentColor}.pill.match{color:#fff;background:var(--fill3)}.pill.match .dot{animation:pulse 1.4s infinite}
+.pill.warn .dot{animation:pulse 1s infinite}.pill.off{color:var(--t3);border-style:dashed}.pill.off .dot{background:transparent;box-shadow:none;border:1.5px solid currentColor}
+.logs,.scroll{max-height:420px;overflow-y:auto;overscroll-behavior:contain;border-radius:var(--r3)}
+.logs{display:grid;gap:6px;align-content:start}.log{display:flex;gap:12px;padding:9px 13px;font:500 12px/1.5 var(--mono);border-radius:14px}
+.log time{color:var(--t3);flex:none}.log span{overflow-wrap:anywhere;color:var(--t2)}.log.error span,.log.warning span{color:var(--t1)}.log.error{border-style:dashed}
+.dialog{width:min(100%,420px)}.dialog .field{margin-bottom:12px}
+
+/* ---------- admin ---------- */
+#admin-content{display:none}
+#login-screen,.login-screen-inner{min-height:100svh;display:flex;align-items:center;justify-content:center;padding:20px 16px}#login-screen{padding:0}
+.login-card{width:100%;max-width:420px;padding:30px 26px}.lg-head,.logo-row{display:flex;align-items:center;gap:14px;margin-bottom:26px}
+.lg-title,.brand-name{font-size:21px;font-weight:700;letter-spacing:-.03em}.lg-sub,.brand-sub{font-size:12px;color:var(--t3);margin-top:3px}
+.lg-field{position:relative;margin-bottom:12px}.lg-field>i{position:absolute;left:18px;top:50%;translate:0 -50%;color:var(--t2);font-size:14px;pointer-events:none}
+.lg-field input{width:100%;height:52px;padding:0 50px 0 46px;border-radius:var(--r3);background:rgba(0,0,0,.34);border:1px solid var(--line);color:var(--t1);font-size:16px;box-shadow:inset 0 2px 8px rgba(0,0,0,.35);caret-color:#fff;transition:.25s}
+.lg-field input:focus{border-color:var(--line2);box-shadow:inset 0 2px 8px rgba(0,0,0,.35),0 0 0 4px rgba(255,255,255,.09)}
+.password-toggle{position:absolute;right:8px;top:50%;translate:0 -50%;width:38px;height:38px;border-radius:50%;color:var(--t2);transition:background-color .2s}.password-toggle:hover{background:var(--fill2);color:var(--t1)}
+.lg-err,.err{min-height:20px;margin:4px 0 6px;text-align:center;color:var(--t2);font-size:13px;font-weight:550}
+.login-note,.foot{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:20px;color:var(--t3);font-size:12px}
+.admin-intro{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;padding:20px 22px;margin:16px 0}
+.intro-title{font-size:22px;letter-spacing:-.03em}.intro-copy{font-size:13px;color:var(--t2);margin-top:3px}.admin-tools{display:flex;gap:8px;flex-wrap:wrap}.admin-search{width:230px}
+.adm-bulk-bar,.adm-acts{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.adm-bulk-bar{margin-bottom:16px}
+.adm-chip-btn{min-height:36px;font-size:12.5px}.adm-chip-btn.active{box-shadow:inset 0 1px 0 #fff}
+.stat-strip{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:16px}
+.stat-box{padding:16px 18px}.stat-box .val{font-size:26px;font-weight:750;letter-spacing:-.04em;margin-top:5px;font-variant-numeric:tabular-nums}
+.row{display:flex;align-items:center;gap:12px;padding:13px 16px;margin-bottom:8px;transition:translate .5s var(--spring),background-color .25s}.row:hover{background:var(--fill2)}.row[hidden]{display:none}
+.user-name,.row-code{font-weight:650;font-size:14px}.row-code{font-size:13.5px;letter-spacing:.02em}.row-meta,.user-meta{font-size:12px;color:var(--t3);margin-top:3px;display:flex;gap:10px;flex-wrap:wrap}.row-meta b,.user-meta b{color:var(--t1)}
+.c-fire,.c-ok{color:var(--t1)}.used{color:var(--t3)}.copy{min-height:32px;font-size:12px}
+.adm-log-row{padding:9px 13px;margin-bottom:6px;font:500 12px/1.5 var(--mono);color:var(--t2);border-radius:14px;overflow-wrap:anywhere}.adm-log-row.error,.adm-log-row.warning{color:var(--t1);border-style:dashed}.adm-log-t{color:var(--t3);margin-right:8px}
+.card-body{display:block}.card.section-card{padding:20px}.card.section-card>.card-head{margin-bottom:14px}
+.section-card .scroll{padding:2px}
+
+/* ---------- aksesibilitas gerak ---------- */
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.001s!important;animation-iteration-count:1!important;transition-duration:.001s!important}.orbs i{animation:none!important}}
+
+/* ---------- tambahan ---------- */
+body.center{display:flex;align-items:center;justify-content:center;padding:max(20px,env(safe-area-inset-top)) 16px max(20px,env(safe-area-inset-bottom))}
+.tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.tools .search{width:190px;padding:0 16px}
+.tabs.seg{display:flex}
+.dock.dense{gap:0}
+@media(max-width:560px){.dock.dense .dock-item{min-width:0;padding:8px 6px 7px;font-size:9.5px}.dock.dense .dock-item i{font-size:17px}}
+.lg-btn{margin-top:6px}
+.login-card .lg-field input{height:52px}
+@media(max-width:560px){.tools{width:100%}.tools .search{flex:1;min-width:0;width:auto}.admin-search{width:100%}.admin-tools{width:100%}}
+#confirm-field{display:none}
+.logo img,.lg-ic img,.tb-logo img,.tb-ic img,.logo-box img,.gi-av img,.ch-avatar img{filter:grayscale(1) contrast(1.08) brightness(1.05)}
+.gc-pill-btn.locked{background:var(--fill2)!important;color:var(--t3)!important;border-color:var(--line);box-shadow:var(--hi)}
+.gc-pill-btn.locked:hover{translate:0 0}
+@media(max-width:560px){#page-overview>.grid{grid-template-columns:1fr 1fr;gap:10px}#page-overview .stat{padding:14px 16px}#page-overview .stat .value{font-size:24px}.stat-strip{grid-template-columns:1fr 1fr}}
+
+
+/* ================= PERFORMA ================= */
+/* backdrop-filter hanya di lapisan paling luar; elemen di dalam kartu tidak perlu blur lagi */
+.stat,.stat-box,.buy-banner,.glass,.clan-hero,.clan-map-wrap,.glory-chart-card,.guild-card,.gi-card,.account,.tb-pill,.tb-avatar,
+.modal,.notice-modal,.jxe-pop-card,.launch-modal-box,.dialog,#adm-pop-card{-webkit-backdrop-filter:none;backdrop-filter:none}
+.stat,.stat-box,.buy-banner{background-color:rgba(255,255,255,.08)}
+.modal,.notice-modal,.jxe-pop-card,.launch-modal-box,.dialog,#adm-pop-card{background:rgba(34,34,36,.9)}
+.modal-bg,.notice-modal-bg,.jxe-pop-bg,.premium-load,.overlay,#adm-pop-bg{-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.dock,.topbar,.top{-webkit-backdrop-filter:blur(22px) saturate(170%);backdrop-filter:blur(22px) saturate(170%)}
+.dock{transform:translateZ(0)}
+.topbar,.top{transform:translateZ(0)}
+
+/* ---- mode ringan (HP / layar sentuh): kaca "palsu" tanpa blur, animasi hanya di compositor ---- */
+html.lite{--blur:none}
+html.lite .orbs i{animation:none!important;will-change:auto}
+html.lite :is(.card,.panel,.stat,.stat-box,.buy-banner,.glass,.clan-hero,.clan-map-wrap,.glory-chart-card,.guild-card,.gi-card,.account,.login-card,.admin-intro,.avatar-menu,.gsel-menu,.toast){
+  background:linear-gradient(180deg,rgba(255,255,255,.085),rgba(255,255,255,.045));
+  -webkit-backdrop-filter:none;backdrop-filter:none;transition:none;
+  box-shadow:var(--hi),0 10px 24px -14px rgba(0,0,0,.7)}
+html.lite :is(.card,.panel,.login-card,.admin-intro){background-color:rgba(24,24,26,.78)}
+html.lite :is(.modal-bg,.notice-modal-bg,.jxe-pop-bg,.premium-load,.overlay,#adm-pop-bg){-webkit-backdrop-filter:none;backdrop-filter:none;background:rgba(0,0,0,.66)}
+html.lite :is(.modal,.notice-modal,.jxe-pop-card,.launch-modal-box,.dialog,#adm-pop-card){background:rgba(32,32,35,.97)}
+html.lite .dock,html.lite .topbar,html.lite .top{-webkit-backdrop-filter:blur(14px) saturate(150%);backdrop-filter:blur(14px) saturate(150%)}
+html.lite :is(.empty i,.empty-groups .box i,.notice-check,.clan-hero::after){animation:none}
+html.lite :is(.btn,.ref,.gc-pill-btn,.adm-sm,.adm-chip-btn,.launch-btn,.lg-btn,.dock-item,.buy-banner,.sq-chip,.ftab):active{scale:.96;transition:scale .12s ease-out}
+html.lite :is(.btn,.ref,.gc-pill-btn,.adm-sm,.adm-chip-btn,.copy,.dtl-btn){box-shadow:inset 0 1px 0 rgba(255,255,255,.2);transition:none}
+html.lite :is(.log,.row,.tx-row,.account,.gi-card){content-visibility:auto;contain-intrinsic-size:auto 120px}
+html.lite .btn.primary::after,html.lite .btn-gold::after,html.lite .btn-violet::after,html.lite .launch-btn::after,html.lite .lg-btn::after,html.lite .notice-btn::after{display:none}
+@media(hover:none){.stat:hover,.stat-box:hover,.guild-card:hover,.gi-card:hover,.account:hover,.buy-banner:hover{translate:none}}
+
+/* ---------- tombol Google ---------- */
+.g-btn{width:100%;min-height:52px;font-size:15px;font-weight:650;text-decoration:none;gap:10px}
+.g-btn svg{width:18px;height:18px;flex:none}
+.or{display:flex;align-items:center;gap:12px;color:var(--t3);font-size:12px;margin:16px 0 14px}
+.or::before,.or::after{content:"";flex:1;height:1px;background:var(--line)}
+
+</style>
+</head>
+<body>
+
+<div id="login-screen">
+  <div class="login-screen-inner"><div class="login-card">
+    <div class="lg-head">
+      <div class="lg-ic"><img src="/assets/guild-emblem.png?v=3" alt=""></div>
+      <div><div class="lg-title">CGU Admin</div><div class="lg-sub">Master access</div></div>
+    </div>
+    <form onsubmit="submitPw(event)">
+      <div class="lg-field"><i class="fa-solid fa-lock"></i>
+        <input id="pw" type="password" placeholder="Admin password" autocomplete="current-password" required aria-label="Admin password">
+        <button class="password-toggle" id="pw-toggle" type="button" aria-label="Show password" aria-pressed="false"><i class="fa-solid fa-eye"></i></button>
+      </div>
+      <div id="lg-err" class="lg-err" role="alert" aria-live="polite"></div>
+      <button class="lg-btn" id="admin-login-btn" type="submit"><i class="fa-solid fa-unlock"></i> Unlock admin</button>
+    </form>
+    <div class="login-note"><i class="fa-solid fa-lock"></i><span>Protected admin access · Secure session</span></div>
+  </div></div>
+</div>
+
+<div id="admin-content">
+  <header class="topbar">
+    <div class="tb-left">
+      <div class="tb-ic"><img src="/assets/guild-emblem.png?v=3" alt=""></div>
+      <div><div class="tb-name">CGU<span> Admin</span></div><div class="tb-sub">Master control</div></div>
+    </div>
+    <div class="tb-right">
+      <button class="btn btn-danger" onclick="logout()"><i class="fa-solid fa-right-from-bracket"></i> Exit</button>
+    </div>
+  </header>
+
+  <main class="shell">
+    <div class="admin-intro">
+      <div><div class="intro-title">Control room</div><div class="intro-copy">Manage users, credits, notices and launches from one place.</div></div>
+      <div class="admin-tools">
+        <input id="admin-search" class="admin-search" type="search" placeholder="Search users, coupons, history" aria-label="Search admin records">
+        <button class="btn primary" id="refresh-admin" type="button" onclick="manualRefreshAdmin()"><i class="fa-solid fa-rotate"></i> Refresh</button>
+      </div>
+    </div>
+
+    <!-- OVERVIEW -->
+    <section class="page active" id="page-overview">
+      <div class="stat-strip" id="overview">
+        <div class="stat-box"><div class="lbl">Total users</div><div class="val" id="st-users">0</div></div>
+        <div class="stat-box"><div class="lbl">Credits remaining</div><div class="val" id="st-credits">0</div></div>
+        <div class="stat-box"><div class="lbl">Bots online</div><div class="val" id="st-bots">0</div></div>
+        <div class="stat-box"><div class="lbl">Live matches</div><div class="val" id="st-matches">0</div></div>
+        <div class="stat-box"><div class="lbl">Live glory</div><div class="val" id="st-glory">0</div></div>
+        <div class="stat-box"><div class="lbl">Coupons</div><div class="val" id="st-coupons">0</div></div>
+      </div>
+      <div class="card">
+        <div class="card-head"><div class="card-ic"><i class="fa-solid fa-bolt"></i></div><div class="card-title">Quick actions</div></div>
+        <div class="adm-bulk-bar" style="margin:0">
+          <button class="adm-chip-btn" type="button" onclick="bulkAction('sync_guilds')"><i class="fa-solid fa-arrows-rotate"></i>Sync all guilds</button>
+          <button class="adm-chip-btn" type="button" onclick="bulkAction('resume_all')"><i class="fa-solid fa-play"></i>Resume all bots</button>
+          <button class="adm-chip-btn" type="button" onclick="bulkAction('pause_all')"><i class="fa-solid fa-pause"></i>Pause all bots</button>
+          <button class="adm-chip-btn" type="button" onclick="bulkAction('restart_all')"><i class="fa-solid fa-rotate"></i>Restart all squads</button>
+          <button class="adm-chip-btn danger" type="button" onclick="bulkAction('clear_logs')"><i class="fa-solid fa-broom"></i>Clear logs</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- SQUADS -->
+    <section class="page" id="page-squads">
+      <div class="card section-card" id="squads">
+        <div class="card-head" style="justify-content:space-between">
+          <div style="display:flex;align-items:center;gap:12px"><div class="card-ic"><i class="fa-solid fa-server"></i></div><div class="card-title">Live squads and guild control</div></div>
+          <span id="adm-sq-cnt" class="chip hi">0 active</span>
+        </div>
+        <div class="scroll" id="squads-box" data-stagger data-lenis-prevent><div class="skel-wrap"><div class="skel sk-b" style="height:64px"></div><div class="skel sk-b" style="height:64px"></div><div class="skel sk-b" style="height:64px"></div></div></div>
+      </div>
+    </section>
+
+    <!-- TOOLS -->
+    <section class="page" id="page-tools">
+      <div class="grid" id="tools">
+        <div class="card" id="notices">
+          <div class="card-head"><div class="card-ic"><i class="fa-solid fa-bullhorn"></i></div><div class="card-title">Post a notice</div></div>
+          <div class="card-body">
+            <div class="info"><i class="fa-solid fa-circle-info"></i><div>Users see this popup each time they open the dashboard, until they dismiss it or you delete it.</div></div>
+            <div class="field" style="margin-bottom:12px"><label>Title</label><input id="nt-title" type="text" placeholder="e.g. Important update"></div>
+            <div class="field" style="margin-bottom:14px"><label>Message</label><textarea id="nt-msg" placeholder="e.g. IND server maintenance tonight"></textarea></div>
+            <button class="btn btn-violet" style="width:100%;min-height:48px" onclick="createNotice()"><i class="fa-solid fa-plus"></i> Post notice</button>
+            <div id="nt-resp" class="msg"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><div class="card-ic"><i class="fa-solid fa-ticket"></i></div><div class="card-title">Create coupons</div></div>
+          <div class="card-body">
+            <div class="info"><i class="fa-solid fa-circle-info"></i><div>1 credit = 1 bot. Generate 1 to 20 codes at once.</div></div>
+            <div class="eng-grid">
+              <div class="field"><label>Credits each</label><input id="cp-credits" type="number" min="1" max="1000" value="4"></div>
+              <div class="field"><label>Quantity (1-20)</label><input id="cp-count" type="number" min="1" max="20" value="1"></div>
+            </div>
+            <button class="btn btn-violet" style="width:100%;min-height:48px" onclick="createCoupon()"><i class="fa-solid fa-plus"></i> Generate coupons</button>
+            <div id="cp-msg" class="msg"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><div class="card-ic"><i class="fa-solid fa-user-plus"></i></div><div class="card-title">Add credits</div></div>
+          <div class="card-body">
+            <div class="info"><i class="fa-solid fa-circle-info"></i><div>Add credits directly to a user's account.</div></div>
+            <div class="field" style="margin-bottom:12px"><label>Username</label><input id="ac-user" type="text" placeholder="username" autocapitalize="none"></div>
+            <div class="field" style="margin-bottom:14px"><label>Amount</label><input id="ac-amt" type="number" value="10"></div>
+            <button class="btn btn-gold" style="width:100%;min-height:48px" onclick="addCredits()"><i class="fa-solid fa-coins"></i> Add credits</button>
+            <div id="ac-msg" class="msg"></div>
+          </div>
+        </div>
+
+        <div class="card" id="engine">
+          <div class="card-head"><div class="card-ic"><i class="fa-solid fa-sliders"></i></div><div class="card-title">Engine live tuning</div></div>
+          <div class="card-body">
+            <div class="info"><i class="fa-solid fa-bolt"></i><div>Change parallel limits and timeouts live, no restart needed. Set <b>0</b> for unlimited parallel matches.</div></div>
+            <div class="eng-grid">
+              <div class="field"><label>Max parallel matches (0 = unlimited)</label><input id="eng-conc" type="number" min="0" max="100" value="0"></div>
+              <div class="field"><label>Match idle timeout (sec)</label><input id="eng-idle" type="number" min="8" max="300" value="22"></div>
+              <div class="field"><label>Search timeout (sec)</label><input id="eng-search" type="number" min="15" max="180" value="45"></div>
+              <div class="field"><label>Token cache TTL (sec)</label><input id="eng-ttl" type="number" min="300" max="43200" value="21600"></div>
+            </div>
+            <button class="btn btn-gold" style="width:100%;min-height:48px" onclick="saveEngineSettings()"><i class="fa-solid fa-check"></i> Apply settings live</button>
+            <div id="eng-msg" class="msg"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><div class="card-ic"><i class="fa-solid fa-list"></i></div><div class="card-title">Active notices</div></div>
+          <div class="scroll" id="notices-box" style="max-height:260px" data-lenis-prevent><div class="empty"><i class="fa-solid fa-bullhorn"></i>No notices</div></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- COUPONS -->
+    <section class="page" id="page-coupons">
+      <div class="card section-card" id="coupons">
+        <div class="card-head" style="justify-content:space-between;flex-wrap:wrap;gap:10px">
+          <div style="display:flex;align-items:center;gap:12px"><div class="card-ic"><i class="fa-solid fa-ticket"></i></div><div class="card-title">All coupons</div></div>
+          <div class="tools">
+            <div class="seg" data-seg="chips">
+              <button class="ftab active" type="button" data-cf="all" onclick="setCouponFilter('all',this)">All</button>
+              <button class="ftab" type="button" data-cf="unused" onclick="setCouponFilter('unused',this)">Unused</button>
+              <button class="ftab" type="button" data-cf="used" onclick="setCouponFilter('used',this)">Used</button>
+            </div>
+            <button class="adm-chip-btn danger" type="button" onclick="clearUsedCoupons()"><i class="fa-solid fa-trash"></i>Clear used</button>
+          </div>
+        </div>
+        <div class="scroll" id="coupons-box" data-stagger data-lenis-prevent><div class="skel-wrap"><div class="skel sk-b" style="height:64px"></div><div class="skel sk-b" style="height:64px"></div><div class="skel sk-b" style="height:64px"></div></div></div>
+      </div>
+    </section>
+
+    <!-- USERS -->
+    <section class="page" id="page-users">
+      <div class="card section-card" id="users">
+        <div class="card-head" style="justify-content:space-between;flex-wrap:wrap;gap:10px">
+          <div style="display:flex;align-items:center;gap:12px"><div class="card-ic"><i class="fa-solid fa-users"></i></div><div class="card-title">All users</div></div>
+          <button class="adm-chip-btn" type="button" onclick="toggleCreateUserBox()"><i class="fa-solid fa-user-plus"></i>New user</button>
+        </div>
+        <div id="create-user-box" style="display:none;margin-bottom:14px">
+          <div class="info" style="display:block;margin:0">
+            <div class="eng-grid" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr));align-items:end;margin:0">
+              <div class="field"><label>Username</label><input id="nu-name" type="text" placeholder="username" autocapitalize="none"></div>
+              <div class="field"><label>Password (min 4)</label><input id="nu-pw" type="text" placeholder="password"></div>
+              <div class="field"><label>Credits</label><input id="nu-cr" type="number" min="0" value="4"></div>
+              <button class="btn btn-gold" type="button" onclick="admCreateUser()" style="min-height:50px"><i class="fa-solid fa-check"></i> Create</button>
+            </div>
+          </div>
+        </div>
+        <div class="scroll" id="users-box" data-stagger data-lenis-prevent><div class="skel-wrap"><div class="skel sk-b" style="height:64px"></div><div class="skel sk-b" style="height:64px"></div><div class="skel sk-b" style="height:64px"></div></div></div>
+      </div>
+    </section>
+
+    <!-- LOGS -->
+    <section class="page" id="page-logs">
+      <div class="card section-card" id="logs">
+        <div class="card-head" style="justify-content:space-between;flex-wrap:wrap;gap:10px">
+          <div style="display:flex;align-items:center;gap:12px"><div class="card-ic"><i class="fa-solid fa-terminal"></i></div><div class="card-title">Live console logs</div></div>
+          <div class="seg" data-seg="chips">
+            <button class="ftab active" type="button" data-lf="all" onclick="setLogFilter('all',this)">All</button>
+            <button class="ftab" type="button" data-lf="match" onclick="setLogFilter('match',this)">Matches</button>
+            <button class="ftab" type="button" data-lf="error" onclick="setLogFilter('error',this)">Errors</button>
+          </div>
+        </div>
+        <div class="scroll" id="logs-box" style="max-height:60vh" data-lenis-prevent><div class="skel-wrap"><div class="skel sk-h"></div><div class="skel sk-l"></div><div class="skel sk-l s"></div></div></div>
+      </div>
+    </section>
+
+    <!-- HISTORY -->
+    <section class="page" id="page-history">
+      <div class="card section-card" id="history">
+        <div class="card-head"><div class="card-ic"><i class="fa-solid fa-clock-rotate-left"></i></div><div class="card-title">Launch history (all users)</div></div>
+        <div class="scroll" id="history-box" data-stagger data-lenis-prevent><div class="skel-wrap"><div class="skel sk-b" style="height:64px"></div><div class="skel sk-b" style="height:64px"></div><div class="skel sk-b" style="height:64px"></div></div></div>
+      </div>
+    </section>
+  </main>
+
+  <nav class="dock dense" data-seg="dock" aria-label="Admin sections">
+    <button class="dock-item active" data-tab="overview" onclick="switchTab('overview')"><i class="fa-solid fa-chart-pie"></i>Overview</button>
+    <button class="dock-item" data-tab="squads" onclick="switchTab('squads')"><i class="fa-solid fa-server"></i>Squads</button>
+    <button class="dock-item" data-tab="tools" onclick="switchTab('tools')"><i class="fa-solid fa-wand-magic-sparkles"></i>Tools</button>
+    <button class="dock-item" data-tab="coupons" onclick="switchTab('coupons')"><i class="fa-solid fa-ticket"></i>Coupons</button>
+    <button class="dock-item" data-tab="users" onclick="switchTab('users')"><i class="fa-solid fa-users"></i>Users</button>
+    <button class="dock-item" data-tab="logs" onclick="switchTab('logs')"><i class="fa-solid fa-terminal"></i>Logs</button>
+    <button class="dock-item" data-tab="history" onclick="switchTab('history')"><i class="fa-solid fa-clock-rotate-left"></i>History</button>
+  </nav>
+</div>
+
+<div class="toast-wrap" id="toast-wrap"></div>
+<div id="adm-pop-bg">
+  <div id="adm-pop-card">
+    <div class="pop-head">
+      <div id="adm-pop-ic"><i class="fa-solid fa-shield-halved"></i></div>
+      <div><div class="pop-kicker">Admin control</div><div id="adm-pop-tt">Confirm action</div></div>
+    </div>
+    <div id="adm-pop-msg"></div>
+    <input id="adm-pop-input" type="text">
+    <div class="pop-btns">
+      <button type="button" id="adm-pop-no">Cancel</button>
+      <button type="button" id="adm-pop-yes">Confirm</button>
+    </div>
+  </div>
+</div>
+
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/lenis@1.1.13/dist/lenis.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/motion@11.11.13/dist/motion.js"></script>
+<script>
+/* CGU Glory — Liquid Glass runtime
+   Memakai GSAP (stagger/floating), Motion (spring), Lenis (smooth scroll).
+   Semua fitur punya fallback CSS bila library gagal dimuat. */
+(function(){
+  "use strict";
+  var W = window, D = document, root = D.documentElement;
+  var G, M, hasLenis, useG = false, useM = false;
+  var reduce = W.matchMedia && W.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var fine = W.matchMedia && W.matchMedia("(hover:hover) and (pointer:fine)").matches;
+  var LITE = root.classList.contains("lite");
+  function detect(){
+    G = W.gsap; M = W.Motion; hasLenis = typeof W.Lenis === "function";
+    useG = !!(G && !reduce); useM = !!(M && M.animate && !reduce && !LITE);
+    if(useG && !LITE) root.classList.add("has-gsap");
+    if(useM) root.classList.add("has-motion");
+  }
+
+  function spring(el, props, o){
+    o = o || {};
+    if(useM){
+      try{ return M.animate(el, props, { type:"spring", stiffness:o.k||420, damping:o.d||26, mass:o.m||.9, delay:o.delay||0 }); }catch(e){}
+    }
+    return null;
+  }
+  function $$(s, r){ return Array.prototype.slice.call((r||D).querySelectorAll(s)); }
+
+  /* ---------- Lenis ---------- */
+  var lenis = null;
+  function initLenis(){
+    if(!hasLenis || reduce || LITE) return;
+    try{
+      lenis = new W.Lenis({
+        lerp:.085, smoothWheel:true, wheelMultiplier:1,
+        prevent:function(n){ return !!(n.closest && n.closest(".modal-bg,.notice-modal-bg,.jxe-pop-bg,.premium-load,.overlay,#adm-pop-bg,.scroll,.logs,.gsel-menu,.dock,textarea")); }
+      });
+      if(useG){ G.ticker.add(function(t){ lenis.raf(t*1000); }); G.ticker.lagSmoothing(0); }
+      else { (function r(t){ lenis.raf(t); requestAnimationFrame(r); })(0); }
+    }catch(e){ lenis = null; }
+  }
+
+  /* ---------- latar orb mengambang (GSAP) ---------- */
+  function initOrbs(){
+    var o = D.createElement("div"); o.className = "orbs"; o.innerHTML = "<i></i><i></i><i></i>";
+    D.body.insertBefore(o, D.body.firstChild);
+    if(!useG || LITE) return;
+    $$("i", o).forEach(function(el, i){
+      (function loop(){
+        G.to(el, { x:(Math.random()-.5)*160, y:(Math.random()-.5)*130, scale:.9+Math.random()*.35,
+          duration:12+Math.random()*10, ease:"sine.inOut", onComplete:loop });
+      })();
+    });
+    $$(".logo,.lg-ic,.tb-logo,.notice-check").forEach(function(el){
+      G.to(el, { y:-4, duration:2.6, ease:"sine.inOut", yoyo:true, repeat:-1 });
+    });
+  }
+
+  /* ---------- reveal bertingkat (stagger) ---------- */
+  var REVEAL = ".card,.panel,.stat,.stat-box,.buy-banner,.admin-intro,.adm-bulk-bar,.guild-analytics>*,.tx-row,.top,.glass-block";
+  function reveal(els, o){
+    o = o || {};
+    els = els.filter(Boolean); if(!els.length || reduce) return;
+    if(LITE || (!useG && !useM)){
+      /* HP / tanpa library: hanya opacity + transform lewat WAAPI (jalan di compositor) */
+      els.slice(0, 8).forEach(function(el, i){
+        if(!el.animate) return;
+        el.animate([{ opacity:0, transform:"translate3d(0,14px,0)" }, { opacity:1, transform:"none" }],
+          { duration:380, delay:i*40, easing:"cubic-bezier(.22,1,.36,1)", fill:"backwards" });
+      });
+      return;
+    }
+    if(useG){
+      G.killTweensOf(els);
+      G.fromTo(els, { y:o.y==null?22:o.y, opacity:0 },
+        { y:0, opacity:1, duration:.7, ease:"power3.out", stagger:o.stagger||.06, delay:o.delay||0, clearProps:"transform,opacity", force3D:true });
+    }else if(useM){
+      try{ M.animate(els, { opacity:[0,1], y:[26,0], scale:[.975,1] }, { type:"spring", stiffness:260, damping:24, delay:M.stagger ? M.stagger(o.stagger||.06, {startDelay:o.delay||0}) : 0 }); }catch(e){}
+    }else{
+      els.forEach(function(el, i){ el.style.animation = "pageIn .55s var(--ease) both"; el.style.animationDelay = (i*60)+"ms"; });
+    }
+  }
+  function enter(page){
+    if(!page) return;
+    var list = $$(REVEAL, page).filter(function(el){ return el.offsetParent !== null; });
+    if(list.length > 26) list = list.slice(0, 26);
+    reveal(list);
+  }
+
+  /* daftar dinamis: animasikan hanya saat konten pertama kali muncul */
+  function isSkeleton(el){ return !el || el.classList.contains("skel-wrap") || el.classList.contains("empty") || el.classList.contains("empty-groups"); }
+  function watchList(c){
+    if(c._wl) return; c._wl = 1;
+    c._had = !isSkeleton(c.firstElementChild);
+    new MutationObserver(function(){
+      var has = !isSkeleton(c.firstElementChild);
+      if(has && !c._had){
+        c._had = true;
+        var items = $$(".clan-hero,.clan-map-wrap,.glory-chart-card,.guild-card,.gi-card,.account,.row,.tx-row,.log", c);
+        if(!items.length) items = $$(":scope > *", c);
+        reveal(items.slice(0, 24), { y:18, stagger:.055 });
+      }else if(!has){ c._had = false; }
+    }).observe(c, { childList:true });
+  }
+
+  /* ---------- indikator kaca cair (dock, segmented, chip) ---------- */
+  function place(c, animate){
+    var ind = c._ind, a = c.querySelector(":scope > .active:not(.ind)");
+    if(!a || !a.offsetWidth){ ind.style.opacity = 0; c._placed = false; return; }
+    var x = a.offsetLeft, w = a.offsetWidth, h = a.offsetHeight, y = a.offsetTop;
+    ind.style.opacity = 1; ind.style.top = y+"px"; ind.style.height = h+"px";
+    if(!animate || !c._placed){
+      ind.style.width = w+"px"; ind.style.transform = "translateX("+x+"px)";
+      if(useM){ try{ M.animate(ind, { x:x }, { duration:0 }); }catch(e){} }
+      c._placed = true; c._x = x; return;
+    }
+    if(useM){
+      spring(ind, { x:x, width:w }, { k:380, d:30, m:.9 });
+    }else{
+      ind.style.width = w+"px"; ind.style.transform = "translateX("+x+"px)";
+    }
+    /* efek cairan: lensa meregang sebentar saat berpindah */
+    if(!reduce && ind.animate && Math.abs(x - (c._x||0)) > 4){
+      try{ ind.animate({ scale:["1 1","1.16 .86","1 1"] }, { duration:520, easing:"cubic-bezier(.3,.7,.3,1)" }); }catch(e){}
+    }
+    c._x = x;
+  }
+  function seg(c){
+    if(c._ind) return;
+    var ind = D.createElement("i"); ind.className = "ind"; c.insertBefore(ind, c.firstChild); c._ind = ind;
+    var raf = 0, up = function(anim){ cancelAnimationFrame(raf); raf = requestAnimationFrame(function(){ place(c, anim); }); };
+    new MutationObserver(function(m){
+      for(var i=0;i<m.length;i++){ if(m[i].target !== ind){ up(true); break; } }
+    }).observe(c, { subtree:true, attributes:true, attributeFilter:["class"], childList:true });
+    if(W.ResizeObserver) new ResizeObserver(function(){ up(false); }).observe(c);
+    W.addEventListener("resize", function(){ up(false); });
+    D.fonts && D.fonts.ready && D.fonts.ready.then(function(){ up(false); });
+    up(false);
+    if(c.dataset.seg === "dock" && fine) magnify(c);
+  }
+  /* pembesaran ikon ala dock iOS (desktop) */
+  function magnify(dock){
+    var items = function(){ return $$(".dock-item", dock); };
+    dock.addEventListener("pointermove", function(e){
+      items().forEach(function(it){
+        var ic = it.querySelector("i"); if(!ic) return;
+        var r = it.getBoundingClientRect(), d = Math.abs(e.clientX - (r.left + r.width/2));
+        var s = 1 + Math.max(0, 1 - d/120) * .32;
+        if(useM) spring(ic, { scale:s, y:-(s-1)*14 }, { k:520, d:26 }); else ic.style.transform = "scale("+s+")";
+      });
+    });
+    dock.addEventListener("pointerleave", function(){
+      items().forEach(function(it){ var ic = it.querySelector("i"); if(!ic) return;
+        if(useM) spring(ic, { scale:1, y:0 }, { k:420, d:20 }); else ic.style.transform = ""; });
+    });
+  }
+
+  /* ---------- efek tekan (spring) ---------- */
+  var PRESS = "button:not(:disabled),.btn,.buy-banner,.map-grp-node,a.dock-item";
+  function initPress(){
+    if(!useM) return;
+    D.addEventListener("pointerdown", function(e){
+      var t = e.target.closest && e.target.closest(PRESS);
+      if(!t || t.classList.contains("gsel-opt") || t.classList.contains("password-toggle")) return;
+      t._pr = true;
+      spring(t, { scale:t.classList.contains("dock-item") ? .88 : .94 }, { k:700, d:30 });
+    }, true);
+    var rel = function(){
+      $$(PRESS).forEach(function(t){ if(t._pr){ t._pr = false; spring(t, { scale:1 }, { k:380, d:13 }); } });
+    };
+    D.addEventListener("pointerup", rel, true); D.addEventListener("pointercancel", rel, true); D.addEventListener("pointerleave", rel, true);
+  }
+
+  /* ---------- kilau kaca mengikuti pointer ---------- */
+  var GL = ".card,.panel,.stat,.stat-box,.gi-card,.account,.guild-card,.clan-hero,.buy-banner,.glory-chart-card,.clan-map-wrap,.row,.glass";
+  function initGlare(){
+    if(LITE || !fine) return;
+    var raf = 0, ev;
+    D.addEventListener("pointermove", function(e){
+      ev = e; if(raf) return;
+      raf = requestAnimationFrame(function(){
+        raf = 0; var t = ev.target.closest && ev.target.closest(GL); if(!t) return;
+        var r = t.getBoundingClientRect();
+        t.style.setProperty("--mx", (ev.clientX - r.left)+"px"); t.style.setProperty("--my", (ev.clientY - r.top)+"px");
+      });
+    }, { passive:true });
+  }
+
+  /* ---------- select ala iOS ---------- */
+  function gsel(sel){
+    if(sel._g) return; sel._g = 1;
+    var w = D.createElement("div"); w.className = "gsel"; sel.parentNode.insertBefore(w, sel); w.appendChild(sel);
+    var b = D.createElement("button"); b.type = "button"; b.className = "gsel-btn"; b.innerHTML = "<span></span><i class=\"fa-solid fa-chevron-down\"></i>";
+    var m = D.createElement("div"); m.className = "gsel-menu"; m.setAttribute("data-lenis-prevent", "");
+    w.appendChild(b); w.appendChild(m);
+    function sync(){ b.firstChild.textContent = sel.options[sel.selectedIndex] ? sel.options[sel.selectedIndex].text : "";
+      $$(".gsel-opt", m).forEach(function(o){ o.classList.toggle("sel", o.dataset.v === sel.value); }); }
+    $$("option", sel).forEach(function(op){
+      var o = D.createElement("button"); o.type = "button"; o.className = "gsel-opt"; o.dataset.v = op.value; o.textContent = op.text;
+      o.onclick = function(){ sel.value = op.value; sel.dispatchEvent(new Event("change", { bubbles:true })); sync(); close(); };
+      m.appendChild(o);
+    });
+    function open(){
+      w.classList.add("open");
+      if(useM) spring(m, { opacity:[0,1], scale:[.92,1], y:[-8,0] }, { k:520, d:28 });
+      var s = m.querySelector(".sel"); if(s) m.scrollTop = s.offsetTop - 60;
+    }
+    function close(){ w.classList.remove("open"); }
+    b.onclick = function(e){ e.stopPropagation(); w.classList.contains("open") ? close() : open(); };
+    D.addEventListener("click", function(e){ if(!w.contains(e.target)) close(); });
+    D.addEventListener("keydown", function(e){ if(e.key === "Escape") close(); });
+    sel.addEventListener("change", sync); sync();
+  }
+
+  /* ---------- modal: pop spring ---------- */
+  function initModals(){
+    var SEL = ".modal-bg,.notice-modal-bg,.jxe-pop-bg,.premium-load,.overlay,#adm-pop-bg";
+    $$(SEL).forEach(function(bg){
+      var was = false;
+      new MutationObserver(function(){
+        var on = bg.classList.contains("active") || bg.classList.contains("show") || bg.classList.contains("open");
+        if(on && !was){
+          var card = bg.querySelector(".modal,.notice-modal,.jxe-pop-card,.launch-modal-box,.dialog,#adm-pop-card");
+          if(card && useM && !reduce){ spring(card, { y:[40,0], scale:[.9,1] }, { k:360, d:22 }); }
+          if(lenis) lenis.stop();
+        }
+        if(!on && was && lenis && !D.querySelector(".modal-bg.active,.notice-modal-bg.active,.jxe-pop-bg.active,.premium-load.active,.overlay.show,.overlay.open,#adm-pop-bg.open")) lenis.start();
+        was = on;
+      }).observe(bg, { attributes:true, attributeFilter:["class"] });
+    });
+  }
+
+  /* ---------- API publik ---------- */
+  var Glass = W.Glass = {
+    enter: enter, reveal: reveal, seg: seg, spring: spring,
+    /* ganti halaman dengan transisi: from & to adalah elemen halaman */
+    swap: function(from, to, after){
+      if(from === to) return;
+      var go = function(){
+        if(from){ from.classList.remove("active"); }
+        to.classList.add("active");
+        if(lenis){ lenis.scrollTo(0, { immediate:true }); } else { W.scrollTo(0, 0); }
+        enter(to);
+        after && after();
+      };
+      if(from && useG && !LITE && !reduce){ G.to(from, { opacity:0, y:-10, duration:.16, ease:"power1.in", onComplete:function(){ G.set(from, { clearProps:"opacity,transform" }); go(); } }); }
+      else go();
+    },
+    scrollTop: function(){ lenis ? lenis.scrollTo(0) : W.scrollTo({ top:0, behavior:"smooth" }); }
+  };
+
+  function boot(){
+    detect();
+    initLenis(); initOrbs(); initPress(); initGlare();
+    $$("[data-seg]").forEach(seg);
+    $$("[data-stagger]").forEach(watchList);
+    $$(".field select").forEach(gsel);
+    initModals();
+    /* masuk: header turun, dock naik, konten bertingkat */
+    var hdr = D.querySelector(".topbar,.top"), dock = D.querySelector(".dock");
+    if(!reduce){
+      if(hdr && useM) spring(hdr, { y:[-70,0], opacity:[0,1] }, { k:240, d:22 });
+      if(dock && useM) spring(dock, { y:[110,0], opacity:[0,1] }, { k:230, d:21, delay:.12 });
+      var first = D.querySelector(".tab-page.active,.page.active"); if(first) enter(first);
+      var lc = D.querySelector(".login-card"); if(lc) reveal([lc], { y:40 });
+    }
+  }
+  if(D.readyState === "loading") D.addEventListener("DOMContentLoaded", boot); else boot();
+})();
+
+</script>
+<script>
+function switchTab(name){
+    const pg = document.getElementById("page-" + name);
+    if(!pg) return;
+    document.querySelectorAll(".dock-item[data-tab]").forEach(b => b.classList.toggle("active", b.dataset.tab === name));
+    const cur = document.querySelector(".page.active");
+    if(window.Glass) Glass.swap(cur, pg);
+    else { if(cur) cur.classList.remove("active"); pg.classList.add("active"); }
+}
+function esc(s){return String(s||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");}
+function toast(msg, type="info"){
+    const w = document.getElementById("toast-wrap");
+    const t = document.createElement("div");
+    t.className = "toast " + type; t.innerText = msg;
+    w.appendChild(t);
+    setTimeout(()=>{t.style.opacity="0";setTimeout(()=>t.remove(),300)},3000);
+}
+
+async function submitPw(e){
+    e.preventDefault();
+    const pw = document.getElementById("pw").value;
+    const err = document.getElementById("lg-err");
+    const loginButton = document.getElementById("admin-login-btn");
+    err.innerText = "";
+    loginButton.disabled = true;
+    loginButton.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin"></i> Verifying access';
+    try{
+        const r = await fetch("/api/admin/login", {method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify({password: pw})});
+        const d = await r.json();
+        if(d.ok){ showAdminContent(); }
+        else { err.innerText = d.error || "Wrong password"; }
+    }catch(ex){ err.innerText = "Network error"; }
+    finally{loginButton.disabled = false;loginButton.innerHTML = '<i class="fa-solid fa-unlock"></i> Unlock Admin';}
+}
+
+let _admTouchUntil = 0;
+window.addEventListener("touchmove", ()=>{ _admTouchUntil = Date.now() + 900; }, {passive:true});
+window.addEventListener("scroll", ()=>{ if(window.innerWidth <= 768) _admTouchUntil = Date.now() + 700; }, {passive:true});
+
+function showAdminContent(){
+    document.getElementById("login-screen").style.display = "none";
+    document.getElementById("admin-content").style.display = "block";
+    if(window.Glass){
+        requestAnimationFrame(() => {
+            Glass.enter(document.querySelector(".page.active"));
+            Glass.spring(document.querySelector(".topbar"), {y:[-70,0], opacity:[0,1]}, {k:240, d:22});
+            Glass.spring(document.querySelector(".dock"), {y:[110,0], opacity:[0,1]}, {k:230, d:21, delay:.1});
+        });
+    }
+    refreshAll();
+    setInterval(()=>{
+        if(document.visibilityState !== "visible") return;
+        if(Date.now() < _admTouchUntil) return;
+        refreshAll();
+    }, 8000);
+}
+
+async function refreshAll(){
+    loadStats(); loadSquads(); loadLogs(); loadEngineSettings(); loadCoupons(); loadUsers(); loadNotices(); loadHistory();
+}
+
+async function checkSession(){
+    try{
+        const r = await fetch("/api/auth/me");
+        const d = await r.json();
+        if(d.ok && d.is_admin) showAdminContent();
+    }catch(e){}
+}
+
+async function loadStats(){
+    try{
+        const r = await fetch("/api/admin/stats");
+        const d = await r.json();
+        if(!d.ok) return;
+        document.getElementById("st-users").innerText = d.total_users;
+        document.getElementById("st-credits").innerText = d.total_credits;
+        document.getElementById("st-bots").innerText = `${d.online_bots||0}/${d.total_bots||0}`;
+        document.getElementById("st-matches").innerText = d.active_matches || 0;
+        document.getElementById("st-glory").innerText = Number(d.total_glory||0).toLocaleString();
+        document.getElementById("st-coupons").innerText = d.total_coupons;
+    }catch(e){}
+}
+
+async function bulkAction(action){
+    if(action === "clear_logs" && !(await adminConfirm("Clear Logs", "Clear all live console logs from memory?"))) return;
+    if(action === "restart_all" && !(await adminConfirm("Restart All Squads", "Reconnect every active squad and restart matchmaking?"))) return;
+    try{
+        const r = await fetch("/api/admin/bulk", {method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify({action})});
+        const d = await r.json();
+        if(d.in_match && !d.ok){ await adminConfirm("Can't restart during a match", d.error, false, "", "Got it"); return; }
+        const okMsg = action === "sync_guilds" ? `Synced ${d.synced||0} guilds` : (action === "restart_all" ? `Restarted ${d.restarted||0} bots` + (d.skipped_in_match ? ` · ${d.skipped_in_match} squad(s) skipped (in match)` : "") : `Action ${action} done`);
+        toast(d.ok ? okMsg : (d.error||"Failed"), d.ok ? "success" : "error");
+        refreshAll();
+    }catch(e){ toast("Network error", "error"); }
+}
+
+let _logFilter = "all";
+function setLogFilter(mode, btn){
+    _logFilter = mode || "all";
+    document.querySelectorAll("[data-lf]").forEach(b=>b.classList.remove("active"));
+    if(btn) btn.classList.add("active");
+    loadLogs();
+}
+
+async function loadLogs(){
+    try{
+        const r = await fetch("/api/admin/logs");
+        const d = await r.json();
+        const box = document.getElementById("logs-box");
+        if(!box) return;
+        let items = d.ok ? (d.logs || []) : [];
+        if(_logFilter === "match") items = items.filter(x => /match|team|squad|glory/i.test(String(x.message||"")));
+        if(_logFilter === "error") items = items.filter(x => ["error","warning"].includes(String(x.level||"").toLowerCase()) || /err|fail|timeout|disconnect/i.test(String(x.message||"")));
+        items = items.slice(-60).reverse();
+        if(!items.length){ box.innerHTML = '<div class="empty"><i class="fa-solid fa-terminal"></i>No matching logs</div>'; return; }
+        box.innerHTML = items.map(x => {
+            const lvl = String(x.level || "info").toLowerCase();
+            return `<div class="adm-log-row ${esc(lvl)}"><span class="adm-log-t">[${esc(x.time||"")}]</span>${esc(x.message||"")}</div>`;
+        }).join("");
+    }catch(e){}
+}
+
+async function loadSquads(){
+    try{
+        const r = await fetch("/api/admin/squads");
+        const d = await r.json();
+        const box = document.getElementById("squads-box");
+        const teams = d.ok ? (d.teams || []) : [];
+        document.getElementById("adm-sq-cnt").innerText = `${teams.length} squad${teams.length===1?"":"s"}`;
+        if(!teams.length){ box.innerHTML = '<div class="empty"><i class="fa-solid fa-server"></i>No active squads</div>'; return; }
+        box.innerHTML = teams.map(t => {
+            const gid = String(t.group_id || t.clan_id || "");
+            const cName = (t.clan_info && t.clan_info.clan_name) || t.clan_name || ("Guild " + (t.clan_id||""));
+            return `<div class="row" style="flex-wrap:wrap;gap:10px">
+                <div style="flex:1;min-width:180px">
+                    <div class="user-name">#${esc(gid)} · ${esc(cName)} <span class="c-fire" style="font-size:10px">[${esc(t.region||"BD")}]</span></div>
+                    <div class="row-meta">${t.alive_bots||0}/${t.count||4} bots · <b>${t.active_matches||0}</b> live · <b>${t.matches_played||0}</b> done · Guild: <b>${Number(t.group_glory||0).toLocaleString()} G</b></div>
+                </div>
+                <div class="adm-acts">
+                    <button class="adm-sm" type="button" onclick="admTeamAct('${esc(gid)}','toggle_pause')"><i class="fa-solid fa-pause"></i>Pause/Run</button>
+                    <button class="adm-sm gold" type="button" onclick="admTeamAct('${esc(gid)}','restart')"><i class="fa-solid fa-rotate"></i>Restart</button>
+                    <button class="adm-sm danger" type="button" onclick="admTeamDel('${esc(gid)}')"><i class="fa-solid fa-trash"></i>Delete</button>
+                </div>
+            </div>`;
+        }).join("");
+    }catch(e){}
+}
+
+async function admTeamAct(gid, action){
+    if(action === "restart" && !(await adminConfirm("Restart Squad #" + gid, "Reconnect all bots in Squad #" + gid + "?"))) return;
+    try{
+        const _r = await fetch("/api/team/action", {method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify({group_id: gid, action})});
+        const _d = await _r.json().catch(() => ({ok:true}));
+        if(_d && _d.ok === false){
+            if(_d.in_match) await adminConfirm("Can't restart during a match", _d.error, false, "", "Got it");
+            else toast(_d.error || "Action failed", "error");
+            return;
+        }
+        toast("Updated Squad #" + gid, "success");
+        setTimeout(refreshAll, 500);
+    }catch(e){ toast("Action failed", "error"); }
+}
+
+async function admTeamDel(gid){
+    if(!(await adminConfirm("Delete Squad #" + gid, "Stop and permanently remove Squad #" + gid + "?"))) return;
+    try{
+        await fetch("/api/team/delete", {method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify({group_id: gid})});
+        toast("Deleted Squad #" + gid, "success");
+        setTimeout(refreshAll, 500);
+    }catch(e){ toast("Delete failed", "error"); }
+}
+
+async function loadEngineSettings(){
+    try{
+        const r = await fetch("/api/admin/settings");
+        const d = await r.json();
+        if(!d.ok) return;
+        const setIfIdle = (id, v) => { const el = document.getElementById(id); if(el && document.activeElement !== el) el.value = v; };
+        setIfIdle("eng-conc", d.max_concurrent_matches);
+        setIfIdle("eng-idle", d.match_idle_timeout);
+        setIfIdle("eng-search", d.match_search_timeout);
+        setIfIdle("eng-ttl", d.token_cache_ttl);
+    }catch(e){}
+}
+
+async function saveEngineSettings(){
+    const payload = {
+        max_concurrent_matches: parseInt(document.getElementById("eng-conc").value || "0", 10),
+        match_idle_timeout: parseFloat(document.getElementById("eng-idle").value || "22"),
+        match_search_timeout: parseFloat(document.getElementById("eng-search").value || "45"),
+        token_cache_ttl: parseInt(document.getElementById("eng-ttl").value || "21600", 10),
+    };
+    const msg = document.getElementById("eng-msg");
+    try{
+        const r = await fetch("/api/admin/settings", {method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify(payload)});
+        const d = await r.json();
+        if(d.ok){ msg.className="msg ok"; msg.innerText="Settings applied live!"; toast("Engine settings updated", "success"); }
+        else { msg.className="msg err"; msg.innerText=d.error||"Failed"; }
+    }catch(e){ toast("Network error", "error"); }
+}
+
+async function createNotice(){
+    const title = document.getElementById("nt-title").value.trim();
+    const msg = document.getElementById("nt-msg").value.trim();
+    const resp = document.getElementById("nt-resp");
+    resp.className = "msg";
+    if(!title || !msg){ toast("Title & message required", "error"); return; }
+    try{
+        const r = await fetch("/api/admin/notice/create", {method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify({title, message: msg})});
+        const d = await r.json();
+        if(d.ok){
+            resp.className = "msg ok";
+            resp.innerText = "Notice posted!";
+            document.getElementById("nt-title").value = "";
+            document.getElementById("nt-msg").value = "";
+            toast("Notice posted", "success");
+            loadNotices();
+        } else {
+            resp.className = "msg err";
+            resp.innerText = "" + (d.error || "Failed");
+        }
+    }catch(e){ toast("Network error", "error"); }
+}
+
+async function loadNotices(){
+    try{
+        const r = await fetch("/api/admin/notices");
+        const d = await r.json();
+        const box = document.getElementById("notices-box");
+        if(!d.ok || !d.notices || !d.notices.length){ box.innerHTML = '<div class="empty"><i class="fa-solid fa-bullhorn"></i>No notices</div>'; return; }
+        box.innerHTML = d.notices.map(n => `
+            <div class="row">
+                <div style="flex:1;min-width:0">
+                    <div class="user-name">${esc(n.title)}</div>
+                    <div class="user-meta" style="white-space:normal;line-height:1.4;margin-top:4px">${esc(n.message).slice(0,120)}</div>
+                </div>
+                <button class="copy" onclick="dismissNotice('${esc(n.id)}')"><i class="fa-solid fa-trash"></i> Delete</button>
+            </div>`).join("");
+    }catch(e){}
+}
+
+function adminConfirm(title, message, withInput=false, placeholder="", okLabel="Confirm"){
+    const bg = document.getElementById("adm-pop-bg");
+    const inp = document.getElementById("adm-pop-input");
+    const yesBtn = document.getElementById("adm-pop-yes");
+    document.getElementById("adm-pop-tt").innerText = title || "Confirm";
+    document.getElementById("adm-pop-msg").innerText = message || "";
+    inp.style.display = withInput ? "block" : "none";
+    inp.value = "";
+    inp.placeholder = placeholder || "";
+    yesBtn.innerText = okLabel;
+    bg.classList.add("open");
+    if(withInput) setTimeout(()=>inp.focus(), 50);
+    return new Promise(res => {
+        const done = v => { bg.classList.remove("open"); res(v); };
+        yesBtn.onclick = () => done(withInput ? inp.value : true);
+        document.getElementById("adm-pop-no").onclick = () => done(withInput ? null : false);
+        bg.onclick = e => { if(e.target === bg) done(withInput ? null : false); };
+    });
+}
+
+async function dismissNotice(id){
+    if(!(await adminConfirm("Delete Notice", "Remove this notice for all users?"))) return;
+    try{
+        await fetch("/api/admin/notice/dismiss", {method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify({id})});
+        toast("Notice deleted", "success");
+        loadNotices();
+    }catch(e){ toast("Failed", "error"); }
+}
+
+async function createCoupon(){
+    const credits = parseInt(document.getElementById("cp-credits").value,10);
+    const count = Math.max(1, Math.min(20, parseInt((document.getElementById("cp-count")?.value) || "1", 10)));
+    const msg = document.getElementById("cp-msg");
+    msg.className = "msg";
+    if(!credits || credits < 1){ toast("Credits ≥ 1", "error"); return; }
+    try{
+        const r = await fetch("/api/admin/coupon/create", {method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify({credits, count})});
+        const d = await r.json();
+        if(d.ok){
+            const list = d.codes || [d.code];
+            msg.className = "msg ok";
+            msg.innerHTML = list.length > 1
+                ? `Generated <b>${list.length}</b> codes (${d.credits} cr) <button class="adm-sm gold" type="button" onclick="copyCode('${esc(list.join("\\n"))}')" style="margin-left:8px">Copy All</button>`
+                : "<b>" + esc(d.code) + "</b> (" + d.credits + " credits)";
+            toast(`Created ${list.length} coupon(s)`, "success");
+            loadCoupons(); loadStats();
+        } else { msg.className = "msg err"; msg.innerText = "" + (d.error||"Failed"); }
+    }catch(e){ toast("Network error", "error"); }
+}
+
+async function addCredits(){
+    const username = document.getElementById("ac-user").value.trim();
+    const amount = parseInt(document.getElementById("ac-amt").value,10);
+    const msg = document.getElementById("ac-msg");
+    msg.className = "msg";
+    if(!username){ toast("Username required", "error"); return; }
+    if(!amount){ toast("Amount required", "error"); return; }
+    try{
+        const r = await fetch("/api/admin/credits/add", {method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify({username, amount})});
+        const d = await r.json();
+        if(d.ok){
+            msg.className = "msg ok";
+            msg.innerText = "Added. New balance: " + d.new_balance;
+            toast("Credits added", "success");
+            loadUsers(); loadStats();
+        } else { msg.className = "msg err"; msg.innerText = "" + (d.error||"Failed"); }
+    }catch(e){ toast("Network error", "error"); }
+}
+
+let _couponFilter = "all";
+function setCouponFilter(mode, btn){
+    _couponFilter = mode;
+    document.querySelectorAll("[data-cf]").forEach(b=>b.classList.remove("active"));
+    if(btn) btn.classList.add("active");
+    loadCoupons();
+}
+
+async function deleteCoupon(code){
+    if(!(await adminConfirm("Delete Coupon", "Delete coupon " + code + "?"))) return;
+    try{
+        await fetch("/api/admin/coupon/delete", {method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify({code})});
+        toast("Deleted " + code, "success");
+        loadCoupons(); loadStats();
+    }catch(e){ toast("Failed", "error"); }
+}
+
+async function clearUsedCoupons(){
+    if(!(await adminConfirm("Clear Used Coupons", "Remove all already redeemed coupons?"))) return;
+    try{
+        const r = await fetch("/api/admin/coupon/delete", {method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify({mode:"used"})});
+        const d = await r.json();
+        toast("Cleared " + (d.removed||0) + " used coupons", "success");
+        loadCoupons(); loadStats();
+    }catch(e){ toast("Failed", "error"); }
+}
+
+async function loadCoupons(){
+    try{
+        const r = await fetch("/api/admin/coupons");
+        const d = await r.json();
+        const box = document.getElementById("coupons-box");
+        let list = d.ok ? (d.coupons || []) : [];
+        if(_couponFilter === "unused") list = list.filter(c=>!c.used_by);
+        if(_couponFilter === "used") list = list.filter(c=>Boolean(c.used_by));
+        if(!list.length){ box.innerHTML = '<div class="empty"><i class="fa-solid fa-ticket"></i>No matching coupons</div>'; return; }
+        box.innerHTML = list.map(c => `
+            <div class="row" style="flex-wrap:wrap">
+                <div style="flex:1;min-width:160px">
+                    <div class="row-code">${esc(c.code)}</div>
+                    <div class="row-meta"><span><b>${c.credits}</b> credits</span>
+                        ${c.used_by ? `<span class="used">Used by <b>${esc(c.used_by)}</b></span>` : '<span class="c-ok">Unused</span>'}
+                    </div>
+                </div>
+                <div class="adm-acts">
+                    <button class="adm-sm" onclick="copyCode('${esc(c.code)}')"><i class="fa-solid fa-copy"></i>Copy</button>
+                    <button class="adm-sm danger" onclick="deleteCoupon('${esc(c.code)}')"><i class="fa-solid fa-trash"></i></button>
+                </div>
+            </div>`).join("");
+    }catch(e){}
+}
+
+async function admQuickCredit(username, delta){
+    try{
+        const r = await fetch("/api/admin/credits/add", {method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify({username, amount: delta})});
+        const d = await r.json();
+        toast(d.ok ? `${username}: ${d.new_balance} credits` : (d.error||"Failed"), d.ok ? "success" : "error");
+        loadUsers(); loadStats();
+    }catch(e){ toast("Network error", "error"); }
+}
+
+async function admResetPw(username){
+    const pw = await adminConfirm("Reset Password", "Enter new password (min 4 chars) for " + username, true, "New password...", "Update Password");
+    if(pw === null) return;
+    if(String(pw).trim().length < 4){ toast("Min 4 characters required", "error"); return; }
+    try{
+        const r = await fetch("/api/admin/user/action", {method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify({username, action:"reset_password", password: String(pw).trim()})});
+        const d = await r.json();
+        toast(d.ok ? "Password updated for " + username : (d.error||"Failed"), d.ok ? "success" : "error");
+    }catch(e){ toast("Network error", "error"); }
+}
+
+function toggleCreateUserBox(){
+    const el = document.getElementById("create-user-box");
+    if(el) el.style.display = el.style.display === "none" ? "block" : "none";
+}
+
+async function admCreateUser(){
+    const username = (document.getElementById("nu-name")?.value || "").trim().toLowerCase();
+    const password = (document.getElementById("nu-pw")?.value || "").trim();
+    const credits = parseInt(document.getElementById("nu-cr")?.value || "0", 10);
+    if(username.length < 3){ toast("Username min 3 chars", "error"); return; }
+    if(password.length < 4){ toast("Password min 4 chars", "error"); return; }
+    try{
+        const r = await fetch("/api/admin/user/action", {method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify({username, action:"create_user", password, credits})});
+        const d = await r.json();
+        if(d.ok){
+            toast("Created user @" + d.username, "success");
+            document.getElementById("nu-name").value = "";
+            document.getElementById("nu-pw").value = "";
+            toggleCreateUserBox();
+            loadUsers(); loadStats();
+        } else { toast(d.error || "Failed", "error"); }
+    }catch(e){ toast("Network error", "error"); }
+}
+
+async function admDeleteUser(username){
+    if(!(await adminConfirm("Delete User", "Permanently delete user " + username + "?"))) return;
+    try{
+        const r = await fetch("/api/admin/user/action", {method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify({username, action:"delete_user"})});
+        const d = await r.json();
+        toast(d.ok ? "Deleted user " + username : (d.error||"Failed"), d.ok ? "success" : "error");
+        loadUsers(); loadStats();
+    }catch(e){ toast("Network error", "error"); }
+}
+
+async function loadUsers(){
+    try{
+        const r = await fetch("/api/admin/users");
+        const d = await r.json();
+        const box = document.getElementById("users-box");
+        if(!d.ok || !d.users || !d.users.length){ box.innerHTML = '<div class="empty"><i class="fa-solid fa-users"></i>No users yet</div>'; return; }
+        box.innerHTML = d.users.map(u => `
+            <div class="row" style="flex-wrap:wrap;gap:10px">
+                <div style="flex:1;min-width:150px"><div class="user-name">${esc(u.username)} <span class="c-fire" style="font-family:JetBrains Mono,monospace;font-size:12px">(${u.credits} cr)</span></div>
+                    <div class="user-meta">${(u.guilds||[]).length} squads launched</div></div>
+                <div class="adm-acts">
+                    <button class="adm-sm gold" type="button" onclick="admQuickCredit('${esc(u.username)}',10)">+10</button>
+                    <button class="adm-sm" type="button" onclick="admQuickCredit('${esc(u.username)}',-10)">-10</button>
+                    <button class="adm-sm" type="button" onclick="admResetPw('${esc(u.username)}')"><i class="fa-solid fa-key"></i>PW</button>
+                    <button class="adm-sm danger" type="button" onclick="admDeleteUser('${esc(u.username)}')"><i class="fa-solid fa-trash"></i></button>
+                </div>
+            </div>`).join("");
+    }catch(e){}
+}
+
+async function loadHistory(){
+    try{
+        const r = await fetch("/api/admin/history");
+        const d = await r.json();
+        const box = document.getElementById("history-box");
+        if(!d.ok || !d.history || !d.history.length){ box.innerHTML = '<div class="empty"><i class="fa-solid fa-clock-rotate-left"></i>No history yet</div>'; return; }
+        box.innerHTML = d.history.map(h => {
+            const ts = h.at ? new Date(h.at*1000).toLocaleString() : "—";
+            return `<div class="row">
+                <div><div class="user-name">@${esc(h.username)} → ${esc(h.guild_name || h.guild_id)}</div>
+                    <div class="user-meta">${esc(h.region||"BD")} • ${h.count} bots • ${ts}</div></div>
+            </div>`;
+        }).join("");
+    }catch(e){}
+}
+
+function copyCode(code){
+    if(navigator.clipboard){ navigator.clipboard.writeText(code).then(()=>toast("Copied", "success")); }
+    else { toast("Code: " + code, "info"); }
+}
+
+document.getElementById("admin-search").addEventListener("input", e=>{
+    const query=e.target.value.trim().toLowerCase();
+    document.querySelectorAll("#notices-box .row,#coupons-box .row,#users-box .row,#history-box .row,#squads-box .row").forEach(row=>{
+        row.hidden=query!==""&&!row.textContent.toLowerCase().includes(query);
+    });
+});
+
+const refreshButton=document.getElementById("refresh-admin");
+async function manualRefreshAdmin(){
+    refreshButton.disabled=true;
+    refreshButton.innerHTML='<i class="fa-solid fa-circle-notch fa-spin"></i> Refreshing';
+    try{await refreshAll();}finally{refreshButton.disabled=false;refreshButton.innerHTML='<i class="fa-solid fa-rotate"></i> Refresh';}
+}
+
+async function logout(){
+    await fetch("/api/auth/logout", {method:"POST"});
+    location.href = "/admin-panel";
+}
+
+checkSession();
+document.getElementById("pw-toggle").addEventListener("click",()=>{
+    const password=document.getElementById("pw"),button=document.getElementById("pw-toggle"),visible=password.type==="password";
+    password.type=visible?"text":"password";button.setAttribute("aria-pressed",String(visible));button.setAttribute("aria-label",visible?"Hide password":"Show password");button.innerHTML=visible?'<i class="fa-solid fa-eye-slash"></i>':'<i class="fa-solid fa-eye"></i>';
+});
+</script>
+</body>
+</html>
