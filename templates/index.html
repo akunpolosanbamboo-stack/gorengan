@@ -1144,7 +1144,7 @@ async function load(){
   if(_indexLoading) return;
   _indexLoading = true;
   try{
-    const [d, td] = await Promise.all([request("/api/stats"), request("/api/teams")]);
+    const [d, td] = await Promise.all([request("/api/stats?all=1"), request("/api/teams?all=1")]);
     window.maxConcurrent = (d && d.max_concurrent_matches !== undefined) ? Number(d.max_concurrent_matches) : 0;
     allAccounts = d.accounts || [];
     allTeams = (td && td.teams) ? td.teams : [];
