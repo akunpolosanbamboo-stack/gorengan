@@ -1,0 +1,22 @@
+# ===== RAHASIA & DATA - JANGAN PERNAH DI-UPLOAD KE GITHUB =====
+google_oauth.json
+.env
+*.env
+users.json
+accounts.json
+token_cache.json
+devices.json
+coupons.json
+notices.json
+glory.json
+clan_state.json
+clan_history.json
+teams/
+
+# ===== sampah =====
+.venv/
+venv/
+.cache/
+__pycache__/
+*.pyc
+*.log
