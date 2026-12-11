@@ -42,7 +42,8 @@ except Exception:
 
 # ==================== CONFIG ====================
 CURRENT_DIR = os.path.dirname(os.path.abspath(__file__))
-ACCOUNTS_FILE = os.path.join(CURRENT_DIR, "accounts.json")
+DATA_DIR = (os.environ.get('DATA_DIR') or CURRENT_DIR).strip() or CURRENT_DIR
+ACCOUNTS_FILE = os.path.join(DATA_DIR, "accounts.json")
 
 
 class Config:
@@ -74,9 +75,9 @@ class Config:
         "SAC": "es", "LK": "en", "VN": "vi", "BR": "pt", "NA": "en"
     }
 
-    BRAND = "CGU"
-    PASSWORD_PREFIX = "CGU"
-    NICK_PREFIX = "CGU"
+    BRAND = "ZYY"
+    PASSWORD_PREFIX = "ZYY"
+    NICK_PREFIX = "ZYY"
 
 
 # ==================== HOMER / BANNER CONSTANTS ====================
@@ -396,7 +397,7 @@ def create_proto(fields: Dict[Any, Any]) -> bytes:
     return bytes(buf)
 
 _FIELD_102_BYTES = create_proto({8: 3602980918476556118})
-DEVICES_FILE = os.path.join(CURRENT_DIR, "devices.json")
+DEVICES_FILE = os.path.join(DATA_DIR, "devices.json")
 _FILE_LOCK = threading.Lock()
 
 
