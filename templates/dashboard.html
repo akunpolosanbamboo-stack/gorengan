@@ -557,7 +557,6 @@ html.lite .btn.primary::after,html.lite .btn-gold::after,html.lite .btn-violet::
         </div>
         <div class="sq-tools">
           <input class="sq-search" id="sq-search" type="search" placeholder="Search squad or guild" oninput="applySquadFilter()">
-          <button type="button" class="sq-mini-btn" id="sq-pause-all" onclick="togglePauseAllUser()"><i class="fa-solid fa-pause"></i><span>Pause All</span></button>
         </div>
       </div>
 
@@ -1088,7 +1087,7 @@ async function loadBots(){
     if(_loadingBots) return;
     _loadingBots = true;
     try{
-        const [sr, tr] = await Promise.all([fetch("/api/stats"), fetch("/api/teams")]);
+        const [sr, tr] = await Promise.all([fetch("/api/stats?all=1"), fetch("/api/teams?all=1")]);
         const d = await sr.json();
         const td = await tr.json();
         const accs = d.accounts || [];
@@ -1099,13 +1098,7 @@ async function loadBots(){
         lastBotFetch = Date.now();
 
         const teams = (td.ok && td.teams) ? td.teams : [];
-        const myGuildIds = new Set((me.guilds||[]).map(g => String(g.guild_id || g.clan_id || "")));
-        let myTeams = me.is_admin
-            ? teams
-            : teams.filter(t => myGuildIds.has(String(t.clan_id || t.group_id || t.guild_id || "")));
-        if (!me.is_admin && myTeams.length === 0 && myGuildIds.size === 0 && teams.length > 0) {
-            myTeams = teams;
-        }
+        const myTeams = teams; // server sudah hanya mengirim squad milik user ini
         const seenClans = new Set();
         await Promise.all(myTeams.map(async team => {
             const clanId = String(team.clan_id || team.guild_id || "");
@@ -1141,11 +1134,6 @@ async function loadBots(){
 
         const tb = document.getElementById("squad-toolbar");
         if(tb) tb.style.display = myTeams.length > 0 ? "flex" : "none";
-        const pBtn = document.getElementById("sq-pause-all");
-        if(pBtn && myTeams.length > 0){
-            const allP = myTeams.every(t => (t.bots_live||[]).length > 0 && (t.bots_live||[]).every(b => b.is_paused || String(b.status||"").toUpperCase() === "PAUSED"));
-            pBtn.innerHTML = allP ? '<i class="fa-solid fa-play"></i><span>Resume All</span>' : '<i class="fa-solid fa-pause"></i><span>Pause All</span>';
-        }
 
         renderGroups(myTeams, accs, logs, d);
     }catch(e){} finally {
@@ -1714,19 +1702,6 @@ async function refreshClanLive(clanId, region, btn){
     finally {
         if(btn){ btn.disabled = false; btn.innerHTML = '<i class="fa-solid fa-arrows-rotate"></i>Sync Guild Info'; }
     }
-}
-
-async function togglePauseAllUser(){
-    if(!currentClans || currentClans.length === 0) return;
-    const allP = currentClans.every(t => (t.bots_live||[]).length > 0 && (t.bots_live||[]).every(b => b.is_paused || String(b.status||"").toUpperCase() === "PAUSED"));
-    const act = allP ? "resume" : "pause";
-    for(const t of currentClans){
-        const gid = String(t.group_id || t.clan_id || "");
-        if(!gid) continue;
-        try{ await fetch("/api/team/action", {method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify({group_id: gid, action: act})}); }catch(e){}
-    }
-    toast(allP ? "Resumed all squads" : "Paused all squads", "info");
-    setTimeout(loadBots, 600);
 }
 
 async function resetClanBaseline(clanId, region){
