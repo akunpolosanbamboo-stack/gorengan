@@ -73,18 +73,21 @@ from guest_generator import AccountGenerator, build_login_and_data_payloads
 
 # ==================== CONFIGURATION ====================
 CURRENT_DIR = os.path.dirname(os.path.abspath(__file__))
+# Folder data (users, teams, token, dll). Di Railway: pasang Volume lalu set DATA_DIR=/data agar data tidak hilang saat redeploy.
+DATA_DIR = (os.environ.get("DATA_DIR") or CURRENT_DIR).strip() or CURRENT_DIR
+os.makedirs(DATA_DIR, exist_ok=True)
 WEB_HOST = "0.0.0.0"
 WEB_PORT = int(os.environ.get("PORT", 25571))
 
-ACCOUNTS_FILE = os.path.join(CURRENT_DIR, "accounts.json")
-TOKEN_CACHE_FILE = os.path.join(CURRENT_DIR, "token_cache.json")
-DEVICES_FILE = os.path.join(CURRENT_DIR, "devices.json")
-GLORY_FILE = os.path.join(CURRENT_DIR, "glory.json")
-CLAN_HISTORY_FILE = os.path.join(CURRENT_DIR, "clan_history.json")
-USERS_FILE = os.path.join(CURRENT_DIR, "users.json")
-COUPONS_FILE = os.path.join(CURRENT_DIR, "coupons.json")
-NOTICES_FILE = os.path.join(CURRENT_DIR, "notices.json")
-TEAMS_DIR = os.path.join(CURRENT_DIR, "teams")
+ACCOUNTS_FILE = os.path.join(DATA_DIR, "accounts.json")
+TOKEN_CACHE_FILE = os.path.join(DATA_DIR, "token_cache.json")
+DEVICES_FILE = os.path.join(DATA_DIR, "devices.json")
+GLORY_FILE = os.path.join(DATA_DIR, "glory.json")
+CLAN_HISTORY_FILE = os.path.join(DATA_DIR, "clan_history.json")
+USERS_FILE = os.path.join(DATA_DIR, "users.json")
+COUPONS_FILE = os.path.join(DATA_DIR, "coupons.json")
+NOTICES_FILE = os.path.join(DATA_DIR, "notices.json")
+TEAMS_DIR = os.path.join(DATA_DIR, "teams")
 TEMPLATES_DIR = os.path.join(CURRENT_DIR, "templates")
 ASSETS_DIR = os.path.join(CURRENT_DIR, "assets")
 
@@ -93,7 +96,14 @@ os.makedirs(TEMPLATES_DIR, exist_ok=True)
 os.makedirs(ASSETS_DIR, exist_ok=True)
 
 TOKEN_CACHE_TTL = 21600
-ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD", "CGU")
+ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD", "").strip()
+if not ADMIN_PASSWORD:
+    if os.environ.get("RAILWAY_ENVIRONMENT") or os.environ.get("RAILWAY_PROJECT_ID"):
+        # jangan pernah pakai password default yang tertulis di kode saat online
+        ADMIN_PASSWORD = secrets.token_urlsafe(12)
+        print("[SECURITY] ADMIN_PASSWORD belum diisi di Railway Variables. Password admin SEMENTARA (ganti tiap restart): " + ADMIN_PASSWORD)
+    else:
+        ADMIN_PASSWORD = "CGU"
 
 # Battle Royale Configuration (Strictly BR Mode)
 BR_MODE_ID = 1
@@ -476,10 +486,7 @@ def save_users(users: dict):
 
 def load_coupons() -> dict:
     if not os.path.exists(COUPONS_FILE):
-        default_coupons = {
-            "CGU-PRO-GLORY": {"credits": 500, "created": time.time(), "used_by": None},
-            "CGU-WELCOME": {"credits": 50, "created": time.time(), "used_by": None},
-        }
+        default_coupons = {}  # tidak ada kupon bawaan; buat lewat Admin panel
         save_coupons(default_coupons)
         return default_coupons
     try:
@@ -2686,6 +2693,22 @@ async def api_account_restart(request):
 
 
 # User Auth APIs
+REG_MAX_PER_DEVICE = int(os.environ.get("REG_MAX_PER_DEVICE", "5"))   # maks akun (tanpa Google) per HP/browser
+REG_MAX_PER_IP_DAY = int(os.environ.get("REG_MAX_PER_IP_DAY", "25"))  # pengaman tambahan per jaringan / 24 jam
+
+
+def _client_ip(request) -> str:
+    xff = request.headers.get("X-Forwarded-For", "")
+    if xff:
+        return xff.split(",")[0].strip()
+    return str(request.remote or "")
+
+
+def _clean_device_id(v) -> str:
+    v = str(v or "").strip()
+    return v if re.fullmatch(r"[A-Za-z0-9_-]{16,64}", v) else ""
+
+
 async def api_register(request):
     body = await request.json()
     u = str(body.get("username", "")).strip().lower()
@@ -2695,15 +2718,42 @@ async def api_register(request):
     users = load_users()
     if u in users:
         return aiohttp.web.json_response({"ok": False, "error": "Username already exists"})
+    if u in ("admin", "__admin__"):
+        return aiohttp.web.json_response({"ok": False, "error": "Username not allowed"})
+
+    # ---- batas daftar manual: maks 5 akun per perangkat (akun Google & akun buatan admin tidak dihitung) ----
+    cookie_did = _clean_device_id(request.cookies.get("did", ""))
+    body_did = _clean_device_id(body.get("device_id", ""))
+    did = cookie_did or body_did or secrets.token_urlsafe(18)
+    ids = {x for x in (cookie_did, body_did, did) if x}
+    ip = _client_ip(request)
+    now = time.time()
+    same_device = sum(1 for r in users.values()
+                      if r.get("reg_devices") and set(r["reg_devices"]) & ids)
+    if same_device >= REG_MAX_PER_DEVICE:
+        return aiohttp.web.json_response({"ok": False, "limit": True,
+            "error": f"Limit reached: max {REG_MAX_PER_DEVICE} accounts per device. Use Continue with Google, or ask the admin."})
+    same_ip = sum(1 for r in users.values()
+                  if r.get("reg_devices") and r.get("reg_ip") == ip and now - float(r.get("created", 0) or 0) < 86400)
+    if ip and same_ip >= REG_MAX_PER_IP_DAY:
+        return aiohttp.web.json_response({"ok": False, "limit": True,
+            "error": "Too many sign-ups from this network today. Try again tomorrow or use Continue with Google."})
+
     users[u] = {
         "password": _hash_password(p),
         "is_admin": False,
         "credits": 20,
         "guilds": [],
-        "created": time.time(),
+        "created": now,
+        "auth": "password",
+        "reg_devices": sorted(ids),
+        "reg_ip": ip,
     }
     save_users(users)
-    return aiohttp.web.json_response({"ok": True})
+    resp = aiohttp.web.json_response({"ok": True, "device_id": did})
+    resp.set_cookie("did", did, max_age=86400 * 3650, httponly=True, samesite="Lax",
+                    secure=(request.headers.get("X-Forwarded-Proto", request.scheme) == "https"))
+    return resp
 
 
 async def api_login(request):
@@ -4076,7 +4126,7 @@ async def api_admin_user_action(request):
             return aiohttp.web.json_response({"ok": False, "error": "Password must be at least 4 characters"})
         if username in users:
             return aiohttp.web.json_response({"ok": False, "error": "Username already exists"})
-        users[username] = {"password": _hash_password(pw), "credits": cr, "created": time.time(), "guilds": [], "is_admin": False}
+        users[username] = {"password": _hash_password(pw), "credits": cr, "created": time.time(), "guilds": [], "is_admin": False, "auth": "admin_created"}
         save_users(users)
         return aiohttp.web.json_response({"ok": True, "username": username, "credits": cr})
     if username not in users:
