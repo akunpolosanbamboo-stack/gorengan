@@ -531,6 +531,65 @@ def _current_user(request):
     return _sessions[token]
 
 
+# ==================== KEPEMILIKAN SQUAD (tiap user hanya lihat miliknya) ====================
+def _legacy_owners() -> dict:
+    """Squad lama tanpa field owner: tebak dari riwayat launch, hanya kalau guild itu dipakai 1 user."""
+    found: Dict[str, set] = {}
+    for name, u in load_users().items():
+        for g in u.get("guilds", []):
+            found.setdefault(str(g.get("clan_id") or g.get("guild_id") or ""), set()).add(name)
+    return {cid: next(iter(n)) for cid, n in found.items() if len(n) == 1}
+
+
+def _team_owner(t: dict, legacy: dict) -> str:
+    return str(t.get("owner") or legacy.get(str(t.get("clan_id") or "")) or "")
+
+
+def _visible_teams(s, show_all: bool = False) -> list:
+    if not s:
+        return []
+    teams = load_all_team_files()
+    if show_all and s.get("is_admin"):
+        return teams
+    legacy = _legacy_owners()
+    return [t for t in teams if _team_owner(t, legacy) == s["username"]]
+
+
+def _manageable_teams(s) -> list:
+    """Squad yang boleh diubah: milik sendiri, atau semua untuk admin."""
+    return _visible_teams(s, show_all=True)
+
+
+def _team_keys(teams: list) -> set:
+    keys = set()
+    for t in teams:
+        for a in t.get("accounts", []):
+            for k in (str(a.get("uid") or ""), str(a.get("account_id") or "")):
+                if k:
+                    keys.update({k, bot_state.auth_to_game_id.get(k), bot_state.game_to_auth_id.get(k)})
+    keys.discard(None)
+    return {str(k) for k in keys}
+
+
+def _may_manage_uids(request, *uids) -> bool:
+    s = _current_user(request)
+    if not s:
+        return False
+    if s.get("is_admin"):
+        return True
+    given = [str(u) for u in uids if u]
+    return bool(given) and set(given) <= _team_keys(_manageable_teams(s))
+
+
+def _is_admin(request) -> bool:
+    s = _current_user(request)
+    return bool(s and s.get("is_admin"))
+
+
+def _denied():
+    return aiohttp.web.json_response({"ok": False, "status": "error", "error": "Unauthorized"}, status=403)
+
+
 # ==================== TEAMS STORAGE ====================
 def _next_unique_group_id(clan_id: str) -> str:
     base = str(clan_id).strip()
@@ -555,13 +614,14 @@ def _invalidate_teams_memo():
     _teams_memo_time = 0.0
 
 
-def save_team_file(clan_id: str, region: str, accounts: list, group_id: Optional[str] = None) -> str:
+def save_team_file(clan_id: str, region: str, accounts: list, group_id: Optional[str] = None, owner: str = "") -> str:
     gid = str(group_id).strip() if group_id else _next_unique_group_id(str(clan_id))
     path = os.path.join(TEAMS_DIR, f"group_{gid}.json")
     data = {
         "clan_id": str(clan_id),
         "region": str(region).upper(),
         "group_id": gid,
+        "owner": owner,
         "created_at": time.time(),
         "accounts": accounts,
     }
@@ -2194,6 +2254,7 @@ async def create_four_accounts(region: str, clan_id: str, count: int = 4, passwo
     bot_state.create_progress = []
     bot_state.create_meta = {
         "active": True,
+        "owner": owner_username or "",
         "step": 1,
         "done": 0,
         "total": count,
@@ -2263,7 +2324,7 @@ async def create_four_accounts(region: str, clan_id: str, count: int = 4, passwo
             }
             for a in accounts
         ]
-        gid = save_team_file(clan_id, region, team_accounts)
+        gid = save_team_file(clan_id, region, team_accounts, owner=owner_username or "")
         _prog(f"[TEAM SAVED] Created Group {gid} ({len(accounts)} bots)")
 
         # Pre-seed session cache with active tokens and real session keys (only when JWT exists)
@@ -2357,7 +2418,40 @@ async def create_four_accounts(region: str, clan_id: str, count: int = 4, passwo
 
 
 # ==================== WEB HANDLERS & ROUTING ====================
+INDEX_LOGIN_HTML = """<!doctype html>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Login Admin</title>
+<style>
+body{margin:0;min-height:100vh;display:grid;place-items:center;background:#0d0f14;color:#eee;font-family:system-ui,sans-serif}
+form{width:min(320px,86vw);display:grid;gap:12px}
+input,button{font:inherit;padding:12px;border-radius:10px;border:1px solid #333;background:#171a22;color:#eee}
+button{background:#eee;color:#111;cursor:pointer}
+#err{color:#ff7b7b;min-height:1.2em;margin:0}
+</style></head><body>
+<form id="f">
+<h2>Login Admin</h2>
+<label for="pw">Password admin</label>
+<input id="pw" type="password" autocomplete="current-password" required autofocus>
+<button>Masuk</button>
+<p id="err" role="alert"></p>
+</form>
+<script>
+document.getElementById("f").onsubmit = async function(e){
+  e.preventDefault();
+  var err = document.getElementById("err");
+  err.textContent = "";
+  try{
+    var r = await fetch("/api/admin/login", {method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify({password: document.getElementById("pw").value})});
+    var d = await r.json();
+    if(d.ok) location.reload(); else err.textContent = "Password salah, coba lagi";
+  }catch(x){ err.textContent = "Koneksi gagal, coba lagi"; }
+};
+</script></body></html>"""
+
+
 async def serve_index(request):
+    if not _is_admin(request):
+        return aiohttp.web.Response(text=INDEX_LOGIN_HTML, content_type="text/html", headers={"Cache-Control": "no-store"})
     path = os.path.join(TEMPLATES_DIR, "index.html")
     if os.path.exists(path):
         with open(path, "r", encoding="utf-8") as f:
@@ -2423,8 +2517,27 @@ def _resolve_weekly_baseline(ch: dict, cur_t: int, cur_w: int) -> int:
     return 0
 
 
+def _own_progress(s) -> dict:
+    meta = bot_state.create_meta or {}
+    mine = bool(s) and (s.get("is_admin") or meta.get("owner") == s["username"])
+    return {
+        "creating": bool(mine and bot_state.creating),
+        "create_meta": meta if mine else {},
+        "create_progress": bot_state.create_progress[-50:] if mine else [],
+    }
+
+
 async def api_stats(request):
-    accs = list(bot_state.accounts.values())
+    s = _current_user(request)
+    if not s:
+        return _denied()
+    show_all = bool(s.get("is_admin")) and request.rel_url.query.get("all") == "1"
+    teams_raw = _visible_teams(s, show_all)
+    keys = _team_keys(teams_raw)
+    accs = [a for a in bot_state.accounts.values()
+            if show_all or str(a.get("uid") or "") in keys or str(a.get("auth_uid") or "") in keys]
+    logs = bot_state.logs if show_all else [
+        l for l in bot_state.logs if any(k in str(l) for k in keys)]
     online = sum(
         1 for a in accs
         if not a.get("is_paused")
@@ -2434,7 +2547,6 @@ async def api_stats(request):
     uptime = max(1, int(time.time() - bot_state.start_time))
     uptime_h = max(0.016, uptime / 3600.0)
     clan_hist = _load_clan_history()
-    teams_raw = load_all_team_files()
     clan_summaries = {}
     for cid in {str(t.get("clan_id") or "") for t in teams_raw if t.get("clan_id")}:
         ch = clan_hist.get(cid, {})
@@ -2497,24 +2609,22 @@ async def api_stats(request):
 
     data = {
         "accounts": enriched_accs,
-        "logs": bot_state.logs[-150:],
+        "logs": logs[-150:],
         "total_accounts": len(enriched_accs),
         "total_online": online,
-        "total_matches": bot_state.total_matches,
-        "total_matches_started": bot_state.matches_started,
+        "total_matches": bot_state.total_matches if show_all else sum(int(a.get("matches_played", a.get("matches", 0)) or 0) for a in accs),
+        "total_matches_started": bot_state.matches_started if show_all else sum(int(a.get("matches_played", a.get("matches", 0)) or 0) for a in accs),
         "total_active_matches": active_matches,
-        "total_gained_exp": bot_state.total_exp_gained,
+        "total_gained_exp": bot_state.total_exp_gained if show_all else sum(int(a.get("gained_exp", 0) or 0) for a in accs),
         "total_glory": real_weekly_glory if real_weekly_glory > 0 else real_bots_glory,
         "real_weekly_glory": real_weekly_glory,
         "real_weekly_gained": real_weekly_gained,
         "real_bots_glory": real_bots_glory,
         "uptime": uptime,
-        "exp_per_hour": int(bot_state.total_exp_gained / uptime_h),
-        "matches_per_hour": int(bot_state.matches_started / uptime_h),
-        "creating": bot_state.creating,
-        "create_meta": bot_state.create_meta,
-        "create_progress": bot_state.create_progress[-30:],
-        "team_size": sum(len(ts["peers"]) for ts in _team_states.values()),
+        "exp_per_hour": int((bot_state.total_exp_gained if show_all else sum(int(a.get("gained_exp", 0) or 0) for a in accs)) / uptime_h),
+        "matches_per_hour": int((bot_state.matches_started if show_all else sum(int(a.get("matches_played", a.get("matches", 0)) or 0) for a in accs)) / uptime_h),
+        **_own_progress(s),
+        "team_size": len(accs),
         "max_concurrent_matches": br_engine.MAX_CONCURRENT_MATCHES,
         "clans": clan_summaries,
     }
@@ -2526,6 +2636,8 @@ async def api_stats(request):
 
 
 async def api_state(request):
+    if not _is_admin(request):
+        return _denied()
     data = {
         "creating": bot_state.creating,
         "create_meta": bot_state.create_meta,
@@ -2537,19 +2649,19 @@ async def api_state(request):
 
 
 async def api_progress(request):
-    return aiohttp.web.json_response({
-        "creating": bot_state.creating,
-        "create_meta": bot_state.create_meta,
-        "create_progress": bot_state.create_progress[-50:],
-    })
+    return aiohttp.web.json_response(_own_progress(_current_user(request)))
 
 
 async def api_logs_clear(request):
+    if not _is_admin(request):
+        return _denied()
     bot_state.logs = []
     return aiohttp.web.json_response({"ok": True})
 
 
 async def api_create_team(request):
+    if not _is_admin(request):
+        return _denied()
     try:
         body = await request.json()
         region = str(body.get("region", "BD")).upper()
@@ -2565,6 +2677,8 @@ async def api_create_team(request):
 
 
 async def api_account_add(request):
+    if not _is_admin(request):
+        return _denied()
     try:
         body = await request.json()
         uid = str(body.get("uid", "")).strip()
@@ -2583,6 +2697,8 @@ async def api_account_delete(request):
         body = await request.json()
         uid = str(body.get("uid", "")).strip()
         auth_uid = str(body.get("auth_uid", "")).strip()
+        if not _may_manage_uids(request, uid, auth_uid):
+            return _denied()
         for k in (uid, auth_uid, bot_state.game_to_auth_id.get(uid), bot_state.auth_to_game_id.get(uid)):
             if not k:
                 continue
@@ -2604,6 +2720,8 @@ async def api_account_refresh(request):
     try:
         body = await request.json()
         uid = str(body.get("uid", "")).strip()
+        if not _may_manage_uids(request, uid):
+            return _denied()
         asyncio.create_task(br_engine.refresh_account_profile(bot_state._resolve_uid(uid)))
         return aiohttp.web.json_response({"status": "ok"})
     except Exception as e:
@@ -2614,6 +2732,8 @@ async def api_account_pause(request):
     try:
         body = await request.json()
         uid = str(body.get("uid", "")).strip()
+        if not _may_manage_uids(request, uid):
+            return _denied()
         new_state = bot_state.toggle_pause(uid)
         return aiohttp.web.json_response({"status": "ok", "is_paused": new_state})
     except Exception as e:
@@ -2621,6 +2741,8 @@ async def api_account_pause(request):
 
 
 async def api_account_pause_all(request):
+    if not _is_admin(request):
+        return _denied()
     try:
         accs = list(bot_state.accounts.keys())
         all_paused = all(bot_state.is_paused(u) for u in accs) if accs else False
@@ -2638,6 +2760,8 @@ async def api_account_restart(request):
         uid = str(body.get("uid", "")).strip()
         if not uid:
             return aiohttp.web.json_response({"ok": False, "error": "UID required"})
+        if not _may_manage_uids(request, uid):
+            return _denied()
         resolved_key = bot_state._resolve_uid(uid)
         alt_auth = bot_state.game_to_auth_id.get(resolved_key) or uid
         _busy = _busy_uids([uid, resolved_key])
@@ -3006,8 +3130,11 @@ async def api_start_guild(request):
     return aiohttp.web.json_response({"ok": True, "credits_left": u["credits"]})
 
 
-async def api_teams(request):
-    teams = load_all_team_files()
+async def api_teams(request, show_all: bool = False):
+    s = _current_user(request)
+    if not s:
+        return _denied()
+    teams = _visible_teams(s, show_all or request.rel_url.query.get("all") == "1")
     hist = _load_clan_history()
     now = time.time()
     first_sync_clans = set()
@@ -3145,6 +3272,10 @@ async def api_teams(request):
 
 
 async def api_team_delete(request):
+    s = _current_user(request)
+    if not s:
+        return _denied()
+    allowed = {str(t.get("group_id") or t.get("clan_id") or "") for t in _manageable_teams(s)}
     body = await request.json()
     group_id = str(body.get("group_id") or "").strip()
     clan_id = str(body.get("clan_id") or "").strip()
@@ -3167,6 +3298,11 @@ async def api_team_delete(request):
                         paths.append(fp)
                 except Exception:
                     pass
+    def _gid_of(fp):
+        with open(fp, "r", encoding="utf-8") as f:
+            d = json.load(f)
+        return str(d.get("group_id") or d.get("clan_id") or "")
+    paths = [p for p in paths if _gid_of(p) in allowed]
     for path in paths:
         if os.path.exists(path):
             try:
@@ -3342,6 +3478,7 @@ def _rehome_bot(login_uid: str, acc: dict, team: dict, new_gid: str, why: str):
 def _rebalance_once():
     now = time.time()
     idx = _rebal_index()
+    legacy = _legacy_owners()
     team_size = int(getattr(br_engine, "TEAM_SIZE", 4) or 4)
     groups = {}
     for gid, ts in list(br_engine._team_states.items()):
@@ -3353,6 +3490,7 @@ def _rebalance_once():
             continue
         groups[str(gid)] = {
             "ts": ts, "peers": peers, "team": info[0],
+            "owner": _team_owner(info[0], legacy),
             "clan": str(info[0].get("clan_id") or ""),
             "region": str(info[0].get("region") or "BD").upper(),
             "busy": set(_busy_uids(peers)),
@@ -3389,7 +3527,7 @@ def _rebalance_once():
             continue
         best = None
         for dgid, d in groups.items():
-            if dgid == gid or d["clan"] != g["clan"] or d["region"] != g["region"]:
+            if dgid == gid or d["clan"] != g["clan"] or d["region"] != g["region"] or d["owner"] != g["owner"]:
                 continue
             n = len(d["peers"])
             if n >= team_size or d["busy"] or d["searching"]:
@@ -3445,6 +3583,9 @@ async def _squad_rebalancer():
 
 
 async def api_team_action(request):
+    s = _current_user(request)
+    if not s:
+        return _denied()
     try:
         body = await request.json()
         group_id = str(body.get("group_id") or "").strip()
@@ -3453,7 +3594,7 @@ async def api_team_action(request):
         if action not in ("pause", "resume", "toggle_pause", "restart"):
             return aiohttp.web.json_response({"ok": False, "error": "Invalid action"})
         target_teams = []
-        for t in load_all_team_files():
+        for t in _manageable_teams(s):
             tgid = str(t.get("group_id") or t.get("clan_id") or "")
             tcid = str(t.get("clan_id") or "")
             if group_id and tgid == group_id:
@@ -3527,7 +3668,7 @@ async def api_squad_info(request):
         return aiohttp.web.json_response({"ok": False, "error": "clan_id or group_id is required"})
     bots = []
     token_cache = _load_token_cache()
-    for t in load_all_team_files():
+    for t in _manageable_teams(s):
         tgid = str(t.get("group_id") or t.get("clan_id") or "")
         tcid = str(t.get("clan_id") or "")
         if group_id:
@@ -3561,7 +3702,7 @@ async def api_history(request):
     u = users.get(s["username"], {})
     guilds = list(u.get("guilds", []))
     guilds.sort(key=lambda g: g.get("at", 0), reverse=True)
-    all_teams = load_all_team_files()
+    all_teams = _visible_teams(s)
     for g in guilds:
         gid = str(g.get("clan_id") or g.get("guild_id", ""))
         g["current_bots"] = sum(len(t["accounts"]) for t in all_teams if str(t["clan_id"]) == gid)
@@ -3922,6 +4063,8 @@ async def fetch_clan_info_live(clan_id: str, region: str = "BD", force: bool = F
 
 
 async def api_clan_info(request):
+    if not _current_user(request):
+        return _denied()
     clan_id = str(request.rel_url.query.get("clan_id", "")).strip()
     region = str(request.rel_url.query.get("region", "BD")).strip() or "BD"
     force = request.rel_url.query.get("refresh") in ("1", "true", "yes")
@@ -3938,6 +4081,8 @@ async def api_clan_reset_baseline(request):
     region = str(body.get("region") or "BD").strip() or "BD"
     if not cid or not cid.isdigit():
         return aiohttp.web.json_response({"ok": False, "error": "Invalid clan_id"})
+    if not any(str(t.get("clan_id")) == cid for t in _manageable_teams(s)):
+        return _denied()
     live = await fetch_clan_info_live(cid, region=region, force=True)
     hist = _load_clan_history()
     ch = hist.get(cid, {})
@@ -4156,7 +4301,7 @@ async def api_admin_squads(request):
     s = _current_user(request)
     if not s or not s.get("is_admin"):
         return aiohttp.web.json_response({"ok": False, "error": "Unauthorized"})
-    res = await api_teams(request)
+    res = await api_teams(request, show_all=True)
     return res
 
 
