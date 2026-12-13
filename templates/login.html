@@ -474,6 +474,7 @@ html.lite .btn.primary::after,html.lite .btn-gold::after,html.lite .btn-violet::
 .or::before,.or::after{content:"";flex:1;height:1px;background:var(--line)}
 
 </style>
+<script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script>
 </head>
 <body class="center">
 <main class="login-card">
@@ -502,6 +503,7 @@ html.lite .btn.primary::after,html.lite .btn-gold::after,html.lite .btn-violet::
     <div class="lg-field" id="confirm-field"><i class="fa-solid fa-lock"></i>
       <input id="confirm" type="password" placeholder="Confirm password" autocomplete="off">
     </div>
+    <div id="cf-box" style="display:none;justify-content:center;margin:2px 0 12px;min-height:65px"></div>
     <div id="err" class="err" role="alert" aria-live="polite"></div>
     <button class="btn lg-btn" type="submit" id="submit-btn"><i class="fa-solid fa-right-to-bracket"></i> Sign in</button>
   </form>
@@ -794,7 +796,8 @@ const GOOGLE_ERR = {
   google_token: "Google didn't accept the sign-in. Try again",
   google_network: "Couldn't reach Google. Try again",
   google_email: "Your Google email isn't verified",
-  google_not_configured: "Google sign-in isn't set up yet"
+  google_not_configured: "Google sign-in isn't set up yet",
+  cf_required: "Please complete the Cloudflare check, then tap Continue with Google"
 };
 (function(){
   const qe = new URLSearchParams(location.search).get("error");
@@ -806,8 +809,39 @@ const GOOGLE_ERR = {
     if(window.Glass) Glass.spring(w, {opacity:[0,1], y:[-8,0]}, {k:340, d:24});
   }).catch(() => {});
   const gb = document.getElementById("google-btn");
-  gb.addEventListener("click", () => { gb.style.pointerEvents = "none"; gb.style.opacity = ".7"; });
+  gb.addEventListener("click", async (ev) => {
+    if(!cfOn) { gb.style.pointerEvents = "none"; gb.style.opacity = ".7"; return; }
+    ev.preventDefault();
+    const err = document.getElementById("err");
+    if(!cfToken){ err.innerText = "Please complete the Cloudflare check first"; return; }
+    gb.style.pointerEvents = "none"; gb.style.opacity = ".7";
+    try{
+      const r = await fetch("/api/cf/pass", {method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify({cf_token: cfToken})});
+      const d = await r.json();
+      if(d.ok){ location.href = "/auth/google"; return; }
+      err.innerText = d.error || "Verification failed";
+    }catch(e){ err.innerText = "Network error. Check your connection."; }
+    cfReset(); gb.style.pointerEvents = ""; gb.style.opacity = "";
+  });
 })();
+
+let cfOn = false, cfToken = "", cfWidget = null;
+(function cfInit(){
+  fetch("/api/cf/config").then(r => r.json()).then(d => {
+    if(!d || !d.enabled) return;
+    cfOn = true;
+    const box = document.getElementById("cf-box");
+    box.style.display = "flex";
+    (function go(){
+      if(!window.turnstile){ setTimeout(go, 150); return; }
+      cfWidget = turnstile.render(box, {sitekey: d.sitekey, theme: "dark",
+        callback: t => { cfToken = t; },
+        "expired-callback": () => { cfToken = ""; },
+        "error-callback": () => { cfToken = ""; }});
+    })();
+  }).catch(() => {});
+})();
+function cfReset(){ cfToken = ""; if(cfWidget !== null && window.turnstile){ try{ turnstile.reset(cfWidget); }catch(e){} } }
 
 function getDeviceId(){
   try{
@@ -850,26 +884,19 @@ async function submitForm(e){
       return;
     }
   }
+  if(cfOn && !cfToken){ err.innerText = "Please complete the Cloudflare check first"; return; }
   btn.disabled = true;
   btn.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin"></i> Please wait';
   try{
     const r = await fetch("/api/auth/" + mode, {
       method:"POST", headers:{"Content-Type":"application/json"},
-      body: JSON.stringify({username, password, device_id: getDeviceId()})
+      body: JSON.stringify({username, password, device_id: getDeviceId(), cf_token: cfToken})
     });
     const d = await r.json();
-    if(d.ok){
-      if(mode === "register"){
-        const r2 = await fetch("/api/auth/login", {
-          method:"POST", headers:{"Content-Type":"application/json"},
-          body: JSON.stringify({username, password})
-        });
-        const d2 = await r2.json();
-        if(d2.ok){ location.href = "/dashboard"; return; }
-      } else { location.href = "/dashboard"; return; }
-    }
+    if(d.ok){ location.href = d.redirect || "/dashboard"; return; }
     err.innerText = d.error || "Something went wrong";
   }catch(ex){ err.innerText = "Network error. Check your connection."; }
+  cfReset();
   btn.disabled = false;
   btn.innerHTML = BTN[mode];
 }
