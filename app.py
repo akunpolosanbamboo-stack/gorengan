@@ -87,6 +87,9 @@ CLAN_HISTORY_FILE = os.path.join(DATA_DIR, "clan_history.json")
 USERS_FILE = os.path.join(DATA_DIR, "users.json")
 COUPONS_FILE = os.path.join(DATA_DIR, "coupons.json")
 NOTICES_FILE = os.path.join(DATA_DIR, "notices.json")
+COUPON_STATE_FILE = os.path.join(DATA_DIR, "coupon_state.json")  # periode kupon & jatah per device
+COUPON_MAX_DEVICES = 2   # 1 kupon bisa dipakai 2 device berbeda
+COUPON_PER_DEVICE = 2    # 1 device maks 2 kupon per periode (periode baru tiap admin bikin kupon)
 TEAMS_DIR = os.path.join(DATA_DIR, "teams")
 TEMPLATES_DIR = os.path.join(CURRENT_DIR, "templates")
 ASSETS_DIR = os.path.join(CURRENT_DIR, "assets")
@@ -502,6 +505,22 @@ def load_coupons() -> dict:
 def save_coupons(coupons: dict):
     with open(COUPONS_FILE, "w", encoding="utf-8") as f:
         json.dump(coupons, f, indent=2)
+
+
+def load_coupon_state() -> dict:
+    # Disimpan terpisah dari coupons.json supaya jatah device tidak hilang saat kupon dihapus.
+    try:
+        with open(COUPON_STATE_FILE, "r", encoding="utf-8") as f:
+            return json.load(f)
+    except FileNotFoundError:
+        return {"period": "legacy", "uses": []}
+
+
+def save_coupon_state(state: dict):
+    tmp = COUPON_STATE_FILE + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(state, f, indent=2)
+    os.replace(tmp, COUPON_STATE_FILE)
 
 
 def load_notices() -> list:
@@ -3224,17 +3243,58 @@ async def api_redeem(request):
         return aiohttp.web.json_response({"ok": False, "error": "Not logged in"})
     body = await request.json()
     code = str(body.get("code", "")).strip().upper()
+    username = s["username"]
+
+    cookie_did = _clean_device_id(request.cookies.get("did", ""))
+    body_did = _clean_device_id(body.get("device_id", ""))
+    did = cookie_did or body_did or secrets.token_urlsafe(18)
+    ids = {x for x in (cookie_did, body_did, did) if x}
+
+    def reply(data):
+        data["device_id"] = did
+        resp = aiohttp.web.json_response(data)
+        resp.set_cookie("did", did, max_age=86400 * 3650, httponly=True, samesite="Lax",
+                        secure=(request.headers.get("X-Forwarded-Proto", request.scheme) == "https"))
+        return resp
+
+    def fail(error):
+        return reply({"ok": False, "error": error})
+
+    # Tidak boleh ada "await" dari sini sampai data tersimpan, supaya redeem bersamaan tidak lolos batas.
     coupons = load_coupons()
-    if code not in coupons or coupons[code].get("used_by"):
-        return aiohttp.web.json_response({"ok": False, "error": "Invalid or expired coupon"})
-    credits = coupons[code].get("credits", 0)
-    coupons[code]["used_by"] = s["username"]
-    coupons[code]["used_at"] = time.time()
-    save_coupons(coupons)
+    coupon = coupons.get(code)
+    if not coupon:
+        return fail("Invalid or expired coupon")
+    redemptions = coupon.get("redemptions", [])
+    if coupon.get("used_by") or len(redemptions) >= COUPON_MAX_DEVICES:
+        return fail("Coupon already fully used")
+    if any(r.get("user") == username for r in redemptions):
+        return fail("Your account already redeemed this coupon")
+    if any(ids & set(r.get("ids", [])) for r in redemptions):
+        return fail("This device already redeemed this coupon")
+
+    state = load_coupon_state()
+    period = coupon.get("period", "legacy")
+    used_here = sum(1 for x in state["uses"] if x.get("period") == period and ids & set(x.get("ids", [])))
+    if used_here >= COUPON_PER_DEVICE:
+        return fail(f"Device limit reached: max {COUPON_PER_DEVICE} coupons. Wait for new coupons from admin.")
+
     users = load_users()
-    users[s["username"]]["credits"] = users[s["username"]].get("credits", 0) + credits
+    if username not in users:
+        return fail("Account not found")
+    credits = coupon.get("credits", 0)
+    now = time.time()
+    redemptions.append({"user": username, "ids": sorted(ids), "at": now})
+    coupon["redemptions"] = redemptions
+    if len(redemptions) >= COUPON_MAX_DEVICES:  # used_by diisi hanya kalau slot sudah habis
+        coupon["used_by"] = ", ".join(r["user"] for r in redemptions)
+        coupon["used_at"] = now
+    state["uses"].append({"ids": sorted(ids), "period": period, "code": code, "user": username, "at": now})
+    save_coupon_state(state)
+    save_coupons(coupons)
+    users[username]["credits"] = users[username].get("credits", 0) + credits
     save_users(users)
-    return aiohttp.web.json_response({"ok": True, "credits_added": credits, "new_balance": users[s["username"]]["credits"]})
+    return reply({"ok": True, "credits_added": credits, "new_balance": users[username]["credits"]})
 
 
 async def api_start_guild(request):
@@ -4271,9 +4331,12 @@ async def api_admin_create_coupon(request):
     coupons = load_coupons()
     codes = []
     now_t = time.time()
+    state = load_coupon_state()
+    state["period"] = secrets.token_hex(6)  # kupon baru dari admin = jatah device baru
+    save_coupon_state(state)
     for _ in range(count):
         code = "CGU-" + secrets.token_hex(4).upper()
-        coupons[code] = {"credits": credits, "created": now_t, "used_by": None, "created_by": "admin"}
+        coupons[code] = {"credits": credits, "created": now_t, "used_by": None, "created_by": "admin", "period": state["period"]}
         codes.append(code)
     save_coupons(coupons)
     return aiohttp.web.json_response({"ok": True, "code": codes[0], "codes": codes, "credits": credits, "count": len(codes)})
@@ -4589,7 +4652,8 @@ async def api_reseller_coupons(request):
     name, users, rec = _rs_user(request)
     if not name:
         return _rs_err("Unauthorized")
-    out = [{"code": k, "credits": v.get("credits", 0), "created": v.get("created", 0), "used_by": v.get("used_by")}
+    out = [{"code": k, "credits": v.get("credits", 0), "created": v.get("created", 0), "used_by": v.get("used_by"),
+            "redeemed": [r.get("user") for r in v.get("redemptions", [])]}
            for k, v in load_coupons().items() if v.get("created_by") == name]
     out.sort(key=lambda x: x["created"], reverse=True)
     return aiohttp.web.json_response({"ok": True, "coupons": out, "balance": int(rec.get("credits", 0))})
@@ -4623,7 +4687,7 @@ async def api_reseller_coupon_create(request):
     now_t = time.time()
     for _ in range(count):
         code = "CGU-" + secrets.token_hex(4).upper()
-        coupons[code] = {"credits": credits, "created": now_t, "used_by": None, "created_by": name}
+        coupons[code] = {"credits": credits, "created": now_t, "used_by": None, "created_by": name, "period": load_coupon_state()["period"]}
         codes.append(code)
     save_coupons(coupons)
     rec["credits"] = bal - cost
