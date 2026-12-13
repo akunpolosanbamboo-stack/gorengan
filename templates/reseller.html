@@ -528,10 +528,10 @@ html.lite .btn.primary::after,html.lite .btn-gold::after,html.lite .btn-violet::
     <div class="grid">
       <div class="card">
         <div class="card-head"><div class="card-ic"><i class="fa-solid fa-ticket"></i></div><div class="card-title">Create coupons</div></div>
-        <div class="info"><i class="fa-solid fa-circle-info"></i><div>Each coupon costs its credits from your balance. 1 credit = 1 bot. Up to 20 at once.</div></div>
+        <div class="info"><i class="fa-solid fa-circle-info"></i><div>Each coupon costs its credits from your balance. 1 credit = 1 bot. Limits: <b id="lim-text">10 coupons per account, 30 credits per coupon</b>.</div></div>
         <div class="eng-grid">
-          <div class="field"><label>Credits each</label><input id="cp-credits" type="number" min="1" max="1000" value="4" oninput="costPreview()"></div>
-          <div class="field"><label>Quantity (1-20)</label><input id="cp-count" type="number" min="1" max="20" value="1" oninput="costPreview()"></div>
+          <div class="field"><label>Credits each</label><input id="cp-credits" type="number" min="1" max="30" value="4" oninput="costPreview()"></div>
+          <div class="field"><label id="cp-count-lbl">Quantity</label><input id="cp-count" type="number" min="1" max="10" value="1" oninput="costPreview()"></div>
         </div>
         <div class="info" style="margin-bottom:14px"><i class="fa-solid fa-coins"></i><div id="cp-cost">Cost: 4 credits</div></div>
         <button class="btn btn-gold" style="width:100%;min-height:48px" type="button" id="cp-btn" onclick="createCoupon()"><i class="fa-solid fa-plus"></i> Generate coupons</button>
@@ -911,6 +911,7 @@ async function loadOverview(){
         if(!d.ok) return;
         $("who").textContent = d.label ? d.label : "Reseller";
         setBalance(d.balance);
+        applyLimits(d);
         $("o-total").textContent = fmtNum(d.coupons_total);
         $("o-unused").textContent = fmtNum(d.coupons_unused);
         $("o-used").textContent = fmtNum(d.coupons_used);
@@ -985,6 +986,15 @@ function setLf(f, btn){
     renderLogs();
 }
 
+function applyLimits(d){
+    if(!d || d.coupon_limit === undefined) return;
+    window._cpLeft = d.coupon_left;
+    $("cp-credits").max = d.credit_cap;
+    $("cp-count").max = Math.max(1, d.coupon_left);
+    $("cp-count-lbl").textContent = "Quantity (" + d.coupon_left + " left of " + d.coupon_limit + ")";
+    $("lim-text").textContent = d.coupon_limit + " coupons per account (" + d.coupon_left + " left), max " + d.credit_cap + " credits per coupon";
+    $("cp-btn").disabled = d.coupon_left <= 0;
+}
 function costPreview(){
     const c = parseInt($("cp-credits").value || "0", 10) || 0, n = parseInt($("cp-count").value || "0", 10) || 0;
     const cost = Math.max(0, c) * Math.max(0, n);
@@ -1006,9 +1016,10 @@ async function createCoupon(){
         $("cp-out").innerHTML = d.codes.map(c => `<div class="row" style="margin-top:8px"><div class="row-code" style="flex:1">${esc(c)}</div><button class="copy" type="button" onclick="copyText('${esc(c)}')"><i class="fa-solid fa-copy"></i> Copy</button></div>`).join("")
             + (d.codes.length > 1 ? `<button class="adm-chip-btn" style="margin-top:10px" type="button" onclick="copyText(${JSON.stringify(d.codes.join("\n")).replace(/"/g, "&quot;")})"><i class="fa-solid fa-copy"></i> Copy all</button>` : "");
         setBalance(d.balance);
+        applyLimits(d);
         refreshAll();
     }catch(e){ showMsg("cp-msg", false, "Request failed"); }
-    finally{ btn.disabled = false; }
+    finally{ btn.disabled = (window._cpLeft !== undefined && window._cpLeft <= 0); }
 }
 async function addCredits(){
     const username = ($("ac-user").value || "").trim().toLowerCase(), amount = parseInt($("ac-amt").value || "0", 10);
