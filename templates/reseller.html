@@ -909,7 +909,7 @@ async function loadOverview(){
     try{
         const d = await api("/api/reseller/overview");
         if(!d.ok) return;
-        $("who").textContent = "@" + d.username;
+        $("who").textContent = d.label ? d.label : "Reseller";
         setBalance(d.balance);
         $("o-total").textContent = fmtNum(d.coupons_total);
         $("o-unused").textContent = fmtNum(d.coupons_unused);
