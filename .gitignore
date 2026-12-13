@@ -7,6 +7,7 @@ accounts.json
 token_cache.json
 devices.json
 coupons.json
+coupon_state.json
 notices.json
 glory.json
 clan_state.json
