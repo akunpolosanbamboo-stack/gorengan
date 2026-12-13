@@ -28,11 +28,9 @@ button:disabled{opacity:.55}
 <form class="card" id="f" autocomplete="on">
   <img class="logo" src="/assets/guild-emblem.png?v=3" alt="">
   <h1>CGU<span> Reseller</span></h1>
-  <p class="sub">Sign in with the account your admin created</p>
-  <label for="u">Username</label>
-  <input id="u" type="text" autocapitalize="none" autocomplete="username" required>
+  <p class="sub">Enter your reseller password</p>
   <label for="p">Password</label>
-  <input id="p" type="password" autocomplete="current-password" required>
+  <input id="p" type="password" autocomplete="current-password" placeholder="Password" required autofocus>
   <div class="err" id="err"></div>
   <button id="b" type="submit">Sign in</button>
 </form>
@@ -42,8 +40,8 @@ document.getElementById("f").addEventListener("submit", async function(e){
   var b = document.getElementById("b"), err = document.getElementById("err");
   err.textContent = ""; b.disabled = true;
   try{
-    var r = await fetch("/api/login", {method:"POST", headers:{"Content-Type":"application/json"},
-      body: JSON.stringify({username: document.getElementById("u").value.trim(), password: document.getElementById("p").value, reseller_only: true})});
+    var r = await fetch("/api/reseller/login", {method:"POST", headers:{"Content-Type":"application/json"},
+      body: JSON.stringify({password: document.getElementById("p").value})});
     var d = await r.json();
     if(d.ok) location.href = "/reseller-cgu";
     else err.textContent = d.error || "Login failed";
