@@ -651,7 +651,7 @@ html.lite .btn.primary::after,html.lite .btn-gold::after,html.lite .btn-violet::
     <section class="page" id="page-resellers">
       <div class="card">
         <div class="card-head"><div class="card-ic"><i class="fa-solid fa-user-tie"></i></div><div class="card-title">Create reseller account</div></div>
-        <div class="info"><i class="fa-solid fa-circle-info"></i><div>Resellers sign in at <b>/reseller-cgu</b> with only the password you set here (no username). Their panel only has Overview, Coupons, Tools (create coupon / add credit), History and Logs. Their credit balance is their stock: every coupon or credit they give is taken from it.</div></div>
+        <div class="info"><i class="fa-solid fa-circle-info"></i><div>Resellers sign in at <b>/reseller-cgu</b> with only the password you set here (no username). Each account is locked to the first device that signs in (use Reset device to move it). Max 10 coupons per account, 30 credits per coupon. Their credit balance is their stock: every coupon or credit they give is taken from it.</div></div>
         <div class="eng-grid" style="grid-template-columns:repeat(auto-fit,minmax(170px,1fr))">
           <div class="field"><label>Reseller password (min 8, must be unique)</label><input id="rs-pw" type="text" placeholder="password for this reseller" autocapitalize="none" autocomplete="off"></div>
           <div class="field"><label>Label (optional)</label><input id="rs-label" type="text" maxlength="40" placeholder="e.g. Budi" autocomplete="off"></div>
@@ -1067,16 +1067,19 @@ async function loadResellers(){
         if(!d.ok){ return; }
         cnt.textContent = d.resellers.length + (d.resellers.length === 1 ? " reseller" : " resellers");
         if(!d.resellers.length){ box.innerHTML = '<div class="empty"><i class="fa-solid fa-user-tie"></i>No resellers yet</div>'; return; }
+        window._rsNames = {};
+        d.resellers.forEach((u, i) => { u._name = u.label || ("Reseller " + (d.resellers.length - i)); window._rsNames[u.username] = u._name; });
         box.innerHTML = d.resellers.map(u => `
             <div class="row" style="flex-wrap:wrap;gap:10px">
                 <div style="flex:1;min-width:190px">
-                    <div class="user-name">${esc(u.label || "Reseller")} <span style="color:var(--t3);font-weight:500">#${esc(u.username)}</span> <span class="chip ${u.disabled ? "" : "hi"}">${u.disabled ? "Disabled" : "Active"}</span></div>
-                    <div class="user-meta"><span><b>${u.credits}</b> credits</span><span>${u.coupons_total} coupons (${u.coupons_used} used)</span><span>${u.credits_given} given directly</span><span>Last login ${fmtAgo(u.last_login)}</span></div>
+                    <div class="user-name">${esc(u._name)} <span class="chip ${u.disabled ? "" : "hi"}">${u.disabled ? "Disabled" : "Active"}</span></div>
+                    <div class="user-meta"><span><b>${u.credits}</b> credits</span><span>${u.coupons_made}/${u.coupon_limit} coupons made (${u.coupons_used} used)</span><span>${u.device_bound ? "Device locked" : "No device yet"}</span><span>${u.credits_given} given directly</span><span>Last login ${fmtAgo(u.last_login)}</span></div>
                 </div>
                 <div class="adm-acts">
                     <input id="rs-add-${esc(u.username)}" type="number" min="1" inputmode="numeric" placeholder="Credits" style="width:96px;min-height:34px;padding:0 10px;border-radius:10px;border:1px solid var(--line);background:rgba(0,0,0,.35);color:var(--t1);font-size:13px;outline:none">
                     <button class="adm-sm gold" type="button" onclick="resAddCredits('${esc(u.username)}')">Add credits</button>
                     <button class="adm-sm" type="button" onclick="resAct('${esc(u.username)}','set_password')">Password</button>
+                    ${u.device_bound ? `<button class="adm-sm" type="button" title="${esc(u.device_ua)}" onclick="resAct('${esc(u.username)}','reset_device')">Reset device</button>` : ""}
                     <button class="adm-sm danger" type="button" onclick="resAct('${esc(u.username)}','${u.disabled ? "enable" : "disable"}')">${u.disabled ? "Enable" : "Disable"}</button>
                     <button class="adm-sm danger" type="button" onclick="resAct('${esc(u.username)}','delete')">Delete</button>
                 </div>
@@ -1109,22 +1112,25 @@ async function resAddCredits(username){
         else toast(d.error || "Failed", "error");
     }catch(e){ toast("Request failed", "error"); }
 }
+function rsName(u){ return (window._rsNames && window._rsNames[u]) || "this reseller"; }
 async function resAct(username, action){
     const body = {username, action};
     if(action === "topup"){
-        const v = await adminConfirm("Top up #" + username, "Credits to add to the reseller balance (use a minus number to remove).", true, "e.g. 100", "Apply");
+        const v = await adminConfirm("Top up " + rsName(username), "Credits to add to the reseller balance (use a minus number to remove).", true, "e.g. 100", "Apply");
         if(v === null || v === false) return;
         body.amount = parseInt(v, 10);
         if(!body.amount){ toast("Enter a number", "error"); return; }
     } else if(action === "set_password"){
-        const v = await adminConfirm("New password for #" + username, "At least 8 characters and unique. They are signed out right away.", true, "new password", "Save");
+        const v = await adminConfirm("New password for " + rsName(username), "At least 8 characters and unique. They are signed out right away.", true, "new password", "Save");
         if(v === null || v === false) return;
         body.password = String(v).trim();
         if(body.password.length < 8){ toast("Password min 8 chars", "error"); return; }
     } else if(action === "disable"){
-        if(!await adminConfirm("Disable #" + username + "?", "They are signed out now and can't sign in until you enable the account again.", false, "", "Disable")) return;
+        if(!await adminConfirm("Disable " + rsName(username) + "?", "They are signed out now and can't sign in until you enable the account again.", false, "", "Disable")) return;
     } else if(action === "enable"){
-        if(!await adminConfirm("Enable #" + username + "?", "They can sign in to the reseller panel again.", false, "", "Enable")) return;
+        if(!await adminConfirm("Enable " + rsName(username) + "?", "They can sign in to the reseller panel again.", false, "", "Enable")) return;
+    } else if(action === "reset_device"){
+        if(!await adminConfirm("Reset device for " + rsName(username) + "?", "They are signed out now. The next device that signs in with their password becomes their only device.", false, "", "Reset")) return;
     } else if(action === "delete"){
         if(!await adminConfirm("Delete this reseller?", "The account is removed for good and signed out now. Coupons it already made stay valid.", false, "", "Delete")) return;
     }
