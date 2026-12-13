@@ -647,6 +647,27 @@ html.lite .btn.primary::after,html.lite .btn-gold::after,html.lite .btn-violet::
       </div>
     </section>
 
+    <!-- RESELLERS -->
+    <section class="page" id="page-resellers">
+      <div class="card">
+        <div class="card-head"><div class="card-ic"><i class="fa-solid fa-user-tie"></i></div><div class="card-title">Create reseller account</div></div>
+        <div class="info"><i class="fa-solid fa-circle-info"></i><div>Resellers sign in at <b>/reseller-cgu</b> with the username and password you set here. Their panel only has Overview, Coupons, Tools (create coupon / add credit), History and Logs. Their credit balance is their stock: every coupon or credit they give is taken from it.</div></div>
+        <div class="eng-grid" style="grid-template-columns:repeat(auto-fit,minmax(170px,1fr))">
+          <div class="field"><label>Username</label><input id="rs-name" type="text" placeholder="e.g. dealer01" autocapitalize="none" autocomplete="off"></div>
+          <div class="field"><label>Password (min 6)</label><input id="rs-pw" type="text" placeholder="custom password" autocomplete="off"></div>
+          <div class="field"><label>Starting balance</label><input id="rs-cr" type="number" min="0" value="100"></div>
+        </div>
+        <button class="btn btn-gold" style="width:100%;min-height:48px" type="button" onclick="createReseller()"><i class="fa-solid fa-user-plus"></i> Create reseller</button>
+      </div>
+      <div class="card section-card" id="resellers">
+        <div class="card-head" style="justify-content:space-between">
+          <div style="display:flex;align-items:center;gap:12px"><div class="card-ic"><i class="fa-solid fa-users-gear"></i></div><div class="card-title">Reseller accounts</div></div>
+          <span id="rs-count" class="chip hi">0</span>
+        </div>
+        <div class="scroll" id="resellers-box" data-stagger data-lenis-prevent><div class="skel-wrap"><div class="skel sk-b" style="height:64px"></div><div class="skel sk-b" style="height:64px"></div><div class="skel sk-b" style="height:64px"></div></div></div>
+      </div>
+    </section>
+
     <!-- LOGS -->
     <section class="page" id="page-logs">
       <div class="card section-card" id="logs">
@@ -677,6 +698,7 @@ html.lite .btn.primary::after,html.lite .btn-gold::after,html.lite .btn-violet::
     <button class="dock-item" data-tab="tools" onclick="switchTab('tools')"><i class="fa-solid fa-wand-magic-sparkles"></i>Tools</button>
     <button class="dock-item" data-tab="coupons" onclick="switchTab('coupons')"><i class="fa-solid fa-ticket"></i>Coupons</button>
     <button class="dock-item" data-tab="users" onclick="switchTab('users')"><i class="fa-solid fa-users"></i>Users</button>
+    <button class="dock-item" data-tab="resellers" onclick="switchTab('resellers')"><i class="fa-solid fa-user-tie"></i>Resellers</button>
     <button class="dock-item" data-tab="logs" onclick="switchTab('logs')"><i class="fa-solid fa-terminal"></i>Logs</button>
     <button class="dock-item" data-tab="history" onclick="switchTab('history')"><i class="fa-solid fa-clock-rotate-left"></i>History</button>
   </nav>
@@ -1028,8 +1050,82 @@ function showAdminContent(){
     }, 8000);
 }
 
+function fmtAgo(t){
+    if(!t) return "never";
+    const s = Math.max(0, Date.now()/1000 - t);
+    if(s < 60) return "just now";
+    if(s < 3600) return Math.floor(s/60) + "m ago";
+    if(s < 86400) return Math.floor(s/3600) + "h ago";
+    return Math.floor(s/86400) + "d ago";
+}
+async function loadResellers(){
+    try{
+        const r = await fetch("/api/admin/resellers");
+        const d = await r.json();
+        const box = document.getElementById("resellers-box");
+        const cnt = document.getElementById("rs-count");
+        if(!d.ok){ return; }
+        cnt.textContent = d.resellers.length + (d.resellers.length === 1 ? " reseller" : " resellers");
+        if(!d.resellers.length){ box.innerHTML = '<div class="empty"><i class="fa-solid fa-user-tie"></i>No resellers yet</div>'; return; }
+        box.innerHTML = d.resellers.map(u => `
+            <div class="row" style="flex-wrap:wrap;gap:10px">
+                <div style="flex:1;min-width:190px">
+                    <div class="user-name">@${esc(u.username)} <span class="chip ${u.disabled ? "" : "hi"}">${u.disabled ? "Disabled" : "Active"}</span></div>
+                    <div class="user-meta"><span><b>${u.credits}</b> credits</span><span>${u.coupons_total} coupons (${u.coupons_used} used)</span><span>${u.credits_given} given directly</span><span>Last login ${fmtAgo(u.last_login)}</span></div>
+                </div>
+                <div class="adm-acts">
+                    <button class="adm-sm gold" type="button" onclick="resAct('${esc(u.username)}','topup')">Top up</button>
+                    <button class="adm-sm" type="button" onclick="resAct('${esc(u.username)}','set_password')">Password</button>
+                    <button class="adm-sm danger" type="button" onclick="resAct('${esc(u.username)}','${u.disabled ? "enable" : "disable"}')">${u.disabled ? "Enable" : "Disable"}</button>
+                    <button class="adm-sm danger" type="button" onclick="resAct('${esc(u.username)}','demote')">Demote</button>
+                </div>
+            </div>`).join("");
+    }catch(e){}
+}
+async function createReseller(){
+    const username = (document.getElementById("rs-name").value || "").trim().toLowerCase();
+    const password = (document.getElementById("rs-pw").value || "").trim();
+    const credits = parseInt(document.getElementById("rs-cr").value || "0", 10) || 0;
+    if(username.length < 3){ toast("Username min 3 chars", "error"); return; }
+    if(password.length < 6){ toast("Password min 6 chars", "error"); return; }
+    try{
+        const r = await fetch("/api/admin/reseller/create", {method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify({username, password, credits})});
+        const d = await r.json();
+        if(d.ok){
+            toast("Reseller @" + d.username + " created", "success");
+            document.getElementById("rs-name").value = ""; document.getElementById("rs-pw").value = "";
+            loadResellers();
+        } else toast(d.error || "Failed", "error");
+    }catch(e){ toast("Request failed", "error"); }
+}
+async function resAct(username, action){
+    const body = {username, action};
+    if(action === "topup"){
+        const v = await adminConfirm("Top up @" + username, "Credits to add to the reseller balance (use a minus number to remove).", true, "e.g. 100", "Apply");
+        if(v === null || v === false) return;
+        body.amount = parseInt(v, 10);
+        if(!body.amount){ toast("Enter a number", "error"); return; }
+    } else if(action === "set_password"){
+        const v = await adminConfirm("New password for @" + username, "At least 6 characters. They are signed out right away.", true, "new password", "Save");
+        if(v === null || v === false) return;
+        body.password = String(v).trim();
+        if(body.password.length < 6){ toast("Password min 6 chars", "error"); return; }
+    } else if(action === "disable"){
+        if(!await adminConfirm("Disable @" + username + "?", "They are signed out now and can't sign in until you enable the account again.", false, "", "Disable")) return;
+    } else if(action === "enable"){
+        if(!await adminConfirm("Enable @" + username + "?", "They can sign in to the reseller panel again.", false, "", "Enable")) return;
+    } else if(action === "demote"){
+        if(!await adminConfirm("Demote @" + username + "?", "They become a normal user: the reseller panel is removed and they keep their current credit balance.", false, "", "Demote")) return;
+    }
+    try{
+        const r = await fetch("/api/admin/reseller/action", {method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify(body)});
+        const d = await r.json();
+        if(d.ok){ toast("Done", "success"); loadResellers(); loadUsers(); }
+        else toast(d.error || "Failed", "error");
+    }catch(e){ toast("Request failed", "error"); }
+}
 async function refreshAll(){
-    loadStats(); loadSquads(); loadLogs(); loadEngineSettings(); loadCoupons(); loadUsers(); loadNotices(); loadHistory();
+    loadStats(); loadSquads(); loadLogs(); loadEngineSettings(); loadCoupons(); loadUsers(); loadNotices(); loadHistory(); loadResellers();
 }
 
 async function checkSession(){
@@ -1430,7 +1526,7 @@ function copyCode(code){
 
 document.getElementById("admin-search").addEventListener("input", e=>{
     const query=e.target.value.trim().toLowerCase();
-    document.querySelectorAll("#notices-box .row,#coupons-box .row,#users-box .row,#history-box .row,#squads-box .row").forEach(row=>{
+    document.querySelectorAll("#notices-box .row,#coupons-box .row,#users-box .row,#history-box .row,#squads-box .row,#resellers-box .row").forEach(row=>{
         row.hidden=query!==""&&!row.textContent.toLowerCase().includes(query);
     });
 });
