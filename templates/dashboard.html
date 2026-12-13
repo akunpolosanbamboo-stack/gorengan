@@ -2136,8 +2136,9 @@ async function redeemCoupon(){
     msg.className = "msg";
     if(!code){ toast("Enter code", "error"); return; }
     try{
-        const r = await fetch("/api/user/redeem", {method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify({code})});
+        const r = await fetch("/api/user/redeem", {method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify({code, device_id: localStorage.getItem("cgu_did") || ""})});
         const d = await r.json();
+        if(d.device_id) localStorage.setItem("cgu_did", d.device_id);
         if(d.ok){
             msg.className = "msg ok";
             msg.innerText = "+" + d.credits_added + " credits. Balance: " + d.new_balance;
