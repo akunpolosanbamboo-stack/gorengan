@@ -1435,7 +1435,7 @@ async function loadCoupons(){
                 <div style="flex:1;min-width:160px">
                     <div class="row-code">${esc(c.code)}</div>
                     <div class="row-meta"><span><b>${c.credits}</b> credits</span>
-                        ${c.used_by ? `<span class="used">Used by <b>${esc(c.used_by)}</b></span>` : '<span class="c-ok">Unused</span>'}
+                        ${c.used_by ? `<span class="used">Used by <b>${esc(c.used_by)}</b></span>` : (c.redemptions||[]).length ? `<span class="c-ok">1/2 used by <b>${esc(c.redemptions[0].user)}</b></span>` : '<span class="c-ok">Unused</span>'}
                     </div>
                 </div>
                 <div class="adm-acts">
