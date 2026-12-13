@@ -23,7 +23,7 @@ import time
 import traceback
 import uuid
 import warnings
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 from typing import Any, Dict, List, Optional, Tuple
 
 if sys.platform == "win32":
@@ -90,6 +90,9 @@ NOTICES_FILE = os.path.join(DATA_DIR, "notices.json")
 TEAMS_DIR = os.path.join(DATA_DIR, "teams")
 TEMPLATES_DIR = os.path.join(CURRENT_DIR, "templates")
 ASSETS_DIR = os.path.join(CURRENT_DIR, "assets")
+_ALT_ASSETS = os.path.join(CURRENT_DIR, "asset")
+if os.path.isdir(_ALT_ASSETS) and not (os.path.isdir(ASSETS_DIR) and os.listdir(ASSETS_DIR)):
+    ASSETS_DIR = _ALT_ASSETS  # repo memakai folder "asset" (tanpa s) -> tetap disajikan di /assets/
 
 os.makedirs(TEAMS_DIR, exist_ok=True)
 os.makedirs(TEMPLATES_DIR, exist_ok=True)
@@ -533,6 +536,9 @@ def _current_user(request):
         rec = load_users().get(s.get("username"))
         if not rec or rec.get("role") != "reseller" or rec.get("disabled"):
             _sessions.pop(token, None)
+            return None
+        bound = (rec.get("device") or {}).get("id")
+        if bound and request.cookies.get("rsdev") != bound:  # sesi dipakai dari device lain -> tolak (sesi asli tidak dihapus)
             return None
     return s
 
@@ -2847,8 +2853,88 @@ async def api_account_restart(request):
 
 
 # User Auth APIs
-REG_MAX_PER_DEVICE = int(os.environ.get("REG_MAX_PER_DEVICE", "5"))   # maks akun (tanpa Google) per HP/browser
+REG_MAX_PER_DEVICE = int(os.environ.get("REG_MAX_PER_DEVICE", "3"))   # maks akun (tanpa Google) per HP/browser per minggu
 REG_MAX_PER_IP_DAY = int(os.environ.get("REG_MAX_PER_IP_DAY", "25"))  # pengaman tambahan per jaringan / 24 jam
+WIB = timezone(timedelta(hours=7))  # reset mingguan memakai waktu WIB (UTC+7)
+
+
+def _week_reset_start(now: Optional[float] = None) -> float:
+    """Timestamp Sabtu 00:00 WIB terakhir (awal periode limit saat ini)."""
+    n = datetime.fromtimestamp(now if now is not None else time.time(), WIB)
+    back = (n.weekday() - 5) % 7  # Senin=0 ... Sabtu=5
+    return (n - timedelta(days=back)).replace(hour=0, minute=0, second=0, microsecond=0).timestamp()
+
+
+# ==================== CLOUDFLARE TURNSTILE ====================
+# Isi env TURNSTILE_SITE_KEY dan TURNSTILE_SECRET_KEY di Railway. Kalau kosong, verifikasi dilewati.
+CF_VERIFY_URL = "https://challenges.cloudflare.com/turnstile/v0/siteverify"
+
+
+def _cf_keys():
+    return os.environ.get("TURNSTILE_SITE_KEY", "").strip(), os.environ.get("TURNSTILE_SECRET_KEY", "").strip()
+
+
+def _cf_enabled() -> bool:
+    site, sec = _cf_keys()
+    return bool(site and sec)
+
+
+async def _cf_verify(request, token) -> bool:
+    if not _cf_enabled():
+        return True
+    token = str(token or "").strip()
+    if not token or len(token) > 4096:
+        return False
+    data = {"secret": _cf_keys()[1], "response": token}
+    ip = _client_ip(request)
+    if ip:
+        data["remoteip"] = ip
+    try:
+        async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=10)) as sess:
+            async with sess.post(CF_VERIFY_URL, data=data) as r:
+                j = await r.json(content_type=None)
+        return bool(j.get("success"))
+    except Exception:
+        return False
+
+
+def _cf_sign(ts: int) -> str:
+    return hmac.new(_cf_keys()[1].encode(), f"cfpass:{ts}".encode(), hashlib.sha256).hexdigest()
+
+
+def _cf_pass_ok(request) -> bool:
+    """Cookie pendek (5 menit) bukti lolos Turnstile, dipakai sebelum redirect ke Google."""
+    if not _cf_enabled():
+        return True
+    try:
+        ts_s, sig = request.cookies.get("cf_pass", "").split(".", 1)
+        ts = int(ts_s)
+    except Exception:
+        return False
+    return 0 <= time.time() - ts <= 300 and hmac.compare_digest(sig, _cf_sign(ts))
+
+
+CF_FAIL_MSG = "Cloudflare verification failed. Please complete the check and try again."
+
+
+async def api_cf_config(request):
+    site, _ = _cf_keys()
+    return aiohttp.web.json_response({"ok": True, "enabled": _cf_enabled(), "sitekey": site if _cf_enabled() else ""})
+
+
+async def api_cf_pass(request):
+    try:
+        body = await request.json()
+    except Exception:
+        body = {}
+    if not await _cf_verify(request, body.get("cf_token")):
+        return aiohttp.web.json_response({"ok": False, "error": CF_FAIL_MSG, "cf": True})
+    resp = aiohttp.web.json_response({"ok": True})
+    if _cf_enabled():
+        ts = int(time.time())
+        resp.set_cookie("cf_pass", f"{ts}.{_cf_sign(ts)}", max_age=300, httponly=True, samesite="Lax",
+                        secure=(request.headers.get("X-Forwarded-Proto", request.scheme) == "https"))
+    return resp
 
 
 def _client_ip(request) -> str:
@@ -2865,6 +2951,8 @@ def _clean_device_id(v) -> str:
 
 async def api_register(request):
     body = await request.json()
+    if not await _cf_verify(request, body.get("cf_token")):
+        return aiohttp.web.json_response({"ok": False, "error": CF_FAIL_MSG, "cf": True})
     u = str(body.get("username", "")).strip().lower()
     p = str(body.get("password", "")).strip()
     if not u or len(p) < 4:
@@ -2875,18 +2963,20 @@ async def api_register(request):
     if u in ("admin", "__admin__"):
         return aiohttp.web.json_response({"ok": False, "error": "Username not allowed"})
 
-    # ---- batas daftar manual: maks 5 akun per perangkat (akun Google & akun buatan admin tidak dihitung) ----
+    # ---- batas daftar manual: maks 3 akun per perangkat per minggu, reset Sabtu 00:00 WIB (akun Google & buatan admin tidak dihitung) ----
     cookie_did = _clean_device_id(request.cookies.get("did", ""))
     body_did = _clean_device_id(body.get("device_id", ""))
     did = cookie_did or body_did or secrets.token_urlsafe(18)
     ids = {x for x in (cookie_did, body_did, did) if x}
     ip = _client_ip(request)
     now = time.time()
+    wk_start = _week_reset_start(now)
     same_device = sum(1 for r in users.values()
-                      if r.get("reg_devices") and set(r["reg_devices"]) & ids)
+                      if r.get("reg_devices") and set(r["reg_devices"]) & ids
+                      and float(r.get("created", 0) or 0) >= wk_start)
     if same_device >= REG_MAX_PER_DEVICE:
         return aiohttp.web.json_response({"ok": False, "limit": True,
-            "error": f"Limit reached: max {REG_MAX_PER_DEVICE} accounts per device. Use Continue with Google, or ask the admin."})
+            "error": f"Limit reached: max {REG_MAX_PER_DEVICE} accounts per device each week. Resets every Saturday 00:00 (WIB). Use Continue with Google, or ask the admin."})
     same_ip = sum(1 for r in users.values()
                   if r.get("reg_devices") and r.get("reg_ip") == ip and now - float(r.get("created", 0) or 0) < 86400)
     if ip and same_ip >= REG_MAX_PER_IP_DAY:
@@ -2904,7 +2994,10 @@ async def api_register(request):
         "reg_ip": ip,
     }
     save_users(users)
-    resp = aiohttp.web.json_response({"ok": True, "device_id": did})
+    tok = _make_session_token()  # langsung login (token Turnstile hanya sekali pakai)
+    _sessions[tok] = {"username": u, "is_admin": False, "reseller": False}
+    resp = aiohttp.web.json_response({"ok": True, "device_id": did, "redirect": "/dashboard"})
+    resp.set_cookie("session", tok, max_age=86400 * 7, httponly=True)
     resp.set_cookie("did", did, max_age=86400 * 3650, httponly=True, samesite="Lax",
                     secure=(request.headers.get("X-Forwarded-Proto", request.scheme) == "https"))
     return resp
@@ -2912,6 +3005,8 @@ async def api_register(request):
 
 async def api_login(request):
     body = await request.json()
+    if not await _cf_verify(request, body.get("cf_token")):
+        return aiohttp.web.json_response({"ok": False, "error": CF_FAIL_MSG, "cf": True})
     u = str(body.get("username", "")).strip().lower()
     p = str(body.get("password", "")).strip()
     users = load_users()
@@ -3004,6 +3099,8 @@ async def google_login(request):
     cfg = _google_cfg()
     if not _google_enabled(cfg):
         return _redirect("/login?error=google_not_configured")
+    if not _cf_pass_ok(request):
+        return _redirect("/login?error=cf_required")
     now = time.time()
     for k in [k for k, t in _oauth_states.items() if now - t > OAUTH_STATE_TTL]:
         _oauth_states.pop(k, None)
@@ -3019,6 +3116,7 @@ async def google_login(request):
         "prompt": "select_account",
     })
     resp = _redirect(url)
+    resp.del_cookie("cf_pass")
     resp.set_cookie("g_state", state, max_age=OAUTH_STATE_TTL, httponly=True, samesite="Lax", secure=base.startswith("https"))
     return resp
 
@@ -3153,6 +3251,8 @@ async def api_start_guild(request):
         return aiohttp.web.json_response({"ok": False, "error": "Guild / Clan ID is required"})
     if bot_state.creating:
         return aiohttp.web.json_response({"ok": False, "error": "Another squad launch is already in progress. Wait a moment and retry."})
+    if not await _cf_verify(request, body.get("cf_token")):  # verifikasi Cloudflare sebelum generate akun
+        return aiohttp.web.json_response({"ok": False, "error": CF_FAIL_MSG, "cf": True})
     users = load_users()
     u = users.get(s["username"])
     if not u or u.get("credits", 0) < count:
@@ -4349,6 +4449,14 @@ async def api_admin_user_action(request):
 # membuat kupon / menambah kredit ke user akan MENGURANGI saldo reseller. Admin mengisi saldo lewat Top up.
 RESELLER_LOG_FILE = os.path.join(DATA_DIR, "reseller_log.json")
 RS_MAX_LOG = 5000
+RS_MAX_COUPONS = int(os.environ.get("RS_MAX_COUPONS", "10"))                # maks kupon yang boleh dibuat 1 akun reseller (seumur akun)
+RS_MAX_COUPON_CREDITS = int(os.environ.get("RS_MAX_COUPON_CREDITS", "30"))  # maks kredit per kupon untuk reseller
+
+
+def _rs_coupons_made(name: str, rec: dict) -> int:
+    """Jumlah kupon yang pernah dibuat reseller (counter permanen, kebal terhadap pembersihan kupon terpakai)."""
+    in_file = sum(1 for c in load_coupons().values() if c.get("created_by") == name)
+    return max(int(rec.get("coupons_made", 0) or 0), in_file)
 
 
 def _rs_read_log() -> list:
@@ -4422,12 +4530,25 @@ async def api_reseller_login(request):
         return _rs_err("Wrong password")
     if users[name].get("disabled"):
         return _rs_err("This account is disabled. Contact the admin.")
+    rec = users[name]
+    cur = request.cookies.get("rsdev", "")
+    bound = (rec.get("device") or {}).get("id")
+    if bound and cur != bound:  # akun sudah terkunci ke device lain
+        _rs_log(name, "error", "Login blocked: account is locked to another device")
+        return _rs_err("This account is locked to another device. Ask the admin to reset the device.")
+    dev_id = bound or (cur if re.fullmatch(r"[A-Za-z0-9_-]{20,64}", cur or "") else secrets.token_urlsafe(24))
+    if not bound:
+        rec["device"] = {"id": dev_id, "ua": request.headers.get("User-Agent", "")[:200], "ip": _client_ip(request), "at": time.time()}
+        save_users(users)
+        _rs_log(name, "admin", "Account locked to this device")
     _rs_fail.pop(ip, None)
     tok = _make_session_token()
     _sessions[tok] = {"username": name, "is_admin": False, "reseller": True}
     _rs_log(name, "login", "Signed in")
     resp = aiohttp.web.json_response({"ok": True, "redirect": "/reseller-cgu"})
     resp.set_cookie("session", tok, max_age=86400 * 7, httponly=True)
+    resp.set_cookie("rsdev", dev_id, max_age=86400 * 3650, httponly=True, samesite="Lax",
+                    secure=(request.headers.get("X-Forwarded-Proto", request.scheme) == "https"))
     return resp
 
 
@@ -4455,6 +4576,7 @@ async def api_reseller_overview(request):
     return aiohttp.web.json_response({
         "ok": True, "username": name, "label": rec.get("label") or "", "balance": int(rec.get("credits", 0)),
         "coupons_total": len(mine), "coupons_unused": len(unused), "coupons_used": len(mine) - len(unused),
+        "coupon_left": max(0, RS_MAX_COUPONS - _rs_coupons_made(name, rec)), "coupon_limit": RS_MAX_COUPONS, "credit_cap": RS_MAX_COUPON_CREDITS,
         "credits_unused": sum(int(c.get("credits", 0)) for c in unused),
         "credits_redeemed": sum(int(c.get("credits", 0)) for c in mine if c.get("used_by")),
         "credits_given": sum(abs(int(e.get("amount") or 0)) for e in log if e.get("kind") == "credit"),
@@ -4483,10 +4605,14 @@ async def api_reseller_coupon_create(request):
         count = int(body.get("count", 1))
     except Exception:
         return _rs_err("Invalid input")
-    if credits < 1 or credits > 1000:
-        return _rs_err("Credits per coupon must be between 1 and 1000")
-    if count < 1 or count > 20:
-        return _rs_err("Quantity must be between 1 and 20")
+    if credits < 1 or credits > RS_MAX_COUPON_CREDITS:
+        return _rs_err(f"Credits per coupon must be between 1 and {RS_MAX_COUPON_CREDITS}")
+    made = _rs_coupons_made(name, rec)
+    left = max(0, RS_MAX_COUPONS - made)
+    if left <= 0:
+        return _rs_err(f"Coupon limit reached: each reseller account can create up to {RS_MAX_COUPONS} coupons.")
+    if count < 1 or count > left:
+        return _rs_err(f"You can create at most {left} more coupon(s) (limit {RS_MAX_COUPONS} per account)")
     cost = credits * count
     bal = int(rec.get("credits", 0))
     if bal < cost:
@@ -4501,9 +4627,11 @@ async def api_reseller_coupon_create(request):
         codes.append(code)
     save_coupons(coupons)
     rec["credits"] = bal - cost
+    rec["coupons_made"] = made + count
     save_users(users)
     _rs_log(name, "coupon", f"Created {count} coupon(s) x {credits} credits ({codes[0]}{'...' if count > 1 else ''})", -cost, rec["credits"])
-    return aiohttp.web.json_response({"ok": True, "codes": codes, "credits": credits, "cost": cost, "balance": rec["credits"]})
+    return aiohttp.web.json_response({"ok": True, "codes": codes, "credits": credits, "cost": cost, "balance": rec["credits"],
+                                      "coupon_left": max(0, RS_MAX_COUPONS - rec["coupons_made"]), "coupon_limit": RS_MAX_COUPONS, "credit_cap": RS_MAX_COUPON_CREDITS})
 
 
 async def api_reseller_credits_add(request):
@@ -4581,6 +4709,10 @@ async def api_admin_resellers(request):
             "created": rec.get("created", 0), "last_login": max(logins) if logins else 0,
             "coupons_total": len(mine), "coupons_used": used, "coupons_unused": len(mine) - used,
             "credits_given": sum(abs(int(e.get("amount") or 0)) for e in elog if e.get("kind") == "credit"),
+            "coupon_limit": RS_MAX_COUPONS, "coupons_made": _rs_coupons_made(name, rec),
+            "device_bound": bool((rec.get("device") or {}).get("id")),
+            "device_ua": str((rec.get("device") or {}).get("ua") or "")[:120],
+            "device_at": (rec.get("device") or {}).get("at", 0),
         })
     out.sort(key=lambda x: x["created"], reverse=True)
     return aiohttp.web.json_response({"ok": True, "resellers": out})
@@ -4663,6 +4795,12 @@ async def api_admin_reseller_action(request):
             _kill_sessions(username)
         _rs_log(username, "admin", "Account disabled by admin" if action == "disable" else "Account enabled by admin")
         return aiohttp.web.json_response({"ok": True, "disabled": rec["disabled"]})
+    if action == "reset_device":
+        rec.pop("device", None)
+        save_users(users)
+        _kill_sessions(username)
+        _rs_log(username, "admin", "Device lock reset by admin")
+        return aiohttp.web.json_response({"ok": True})
     if action == "delete":
         users.pop(username, None)
         save_users(users)
@@ -4822,6 +4960,8 @@ def create_web_app() -> aiohttp.web.Application:
     app.router.add_post("/api/clan/reset_baseline", api_clan_reset_baseline)
 
     # User & Auth APIs
+    app.router.add_get("/api/cf/config", api_cf_config)
+    app.router.add_post("/api/cf/pass", api_cf_pass)
     app.router.add_post("/api/auth/register", api_register)
     app.router.add_post("/api/auth/login", api_login)
     app.router.add_get("/auth/google", google_login)
@@ -4965,3 +5105,4 @@ if __name__ == "__main__":
         asyncio.run(main())
     except KeyboardInterrupt:
         print_warning("CGU Web System stopped.")
+        
