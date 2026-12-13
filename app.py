@@ -2921,7 +2921,7 @@ async def api_login(request):
     if user_rec.get("disabled"):
         return aiohttp.web.json_response({"ok": False, "error": "This account is disabled. Contact the admin."})
     is_rs = user_rec.get("role") == "reseller"
-    if body.get("reseller_only") and not is_rs:
+    if is_rs:  # reseller login hanya lewat /reseller-cgu (password saja)
         return aiohttp.web.json_response({"ok": False, "error": "Invalid credentials"})
     tok = _make_session_token()
     _sessions[tok] = {"username": u, "is_admin": user_rec.get("is_admin", False), "reseller": is_rs}
@@ -4392,6 +4392,45 @@ def _kill_sessions(username: str):
         _sessions.pop(tok, None)
 
 
+_rs_fail = {}  # ip -> [timestamp gagal]
+
+
+def _rs_client_ip(request) -> str:
+    fwd = request.headers.get("X-Forwarded-For", "")
+    return (fwd.split(",")[0].strip() if fwd else (request.remote or "")) or "?"
+
+
+async def api_reseller_login(request):
+    """Login reseller hanya dengan password. Password tiap reseller unik (dicek saat dibuat)."""
+    ip = _rs_client_ip(request)
+    now = time.time()
+    fails = [t for t in _rs_fail.get(ip, []) if now - t < 600]
+    _rs_fail[ip] = fails
+    if len(fails) >= 8:
+        return _rs_err("Too many attempts. Try again in a few minutes.")
+    try:
+        body = await request.json()
+        pw = str(body.get("password", "")).strip()
+    except Exception:
+        return _rs_err("Invalid input")
+    h = _hash_password(pw) if pw else ""
+    users = load_users()
+    name = next((n for n, r in users.items() if r.get("role") == "reseller" and r.get("password") == h), None) if h else None
+    if not name:
+        fails.append(now)
+        _rs_fail[ip] = fails
+        return _rs_err("Wrong password")
+    if users[name].get("disabled"):
+        return _rs_err("This account is disabled. Contact the admin.")
+    _rs_fail.pop(ip, None)
+    tok = _make_session_token()
+    _sessions[tok] = {"username": name, "is_admin": False, "reseller": True}
+    _rs_log(name, "login", "Signed in")
+    resp = aiohttp.web.json_response({"ok": True, "redirect": "/reseller-cgu"})
+    resp.set_cookie("session", tok, max_age=86400 * 7, httponly=True)
+    return resp
+
+
 async def serve_reseller(request):
     s = _current_user(request)
     name = "reseller.html" if (s and s.get("reseller")) else "reseller_login.html"
@@ -4414,7 +4453,7 @@ async def api_reseller_overview(request):
     log = [e for e in _rs_read_log() if e.get("user") == name]
     day = time.time() - 86400
     return aiohttp.web.json_response({
-        "ok": True, "username": name, "balance": int(rec.get("credits", 0)),
+        "ok": True, "username": name, "label": rec.get("label") or "", "balance": int(rec.get("credits", 0)),
         "coupons_total": len(mine), "coupons_unused": len(unused), "coupons_used": len(mine) - len(unused),
         "credits_unused": sum(int(c.get("credits", 0)) for c in unused),
         "credits_redeemed": sum(int(c.get("credits", 0)) for c in mine if c.get("used_by")),
@@ -4538,7 +4577,7 @@ async def api_admin_resellers(request):
         elog = [e for e in log if e.get("user") == name]
         logins = [e["t"] for e in elog if e.get("kind") == "login"]
         out.append({
-            "username": name, "credits": int(rec.get("credits", 0)), "disabled": bool(rec.get("disabled")),
+            "username": name, "label": rec.get("label") or "", "credits": int(rec.get("credits", 0)), "disabled": bool(rec.get("disabled")),
             "created": rec.get("created", 0), "last_login": max(logins) if logins else 0,
             "coupons_total": len(mine), "coupons_used": used, "coupons_unused": len(mine) - used,
             "credits_given": sum(abs(int(e.get("amount") or 0)) for e in elog if e.get("kind") == "credit"),
@@ -4547,29 +4586,35 @@ async def api_admin_resellers(request):
     return aiohttp.web.json_response({"ok": True, "resellers": out})
 
 
+def _rs_pw_taken(users, pw: str, except_name: str = "") -> bool:
+    h = _hash_password(pw)
+    return any(r.get("role") == "reseller" and n != except_name and r.get("password") == h for n, r in users.items())
+
+
 async def api_admin_reseller_create(request):
     deny = _admin_guard(request)
     if deny:
         return deny
     try:
         body = await request.json()
-        username = str(body.get("username", "")).strip().lower()
         pw = str(body.get("password", "")).strip()
+        label = str(body.get("label", "")).strip()[:40]
         credits = max(0, int(body.get("credits", 0) or 0))
     except Exception:
         return _rs_err("Invalid input")
-    if len(username) < 3 or not username.isalnum():
-        return _rs_err("Username must be at least 3 letters or numbers")
-    if len(pw) < 6:
-        return _rs_err("Password must be at least 6 characters")
+    if len(pw) < 8:
+        return _rs_err("Password must be at least 8 characters")
     users = load_users()
-    if username in users or username in ("admin", "__admin__"):
-        return _rs_err("Username already exists")
+    if _rs_pw_taken(users, pw):
+        return _rs_err("That password is already used by another reseller. Pick a different one.")
+    username = "rs" + secrets.token_hex(3)
+    while username in users:
+        username = "rs" + secrets.token_hex(3)
     users[username] = {"password": _hash_password(pw), "is_admin": False, "role": "reseller", "disabled": False,
-                       "credits": credits, "guilds": [], "created": time.time(), "auth": "admin_created"}
+                       "label": label, "credits": credits, "guilds": [], "created": time.time(), "auth": "admin_created"}
     save_users(users)
     _rs_log(username, "topup", f"Reseller account created with {credits} credits", credits, credits)
-    return aiohttp.web.json_response({"ok": True, "username": username, "credits": credits})
+    return aiohttp.web.json_response({"ok": True, "username": username, "label": label, "credits": credits})
 
 
 async def api_admin_reseller_action(request):
@@ -4602,8 +4647,10 @@ async def api_admin_reseller_action(request):
         return aiohttp.web.json_response({"ok": True, "balance": new_bal})
     if action == "set_password":
         pw = str(body.get("password", "")).strip()
-        if len(pw) < 6:
-            return _rs_err("Password must be at least 6 characters")
+        if len(pw) < 8:
+            return _rs_err("Password must be at least 8 characters")
+        if _rs_pw_taken(users, pw, username):
+            return _rs_err("That password is already used by another reseller. Pick a different one.")
         rec["password"] = _hash_password(pw)
         save_users(users)
         _kill_sessions(username)
@@ -4616,12 +4663,11 @@ async def api_admin_reseller_action(request):
             _kill_sessions(username)
         _rs_log(username, "admin", "Account disabled by admin" if action == "disable" else "Account enabled by admin")
         return aiohttp.web.json_response({"ok": True, "disabled": rec["disabled"]})
-    if action == "demote":
-        rec["role"] = "user"
-        rec["disabled"] = False
+    if action == "delete":
+        users.pop(username, None)
         save_users(users)
         _kill_sessions(username)
-        _rs_log(username, "admin", "Demoted to a normal user by admin")
+        _rs_log(username, "admin", "Reseller account deleted by admin")
         return aiohttp.web.json_response({"ok": True})
     return _rs_err("Invalid action")
 
@@ -4738,6 +4784,7 @@ def create_web_app() -> aiohttp.web.Application:
     app.router.add_get("/admin-panel", serve_admin)
     app.router.add_get("/reseller-cgu", serve_reseller)
     app.router.add_get("/reseller-cgu/", serve_reseller)
+    app.router.add_post("/api/reseller/login", api_reseller_login)
     app.router.add_get("/api/reseller/overview", api_reseller_overview)
     app.router.add_get("/api/reseller/coupons", api_reseller_coupons)
     app.router.add_post("/api/reseller/coupon/create", api_reseller_coupon_create)
