@@ -474,7 +474,6 @@ html.lite .btn.primary::after,html.lite .btn-gold::after,html.lite .btn-violet::
 .or::before,.or::after{content:"";flex:1;height:1px;background:var(--line)}
 
 </style>
-<script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script>
 </head>
 <body>
 
@@ -1021,6 +1020,8 @@ async function loadMe(){
         const d = await r.json();
         if(!d.ok){ location.href = "/"; return; }
         me = d;
+        _cdUntil = Date.now() + (d.launch_cooldown || 0) * 1000;
+        _cdTick();
         document.getElementById("credits-value").innerText = d.credits;
         const initial = (d.username || "U")[0].toUpperCase();
         document.getElementById("tb-avatar").innerText = initial;
@@ -1031,12 +1032,32 @@ async function loadMe(){
     }catch(e){ location.href = "/"; }
 }
 
+let _cdUntil = 0, _cdTimer = null;
+function _cdLeft(){ return Math.max(0, Math.ceil((_cdUntil - Date.now()) / 1000)); }
+function _cdTick(){
+    if(_cdTimer){ clearInterval(_cdTimer); _cdTimer = null; }
+    updateLaunchButton();
+    if(_cdLeft() > 0){
+        _cdTimer = setInterval(()=>{
+            updateLaunchButton();
+            if(_cdLeft() <= 0){ clearInterval(_cdTimer); _cdTimer = null; }
+        }, 500);
+    }
+}
+
 function updateLaunchButton(){
     const count = parseInt(document.getElementById("g-count").value, 10) || 1;
     document.getElementById("g-cost").innerText = count + " credit" + (count > 1 ? "s" : "");
     const btn = document.getElementById("launch-btn");
     const txt = document.getElementById("launch-text");
     if(btn.dataset.loading === "true") return;
+    const cd = _cdLeft();
+    if(cd > 0){
+        btn.disabled = true;
+        btn.classList.add("insufficient");
+        txt.innerText = "Wait " + cd + "s";
+        return;
+    }
     if(me.credits >= count){
         btn.disabled = false;
         btn.classList.remove("insufficient");
@@ -2057,8 +2078,7 @@ async function launchGroup(){
     const region = document.getElementById("g-region").value;
     if(!clan){ toast("Enter Clan ID", "error"); return; }
     if(me.credits < count){ toast("Not enough credits", "error"); return; }
-    const cfTok = await cfAsk();  // verifikasi Cloudflare dulu, baru generate akun
-    if(cfTok === null) return;
+    if(_cdLeft() > 0){ toast(`Wait ${_cdLeft()}s before launching again`, "error"); return; }
 
     const launchButton = document.getElementById("launch-btn");
     launchButton.dataset.loading = "true";
@@ -2088,10 +2108,11 @@ async function launchGroup(){
     try{
         const r = await fetch("/api/user/start_guild", {
             method:"POST", headers:{"Content-Type":"application/json"},
-            body: JSON.stringify({guild_id: clan, count, region, cf_token: cfTok})
+            body: JSON.stringify({guild_id: clan, count, region})
         });
         const d = await r.json();
         if(!d.ok){
+            if(d.cooldown){ _cdUntil = Date.now() + d.cooldown * 1000; _cdTick(); }
             toast(d.error || "Failed", "error");
             closeLaunchModal();
             return;
@@ -2117,6 +2138,7 @@ async function launchGroup(){
                     document.getElementById("lm-bar-fill").style.width = "100%";
                     document.getElementById("lm-foot-btn").innerText = "Group Ready ✓";
                     loadBots();
+                    loadMe();
                     setTimeout(closeLaunchModal, 1100);
                 }
             }catch(_){}
@@ -2291,50 +2313,5 @@ document.addEventListener("visibilitychange", ()=>{
 loadMe().then(()=>{ loadBots(); checkNotices(); });
 </script>
 
-<style>
-#cf-modal{position:fixed;inset:0;z-index:9999;display:none;align-items:center;justify-content:center;padding:20px;background:rgba(0,0,0,.66);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
-#cf-modal.show{display:flex}
-#cf-modal .cf-card{width:100%;max-width:360px;padding:22px 20px 18px;border-radius:24px;background:rgba(28,28,30,.92);border:1px solid rgba(255,255,255,.14);text-align:center;color:#f5f5f7}
-#cf-modal h3{font-size:17px;font-weight:700;margin-bottom:6px}
-#cf-modal p{font-size:12.5px;color:rgba(245,245,247,.6);margin-bottom:14px}
-#cf-modal-box{display:flex;justify-content:center;min-height:65px}
-#cf-cancel{margin-top:14px;background:none;border:0;color:rgba(245,245,247,.6);font-size:13px;font-weight:600;cursor:pointer;padding:8px 14px}
-</style>
-<div id="cf-modal" role="dialog" aria-modal="true" aria-label="Cloudflare verification">
-  <div class="cf-card">
-    <h3>Verify you're human</h3>
-    <p>Quick Cloudflare check before we generate your accounts.</p>
-    <div id="cf-modal-box"></div>
-    <button id="cf-cancel" type="button">Cancel</button>
-  </div>
-</div>
-<script>
-let _cfCfg = null;
-async function cfAsk(){
-  if(_cfCfg === null){
-    try{ _cfCfg = await (await fetch("/api/cf/config")).json(); }catch(e){ _cfCfg = {enabled:false}; }
-  }
-  if(!_cfCfg.enabled) return "";
-  return new Promise(resolve => {
-    const m = document.getElementById("cf-modal"), box = document.getElementById("cf-modal-box");
-    let wid = null, done = false;
-    const finish = v => {
-      if(done) return; done = true;
-      m.classList.remove("show");
-      try{ if(wid !== null) turnstile.remove(wid); }catch(e){}
-      box.innerHTML = ""; resolve(v);
-    };
-    box.innerHTML = ""; m.classList.add("show");
-    document.getElementById("cf-cancel").onclick = () => finish(null);
-    (function go(){
-      if(done) return;
-      if(!window.turnstile){ setTimeout(go, 150); return; }
-      wid = turnstile.render(box, {sitekey: _cfCfg.sitekey, theme: "dark",
-        callback: t => finish(t),
-        "error-callback": () => { toast("Cloudflare check failed, try again", "error"); }});
-    })();
-  });
-}
-</script>
 </body>
 </html>
