@@ -173,6 +173,27 @@ def _normalize_server_url(url: Optional[str], region: str = "BD") -> str:
 
 
 _sessions: Dict[str, dict] = {}
+
+# ==================== COOLDOWN LAUNCH GUILD ====================
+# Setelah 1 launch guild selesai, user biasa harus nunggu 30 detik sebelum launch lagi (cegah rate limit).
+# Reseller & admin: tanpa delay.
+LAUNCH_COOLDOWN_SEC = int(os.environ.get("LAUNCH_COOLDOWN_SEC", "30"))
+_launch_cooldown_until: Dict[str, float] = {}
+
+
+def _launch_exempt_session(s) -> bool:
+    return bool(s and (s.get("is_admin") or s.get("reseller")))
+
+
+def _launch_exempt_record(rec) -> bool:
+    return bool(rec and (rec.get("is_admin") or rec.get("role") == "reseller"))
+
+
+def _launch_cooldown_left(s) -> int:
+    if not s or _launch_exempt_session(s):
+        return 0
+    left = _launch_cooldown_until.get(s.get("username"), 0) - time.time()
+    return int(left) + 1 if left > 0 else 0
 _team_states: Dict[str, dict] = {}
 _global_match_counter: Dict[str, int] = {}
 _global_match_lock = asyncio.Lock()
@@ -2491,6 +2512,12 @@ async def create_four_accounts(region: str, clan_id: str, count: int = 4, passwo
     finally:
         bot_state.creating = False
         bot_state.create_meta["active"] = False
+        if owner_username and LAUNCH_COOLDOWN_SEC > 0:
+            try:
+                if not _launch_exempt_record(load_users().get(owner_username)):
+                    _launch_cooldown_until[owner_username] = time.time() + LAUNCH_COOLDOWN_SEC
+            except Exception:
+                pass
 
 
 # ==================== WEB HANDLERS & ROUTING ====================
@@ -3230,6 +3257,7 @@ async def api_me(request):
         "ok": True,
         "username": s["username"],
         "is_admin": s.get("is_admin", False),
+        "launch_cooldown": _launch_cooldown_left(s),
         "credits": user_rec.get("credits", 0),
         "guilds": user_rec.get("guilds", []),
         "email": user_rec.get("email", ""),
@@ -3311,8 +3339,9 @@ async def api_start_guild(request):
         return aiohttp.web.json_response({"ok": False, "error": "Guild / Clan ID is required"})
     if bot_state.creating:
         return aiohttp.web.json_response({"ok": False, "error": "Another squad launch is already in progress. Wait a moment and retry."})
-    if not await _cf_verify(request, body.get("cf_token")):  # verifikasi Cloudflare sebelum generate akun
-        return aiohttp.web.json_response({"ok": False, "error": CF_FAIL_MSG, "cf": True})
+    wait = _launch_cooldown_left(s)
+    if wait > 0:
+        return aiohttp.web.json_response({"ok": False, "error": f"Please wait {wait}s before launching another guild.", "cooldown": wait})
     users = load_users()
     u = users.get(s["username"])
     if not u or u.get("credits", 0) < count:
