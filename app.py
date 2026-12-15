@@ -177,7 +177,7 @@ _sessions: Dict[str, dict] = {}
 # ==================== COOLDOWN LAUNCH GUILD ====================
 # Setelah 1 launch guild selesai, user biasa harus nunggu 30 detik sebelum launch lagi (cegah rate limit).
 # Reseller & admin: tanpa delay.
-LAUNCH_COOLDOWN_SEC = int(os.environ.get("LAUNCH_COOLDOWN_SEC", "30"))
+LAUNCH_COOLDOWN_SEC = int(os.environ.get("LAUNCH_COOLDOWN_SEC", "10"))
 _launch_cooldown_until: Dict[str, float] = {}
 
 
