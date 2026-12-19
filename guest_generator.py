@@ -42,8 +42,7 @@ except Exception:
 
 # ==================== CONFIG ====================
 CURRENT_DIR = os.path.dirname(os.path.abspath(__file__))
-DATA_DIR = (os.environ.get('DATA_DIR') or CURRENT_DIR).strip() or CURRENT_DIR
-ACCOUNTS_FILE = os.path.join(DATA_DIR, "accounts.json")
+ACCOUNTS_FILE = os.path.join(CURRENT_DIR, "accounts.json")
 
 
 class Config:
@@ -51,13 +50,15 @@ class Config:
     API_HEX_KEY = "2ee44819e9b4598845141067b281621874d0d5d7af9d8f7e00c1e54715b7d1e3"
     API_SECRET_KEY = "2ee44819e9b4598845141067b281621874d0d5d7af9d8f7e00c1e54715b7d1e3"
 
-    AES_KEY = bytes([89, 103, 38, 116, 99, 37, 68, 69, 117, 104, 54, 37, 90, 99, 94, 56])
-    AES_IV = bytes([54, 111, 121, 90, 68, 114, 50, 50, 69, 51, 121, 99, 104, 106, 77, 37])
+    AES_KEY = bytes([0x34, 0x3E, 0x21, 0x3F, 0x44, 0x4D, 0x46, 0x2A,
+                 0x34, 0x55, 0x2B, 0x3A, 0x54, 0x24, 0x2E, 0x34])
+    AES_IV = bytes([0x74, 0x72, 0x75, 0x31, 0x2A, 0x65, 0x4E, 0x21,
+                 0x74, 0x49, 0x43, 0x2E, 0x62, 0x7D, 0x6A, 0x7E])
 
     CLIENT_SECRET = "2ee44819e9b4598845141067b281621874d0d5d7af9d8f7e00c1e54715b7d1e3"
     APP_ID = 100067
-    RELEASE_VER = "OB55"
-    GAME_VERSION = "1.132.21"
+    RELEASE_VER = "OB56"
+    GAME_VERSION = "1.135.3"
     GAME_VERSION_CODE = "2019121229"
     GA_SV = "1794926872"
     UNITY_VERSION = "2018.4.12f1"
@@ -75,9 +76,9 @@ class Config:
         "SAC": "es", "LK": "en", "VN": "vi", "BR": "pt", "NA": "en"
     }
 
-    BRAND = "ZYY"
-    PASSWORD_PREFIX = "ZYY"
-    NICK_PREFIX = "ZYY"
+    BRAND = "CGU"
+    PASSWORD_PREFIX = "CGU"
+    NICK_PREFIX = "CGU"
 
 
 # ==================== HOMER / BANNER CONSTANTS ====================
@@ -118,7 +119,7 @@ def _mini_client_headers(jwt: str, surl: str, rel_ver: str) -> Dict[str, str]:
         "Authorization": f"Bearer {jwt}" if jwt else "Bearer",
         "X-GA": "v1 1",
         "X-GA-SV": str(int(time.time())),
-        "ReleaseVersion": str(rel_ver or "OB55"),
+        "ReleaseVersion": str(rel_ver or "OB56"),
         "Content-Type": "application/x-www-form-urlencoded",
         "X-Unity-Version": Config.UNITY_VERSION,
         "Connection": "Keep-Alive",
@@ -271,11 +272,11 @@ DEVICES = [
 ]
 
 USER_AGENTS = [
-    "GarenaMSDK/4.0.44(Redmi Note 12 Pro;Android 13;bn;BD;app 1.132.21 2019121229;)",
-    "GarenaMSDK/4.0.44(Samsung SM-M135F;Android 13;bn;BD;app 1.132.21 2019121229;)",
-    "GarenaMSDK/4.0.44(Realme RMX3630;Android 12;bn;BD;app 1.132.21 2019121229;)",
-    "GarenaMSDK/4.0.44(Vivo V2149;Android 13;en;BD;app 1.132.21 2019121229;)",
-    "GarenaMSDK/4.0.44(OnePlus CPH2411;Android 13;en;BD;app 1.132.21 2019121229;)",
+    "GarenaMSDK/4.0.44(Redmi Note 12 Pro;Android 13;bn;BD;app 1.135.3 2019121229;)",
+    "GarenaMSDK/4.0.44(Samsung SM-M135F;Android 13;bn;BD;app 1.135.3 2019121229;)",
+    "GarenaMSDK/4.0.44(Realme RMX3630;Android 12;bn;BD;app 1.135.3 2019121229;)",
+    "GarenaMSDK/4.0.44(Vivo V2149;Android 13;en;BD;app 1.135.3 2019121229;)",
+    "GarenaMSDK/4.0.44(OnePlus CPH2411;Android 13;en;BD;app 1.135.3 2019121229;)",
 ]
 
 FIELD_22 = bytes.fromhex(
@@ -397,7 +398,7 @@ def create_proto(fields: Dict[Any, Any]) -> bytes:
     return bytes(buf)
 
 _FIELD_102_BYTES = create_proto({8: 3602980918476556118})
-DEVICES_FILE = os.path.join(DATA_DIR, "devices.json")
+DEVICES_FILE = os.path.join(CURRENT_DIR, "devices.json")
 _FILE_LOCK = threading.Lock()
 
 
@@ -470,14 +471,14 @@ def fetch_version_config(region: str = "BD", session: Optional[requests.Session]
         f"&lang={lang}&device=android&channel=android&appstore=googleplay"
         f"&region={reg}&whitelist_version=1.3.0&whitelist_sp_version=1.0.0"
     )
-    res = ("OB55", "1.134.21", "https://loginbp.ppmainecoonghj.com/", "https://ffmconnect.ppmainecoonghj.com", app_version)
+    res = ("OB56", "1.134.21", "https://loginbp.ppmainecoonghj.com/", "https://ffmconnect.ppmainecoonghj.com", app_version)
     try:
         r = s.get(url, timeout=5, verify=False)
         if r.status_code == 200:
             j = r.json()
             server_url = j.get("server_url") or "https://loginbp.ppmainecoonghj.com/"
             remote_version = j.get("remote_version") or "1.134.21"
-            latest_release = j.get("latest_release_version") or "OB55"
+            latest_release = j.get("latest_release_version") or "OB56"
             gops = [u.strip() for u in j.get("gop_url", "").split(";") if u.strip()]
             gop_1 = gops[0] if gops else "https://ffmconnect.ppmainecoonghj.com"
             if j.get("vercfg_sign"):
@@ -790,7 +791,7 @@ class GarenaClient:
             14: _xor_open_id(open_id),
             15: lang,
             16: 2,
-            20: "1.132.21",
+            20: "1.135.3",
             21: 1,
             22: FIELD_22,
         }
@@ -805,7 +806,7 @@ class GarenaClient:
             "X-GA-SV": str(int(time.time())),
             "Authorization": "Bearer",
             "X-GA": "v1 1",
-            "ReleaseVersion": "OB55",
+            "ReleaseVersion": "OB56",
             "Content-Type": "application/x-www-form-urlencoded",
             "X-Unity-Version": "2018.4.12f1",
             "Content-Length": str(len(encrypted)),
@@ -841,7 +842,7 @@ class GarenaClient:
             "X-GA-SV": str(int(time.time())),
             "Authorization": "Bearer",
             "X-GA": "v1 1",
-            "ReleaseVersion": "OB55",
+            "ReleaseVersion": "OB56",
             "Content-Type": "application/x-www-form-urlencoded",
             "X-Unity-Version": "2018.4.12f1",
             "Content-Length": str(len(encrypted)),
@@ -871,7 +872,7 @@ class GarenaClient:
             "Expect": "100-continue",
             "Authorization": f"Bearer {jwt}",
             "X-GA": "v1 1",
-            "ReleaseVersion": "OB55",
+            "ReleaseVersion": "OB56",
             "Content-Type": "application/x-www-form-urlencoded",
             "X-Unity-Version": "2018.4.12f1",
             "Content-Length": str(len(body)),
