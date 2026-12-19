@@ -1,13 +1,13 @@
-import sys, asyncio, httpx, random, json, socket, struct, time, os, uuid, threading
+import sys, asyncio, httpx, random, json, socket, struct, time, os, uuid, threading, multiprocessing, queue, atexit
 import itertools, secrets, traceback, base64, collections, math
 import requests, hmac, string, hashlib
 from datetime import datetime
 from typing import Dict, List, Optional, Tuple, Any
-if sys.platform == bytes([_x ^ 83 for _x in [36, 58, 61, 96, 97]]).decode('utf-8'):
+if sys.platform == 'win32':
     try:
-        if hasattr(sys.stdout, bytes([_x ^ 83 for _x in [33, 54, 48, 60, 61, 53, 58, 52, 38, 33, 54]]).decode('utf-8')):
-            sys.stdout.reconfigure(encoding=bytes([_x ^ 83 for _x in [38, 39, 53, 126, 107]]).decode('utf-8'), errors=bytes([_x ^ 83 for _x in [33, 54, 35, 63, 50, 48, 54]]).decode('utf-8'))
-            sys.stderr.reconfigure(encoding=bytes([_x ^ 83 for _x in [38, 39, 53, 126, 107]]).decode('utf-8'), errors=bytes([_x ^ 83 for _x in [33, 54, 35, 63, 50, 48, 54]]).decode('utf-8'))
+        if hasattr(sys.stdout, 'reconfigure'):
+            sys.stdout.reconfigure(encoding='utf-8', errors='replace')
+            sys.stderr.reconfigure(encoding='utf-8', errors='replace')
     except Exception:
         pass
 else:
@@ -25,7 +25,7 @@ else:
     except Exception:
         pass
 import warnings
-warnings.filterwarnings(bytes([_x ^ 83 for _x in [58, 52, 61, 60, 33, 54]]).decode('utf-8'))
+warnings.filterwarnings('ignore')
 try:
     import urllib3
     urllib3.disable_warnings()
@@ -100,37 +100,42 @@ def set_bot_state(state):
 
 async def start_web_dashboard(*a, **k):
     return None
-HEX_KEY = bytes([_x ^ 83 for _x in [97, 54, 54, 103, 103, 107, 98, 106, 54, 106, 49, 103, 102, 106, 107, 107, 103, 102, 98, 103, 98, 99, 101, 100, 49, 97, 107, 98, 101, 97, 98, 107, 100, 103, 55, 99, 55, 102, 55, 100, 50, 53, 106, 55, 107, 53, 100, 54, 99, 99, 48, 98, 54, 102, 103, 100, 98, 102, 49, 100, 55, 98, 54, 96]]).decode('utf-8')
+HEX_KEY = '2ee44819e9b4598845141067b281621874d0d5d7af9d8f7e00c1e54715b7d1e3'
 API_KEY = HEX_KEY.encode()
-REGION_LANG = {bytes([_x ^ 83 for _x in [30, 22]]).decode('utf-8'): bytes([_x ^ 83 for _x in [50, 33]]).decode('utf-8'), bytes([_x ^ 83 for _x in [26, 29, 23]]).decode('utf-8'): bytes([_x ^ 83 for _x in [59, 58]]).decode('utf-8'), bytes([_x ^ 83 for _x in [26, 23]]).decode('utf-8'): bytes([_x ^ 83 for _x in [58, 55]]).decode('utf-8'), bytes([_x ^ 83 for _x in [5, 29]]).decode('utf-8'): bytes([_x ^ 83 for _x in [37, 58]]).decode('utf-8'), bytes([_x ^ 83 for _x in [7, 27]]).decode('utf-8'): bytes([_x ^ 83 for _x in [39, 59]]).decode('utf-8'), bytes([_x ^ 83 for _x in [17, 23]]).decode('utf-8'): bytes([_x ^ 83 for _x in [49, 61]]).decode('utf-8'), bytes([_x ^ 83 for _x in [3, 24]]).decode('utf-8'): bytes([_x ^ 83 for _x in [38, 33]]).decode('utf-8'), bytes([_x ^ 83 for _x in [7, 4]]).decode('utf-8'): bytes([_x ^ 83 for _x in [41, 59]]).decode('utf-8'), bytes([_x ^ 83 for _x in [1, 6]]).decode('utf-8'): bytes([_x ^ 83 for _x in [33, 38]]).decode('utf-8'), bytes([_x ^ 83 for _x in [0, 18, 16]]).decode('utf-8'): bytes([_x ^ 83 for _x in [54, 32]]).decode('utf-8'), bytes([_x ^ 83 for _x in [17, 1]]).decode('utf-8'): bytes([_x ^ 83 for _x in [35, 39]]).decode('utf-8'), bytes([_x ^ 83 for _x in [29, 18]]).decode('utf-8'): bytes([_x ^ 83 for _x in [35, 39]]).decode('utf-8'), bytes([_x ^ 83 for _x in [0, 20]]).decode('utf-8'): bytes([_x ^ 83 for _x in [35, 39]]).decode('utf-8'), bytes([_x ^ 83 for _x in [6, 0]]).decode('utf-8'): bytes([_x ^ 83 for _x in [35, 39]]).decode('utf-8')}
-WEB_HOST = bytes([_x ^ 83 for _x in [99, 125, 99, 125, 99, 125, 99]]).decode('utf-8')
+REGION_LANG = {'ME': 'ar', 'IND': 'hi', 'ID': 'id', 'VN': 'vi', 'TH': 'th', 'BD': 'bn', 'PK': 'ur', 'TW': 'zh', 'RU': 'ru', 'SAC': 'es', 'BR': 'pt', 'NA': 'pt', 'SG': 'pt', 'US': 'pt'}
+WEB_HOST = '0.0.0.0'
 WEB_PORT = 20333
 CURRENT_DIR = os.path.dirname(os.path.abspath(__file__))
-DATA_DIR = (os.environ.get('DATA_DIR') or CURRENT_DIR).strip() or CURRENT_DIR
-ACCOUNTS_FILE = os.path.join(DATA_DIR, bytes([_x ^ 83 for _x in [50, 48, 48, 60, 38, 61, 39, 32, 125, 57, 32, 60, 61]]).decode('utf-8'))
-TOKEN_CACHE_FILE = os.path.join(DATA_DIR, bytes([_x ^ 83 for _x in [39, 60, 56, 54, 61, 12, 48, 50, 48, 59, 54, 125, 57, 32, 60, 61]]).decode('utf-8'))
-DEVICES_FILE = os.path.join(DATA_DIR, bytes([_x ^ 83 for _x in [55, 54, 37, 58, 48, 54, 32, 125, 57, 32, 60, 61]]).decode('utf-8'))
-CLAN_STATE_FILE = os.path.join(DATA_DIR, bytes([_x ^ 83 for _x in [48, 63, 50, 61, 12, 32, 39, 50, 39, 54, 125, 57, 32, 60, 61]]).decode('utf-8'))
-GLORY_FILE = os.path.join(DATA_DIR, bytes([_x ^ 83 for _x in [52, 63, 60, 33, 42, 125, 57, 32, 60, 61]]).decode('utf-8'))
-TEAMS_DIR = os.path.join(DATA_DIR, bytes([_x ^ 83 for _x in [39, 54, 50, 62, 32]]).decode('utf-8'))
+ACCOUNTS_FILE = os.path.join(CURRENT_DIR, 'accounts.json')
+TOKEN_CACHE_FILE = os.path.join(CURRENT_DIR, 'token_cache.json')
+DEVICES_FILE = os.path.join(CURRENT_DIR, 'devices.json')
+CLAN_STATE_FILE = os.path.join(CURRENT_DIR, 'clan_state.json')
+GLORY_FILE = os.path.join(CURRENT_DIR, 'glory.json')
+TEAMS_DIR = os.path.join(CURRENT_DIR, 'teams')
 TOKEN_CACHE_TTL = 21600
-START_MATCH_INTERVAL = 0.15
-NEW_MATCH_DELAY = 0.005
+START_MATCH_INTERVAL = 0.015
+NEW_MATCH_DELAY = 2
 MAX_CONCURRENT_MATCHES = 0
-MAX_MATCH_DURATION = 1500
-MATCH_IDLE_TIMEOUT = 22.0
+ENABLE_UDP_SHARDING = True
+UDP_SHARD_WORKERS = min(6, max(2, os.cpu_count() or 4))
+MAX_MATCH_DURATION = 2900
+MATCH_IDLE_TIMEOUT = 60.0
+MATCH_GAME_IDLE_TIMEOUT = 90.0
 EXP_REFRESH_INTERVAL = 30.0
 EXP_REFRESH_AFTER_MATCH_DELAY = 4.0
 MAX_CONSECUTIVE_PARSE_FAILURES = 5
-NON_MATCH_RECONNECT_DELAY = 0.1
+NON_MATCH_RECONNECT_DELAY = 0.05
 BR_MODE_ID = 1
 BR_MAP_ID = 1
 ANTI_AFK_MIN_INTERVAL = 1.8
 ANTI_AFK_MAX_INTERVAL = 3.5
-MATCH_SEARCH_TIMEOUT = 45.0
-MATCH_WATCHDOG_CHECK = 10.0
-REGION_ROTATION_LIST = [bytes([_x ^ 83 for _x in [26, 23]]).decode('utf-8'), bytes([_x ^ 83 for _x in [0, 20]]).decode('utf-8'), bytes([_x ^ 83 for _x in [7, 27]]).decode('utf-8'), bytes([_x ^ 83 for _x in [30, 10]]).decode('utf-8'), bytes([_x ^ 83 for _x in [5, 29]]).decode('utf-8'), bytes([_x ^ 83 for _x in [3, 27]]).decode('utf-8')]
+MATCH_SEARCH_TIMEOUT = 35.0
+MATCH_WATCHDOG_CHECK = 15.0
+REGION_ROTATION_LIST = ['ID', 'SG', 'TH', 'BD', 'VN', 'IND']
+ROTATE_REGION_ALWAYS = False      # 每 REGION_ROTATE_EVERY_N 次重连就换区，抢人多的池
 REGION_ROTATE_EVERY_N = 2
+SEARCH_TIMEOUTS_BEFORE_RELOGIN = 3   # 连续几次搜不到才刷会话
+TEAM_WAIT_TIMEOUT = 20.0         # 凑不齐 4 人的等待上限（原 75s）
 MAX_SEARCH_ATTEMPTS = 12
 SAFE_PLAY_MODE = True
 BYPASS_TIMING_JITTER = True
@@ -140,7 +145,7 @@ BYPASS_KA_JITTER = True
 ENABLE_SPEED_MOVEMENT = False
 MOVEMENT_SPEED_MIN = 1.0
 MOVEMENT_SPEED_MAX = 1.4
-MOVEMENT_PATTERN = bytes([_x ^ 83 for _x in [48, 58, 33, 48, 63, 54]]).decode('utf-8')
+MOVEMENT_PATTERN = 'circle'
 MOVEMENT_TICK_MS = 240
 MOVEMENT_RADIUS = 180
 MOVEMENT_UPDATE_SPEED_EVERY = 4.0
@@ -154,8 +159,8 @@ MOVEMENT_STATE_PRONE_CHANCE = 0.06
 ENABLE_HTTP_PING = True
 PING_INTERVAL = 20.0
 PING_TIMEOUT = 8.0
-PING_URL = bytes([_x ^ 83 for _x in [59, 39, 39, 35, 32, 105, 124, 124, 63, 60, 52, 58, 61, 49, 35, 125, 35, 35, 62, 50, 58, 61, 54, 48, 60, 60, 61, 52, 59, 57, 125, 48, 60, 62, 124, 3, 58, 61, 52]]).decode('utf-8')
-PING_REAL_IP = bytes([_x ^ 83 for _x in [98, 99, 96, 125, 98, 99, 106, 125, 97, 98, 103, 125, 97, 98, 98]]).decode('utf-8')
+PING_URL = 'https://loginbp.ppmainecoonghj.com/Ping'
+PING_REAL_IP = '103.109.214.211'
 FALLBACK_UID = ''
 FALLBACK_PASSWORD = ''
 TEAM_MODE = True
@@ -165,37 +170,14 @@ USER_GAME_UID = ''
 CLAN_ID = ''
 AUTO_JOIN_CLAN = False
 TEAM_PEER_WAIT_TIMEOUT = 10.0
-TEAM_MIN_PLAYERS = 2  # BR rank: minimal 2 player di squad sebelum auto-search dimulai
-TEAM_ONLINE_GRACE = 3.0   # leader tunggu bot lain online maks 3 dtk (asal sudah >= 2 online)
-TEAM_JOIN_WAIT = 10.0     # setelah invite: tunggu member masuk lobby maks 10 dtk, lalu start dgn yg sudah join
-TEAM_STUCK_LIMIT = 30.0   # bot hanya di lobby/online tanpa search lebih dari 30 dtk -> auto restart
-SOFT_SEARCH_RETRIES = 5   # timeout search berturut-turut yg ditangani tanpa memutus koneksi
-LOGIN_TIMEOUT = 45.0      # login/connect yg menggantung dianggap gagal lalu dicoba lagi
-
-
-def _squad_can_start(online, waited_since):
-    """Squad penuh -> langsung mulai. Belum penuh -> tunggu jendela TEAM_PEER_WAIT_TIMEOUT,
-    lalu mulai asal minimal TEAM_MIN_PLAYERS online. Di bawah minimum tidak pernah mulai."""
-    if online >= TEAM_BOTS:
-        return True
-    return online >= TEAM_MIN_PLAYERS and (time.time() - waited_since) >= TEAM_ONLINE_GRACE
-
-
-def _need_in_team(ts):
-    """Jumlah member yang harus sudah masuk team: semua bot yang online, tapi tidak pernah di bawah TEAM_MIN_PLAYERS."""
-    try:
-        online = len(ts['peers'])
-    except Exception:
-        online = TEAM_SIZE
-    return max(TEAM_MIN_PLAYERS, min(TEAM_SIZE, online))
-TEAM_CREATE_WAIT = 0.2
-TEAM_INVITE_CYCLE_WAIT = 0.2
-TEAM_INVITE_MAX_TIME = 20.0
+TEAM_CREATE_WAIT = 0.03
+TEAM_INVITE_CYCLE_WAIT = 0.06
+TEAM_INVITE_MAX_TIME = 30.0
 TEAM_HEARTBEAT_INTERVAL = 0.8
 TEAM_IDLE_ITERS_TEAM = 340
-TEAM_MEMBER_START_DELAY = 0.15
-TEAM_FINAL_WAIT = 0.1
-TEAM_READY_DELAY = 0.1
+TEAM_MEMBER_START_DELAY = 0.02
+TEAM_FINAL_WAIT = 0.02
+TEAM_READY_DELAY = 0.01
 _accept_friend_request = True
 DEBUG_TEAM_PACKETS = False
 
@@ -223,32 +205,32 @@ def bypass_human_reconnect_delay(attempt):
     if not (SAFE_PLAY_MODE and BYPASS_TIMING_JITTER):
         return min(attempt * 0.15, 0.5)
     return max(0.05, min(attempt * 0.15, 0.5) + random.uniform(-0.04, 0.08))
-GEN_uVer = bytes([_x ^ 83 for _x in [97, 99, 98, 107, 125, 103, 125, 98, 97, 53, 98]]).decode('utf-8')
-GEN_GameVer = bytes([_x ^ 83 for _x in [98, 125, 98, 96, 97, 125, 97, 98]]).decode('utf-8')
-GEN_ReleaseVer = bytes([_x ^ 83 for _x in [28, 17, 102, 102]]).decode('utf-8')
+GEN_uVer = '2018.4.12f1'
+GEN_GameVer = '1.135.3'
+GEN_ReleaseVer = 'OB56'
 GEN_UaUnity = f'UnityPlayer/{GEN_uVer} (UnityWebRequest/1.0, libcurl/8.5.0-DEV)'
-GEN_Hkey = bytes([_x ^ 83 for _x in [97, 54, 54, 103, 103, 107, 98, 106, 54, 106, 49, 103, 102, 106, 107, 107, 103, 102, 98, 103, 98, 99, 101, 100, 49, 97, 107, 98, 101, 97, 98, 107, 100, 103, 55, 99, 55, 102, 55, 100, 50, 53, 106, 55, 107, 53, 100, 54, 99, 99, 48, 98, 54, 102, 103, 100, 98, 102, 49, 100, 55, 98, 54, 96]]).decode('utf-8')
+GEN_Hkey = '2ee44819e9b4598845141067b281621874d0d5d7af9d8f7e00c1e54715b7d1e3'
 GEN_Akey = GEN_Hkey.encode()
-GEN_SharedCookie = bytes([_x ^ 83 for _x in [55, 50, 39, 50, 55, 60, 62, 54, 110, 61, 62, 3, 101, 99, 98, 31, 45, 103, 23, 37, 21, 17, 29, 54, 62, 52, 26, 59, 22, 97, 55, 96, 10, 45, 39, 1, 101, 107, 12, 20, 27, 6, 50, 5, 107, 4, 59, 6, 55, 24, 31, 59, 57, 52, 100, 103, 0, 12, 10, 32, 1, 4, 35, 28, 16, 61, 10, 31, 107, 48, 29, 39, 41, 102, 107, 28, 63, 33, 12, 0, 22, 62, 98, 20, 0, 39, 39, 2, 26, 62, 35, 25, 28, 98, 57, 98, 102, 56, 97, 18, 20, 20, 10, 45, 49, 21, 23, 35, 99, 59, 53, 33, 56, 101, 35, 99, 23, 37, 12, 25, 9, 0, 20, 11, 25, 6, 20, 59, 59, 10, 12, 2, 32, 2, 45, 102, 27]]).decode('utf-8')
-GEN_UserAgents = [bytes([_x ^ 83 for _x in [20, 50, 33, 54, 61, 50, 30, 0, 23, 24, 124, 103, 125, 99, 125, 103, 103, 123, 1, 54, 55, 62, 58, 115, 29, 60, 39, 54, 115, 98, 97, 115, 3, 33, 60, 104, 18, 61, 55, 33, 60, 58, 55, 115, 98, 96, 104, 49, 61, 104, 17, 23, 104, 50, 35, 35, 115, 98, 125, 98, 96, 97, 125, 97, 98, 115, 97, 99, 98, 106, 98, 97, 98, 97, 97, 106, 104, 122]]).decode('utf-8'), bytes([_x ^ 83 for _x in [20, 50, 33, 54, 61, 50, 30, 0, 23, 24, 124, 103, 125, 99, 125, 103, 103, 123, 0, 50, 62, 32, 38, 61, 52, 115, 0, 30, 126, 30, 98, 96, 102, 21, 104, 18, 61, 55, 33, 60, 58, 55, 115, 98, 96, 104, 49, 61, 104, 17, 23, 104, 50, 35, 35, 115, 98, 125, 98, 96, 97, 125, 97, 98, 115, 97, 99, 98, 106, 98, 97, 98, 97, 97, 106, 104, 122]]).decode('utf-8'), bytes([_x ^ 83 for _x in [20, 50, 33, 54, 61, 50, 30, 0, 23, 24, 124, 103, 125, 99, 125, 103, 103, 123, 1, 54, 50, 63, 62, 54, 115, 1, 30, 11, 96, 101, 96, 99, 104, 18, 61, 55, 33, 60, 58, 55, 115, 98, 97, 104, 49, 61, 104, 17, 23, 104, 50, 35, 35, 115, 98, 125, 98, 96, 97, 125, 97, 98, 115, 97, 99, 98, 106, 98, 97, 98, 97, 97, 106, 104, 122]]).decode('utf-8'), bytes([_x ^ 83 for _x in [20, 50, 33, 54, 61, 50, 30, 0, 23, 24, 124, 103, 125, 99, 125, 103, 103, 123, 5, 58, 37, 60, 115, 5, 97, 98, 103, 106, 104, 18, 61, 55, 33, 60, 58, 55, 115, 98, 96, 104, 54, 61, 104, 17, 23, 104, 50, 35, 35, 115, 98, 125, 98, 96, 97, 125, 97, 98, 115, 97, 99, 98, 106, 98, 97, 98, 97, 97, 106, 104, 122]]).decode('utf-8'), bytes([_x ^ 83 for _x in [20, 50, 33, 54, 61, 50, 30, 0, 23, 24, 124, 103, 125, 99, 125, 103, 103, 123, 28, 61, 54, 3, 63, 38, 32, 115, 16, 3, 27, 97, 103, 98, 98, 104, 18, 61, 55, 33, 60, 58, 55, 115, 98, 96, 104, 54, 61, 104, 17, 23, 104, 50, 35, 35, 115, 98, 125, 98, 96, 97, 125, 97, 98, 115, 97, 99, 98, 106, 98, 97, 98, 97, 97, 106, 104, 122]]).decode('utf-8')]
+GEN_SharedCookie = 'datadome=nmP601L~4DvFBNemgIhE2d3Y~tR68_GHUaV8WhUdKLhjg74S_YsRWpOCnYL8cNtz58Olr_SEm1GSttQImpJO1j15k2AGGY~bFDp0hfrk6p0Dv_JZSGXJUGhhY_QsQ~5H'
+GEN_UserAgents = ['GarenaMSDK/4.0.44(samsung SM-E135F;Android 14;bn;BD;app 1.135.3 2019121489;)', 'GarenaMSDK/4.0.44(Samsung SM-E135F;Android 14;en;BD;app 1.135.3 2019121489;)']
 GEN_GgreBlob = bytes.fromhex('47475245010101006d020000b260ee08e1f86b4c57f9c70f86bba26ed5d1436bcf52e142db3249d905eded757764991ca31a8373cdd26eab91b80f3f1f6f262f4f10b895d7b6937ddba30a27197453890e9da49373f736c679b8254e2f8e1623e91084a5fdd5374fe478ff99e010834553fddeb0bec4018d142e49df9bb236675b67e852f92a43586f7a7d4d0d7a197a1d4da32714dab4d069ad53214e2c33b3877420a12459738c4c619cbd815fa878bbd104776bb3e1ac7818d5397b04a666ac57f682763ff2df31bc2f846ddc7904f3dce1bda0c4b01f9698e9166f98c84f92640abe3f6317834a42e5c12573b46842c1a6ea8fe6ca9c006dca48a2087e1f983dfb5692771e4a0b15b337ad669b1d08b40862b176bace5331b49a767375b1a8469012aa70a67b55fe71b72478201d0b3ac7269c064c960361e92ee7ba8a42cc6b582bf9b965fb388fa9172ad44c4b073ac23c02080a6bcd106b691ffdf4c7cf71e42f2063fcf196e9bddc5e85be1fe5048eb1b31b460efbb46d76195eef9904c4cba326f2e17ff51fec17dd965aa06dadd4ab07d6966e4a7c38e8afd66dfde56c872bb87516a8f7313c797e4d80e5ad4a5f7afad95c1e0449254adae052e71a3fb98399f93ab30848e0d23252dd45e6fd41bc5fa7303dfb846a8fd713a0032a0b0ae96dfba1bbe41d20abd8099e2cb7fccc329d25bd153029139ef05d090a5093ea557693c0a8d491395b8a23ca844b3887dd5dfc29ac06f4b9be87883a793211b973465e2644c4f5de02b8ab01571401203fc2740423826858cc6da0194c195d27aac4ec4b9d23d506c1501d06440aca3fc180926d75d4a004d3dff21eb4ea1e8c86e6c9627248eff953e1d192d5c8efc006a7e512388ef2ebdb72ee3ad42d719f28e8f994e12ebf4c79f2ffe3abd7408ccd2236a7b89b2606247a732c10c4')
-GEN_LoginDataApi = bytes([_x ^ 83 for _x in [59, 39, 39, 35, 105, 124, 124, 98, 103, 107, 125, 98, 98, 96, 125, 97, 102, 125, 97, 99, 99, 105, 97, 107, 103, 106, 124, 52, 54, 39, 63, 60, 52, 58, 61, 55, 50, 39, 50]]).decode('utf-8')
+GEN_LoginDataApi = 'http://148.113.25.200:2849/getlogindata'
 
 def _gen_veraddr():
-    r = httpx.get(bytes([_x ^ 83 for _x in [59, 39, 39, 35, 32, 105, 124, 124, 37, 54, 33, 32, 58, 60, 61, 125, 52, 52, 36, 59, 58, 39, 54, 59, 50, 36, 56, 125, 48, 60, 62, 124, 63, 58, 37, 54, 124, 37, 54, 33, 125, 35, 59, 35]]).decode('utf-8'), params={bytes([_x ^ 83 for _x in [37, 54, 33, 32, 58, 60, 61]]).decode('utf-8'): bytes([_x ^ 83 for _x in [98, 125, 98, 96, 97, 125, 97, 98]]).decode('utf-8'), bytes([_x ^ 83 for _x in [63, 50, 61, 52]]).decode('utf-8'): bytes([_x ^ 83 for _x in [49, 61]]).decode('utf-8'), bytes([_x ^ 83 for _x in [55, 54, 37, 58, 48, 54]]).decode('utf-8'): bytes([_x ^ 83 for _x in [50, 61, 55, 33, 60, 58, 55]]).decode('utf-8'), bytes([_x ^ 83 for _x in [48, 59, 50, 61, 61, 54, 63]]).decode('utf-8'): bytes([_x ^ 83 for _x in [50, 61, 55, 33, 60, 58, 55]]).decode('utf-8'), bytes([_x ^ 83 for _x in [50, 35, 35, 32, 39, 60, 33, 54]]).decode('utf-8'): bytes([_x ^ 83 for _x in [52, 60, 60, 52, 63, 54, 35, 63, 50, 42]]).decode('utf-8'), bytes([_x ^ 83 for _x in [33, 54, 52, 58, 60, 61]]).decode('utf-8'): bytes([_x ^ 83 for _x in [17, 23]]).decode('utf-8'), bytes([_x ^ 83 for _x in [36, 59, 58, 39, 54, 63, 58, 32, 39, 12, 37, 54, 33, 32, 58, 60, 61]]).decode('utf-8'): bytes([_x ^ 83 for _x in [98, 125, 96, 125, 99]]).decode('utf-8'), bytes([_x ^ 83 for _x in [36, 59, 58, 39, 54, 63, 58, 32, 39, 12, 32, 35, 12, 37, 54, 33, 32, 58, 60, 61]]).decode('utf-8'): bytes([_x ^ 83 for _x in [98, 125, 99, 125, 99]]).decode('utf-8')}, timeout=15, verify=False)
+    r = httpx.get('https://version.ggwhitehawk.com/live/ver.php', params={'version': '1.135.1', 'lang': 'bn', 'device': 'android', 'channel': 'android', 'appstore': 'googleplay', 'region': 'BD', 'whitelist_version': '1.3.0', 'whitelist_sp_version': '1.0.0'}, timeout=15, verify=False)
     d = r.json()
     Ob = d['remote_version']
     Ver = d['latest_release_version']
-    LoginBp = d['server_url'].replace(bytes([_x ^ 83 for _x in [59, 39, 39, 35, 32, 105, 124, 124]]).decode('utf-8'), '').replace(bytes([_x ^ 83 for _x in [59, 39, 39, 35, 105, 124, 124]]).decode('utf-8'), '').rstrip(bytes([_x ^ 83 for _x in [124]]).decode('utf-8'))
+    LoginBp = d['server_url'].replace('https://', '').replace('http://', '').rstrip('/')
     return (Ver, Ob, LoginBp)
-GEN_NAME_PREFIX = bytes([_x ^ 83 for _x in [25, 11, 22, 12]]).decode('utf-8')
+GEN_NAME_PREFIX = 'CGU_'
 
 def _gen_name():
     chars = string.ascii_lowercase + string.digits
     return GEN_NAME_PREFIX + ''.join(random.choices(chars, k=4))
 
 def _gen_pwd():
-    return ''.join(random.choices(bytes([_x ^ 83 for _x in [18, 17, 16, 23, 22, 21, 20, 27, 26, 25, 24, 31, 30, 29, 28, 3, 2, 1, 0, 7, 6, 5, 4, 11, 10, 9, 99, 98, 97, 96, 103, 102, 101, 100, 107, 106]]).decode('utf-8'), k=64))
+    return ''.join(random.choices('ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789', k=64))
 
 def _gen_sig(payload):
     return hmac.new(GEN_Akey, payload.encode(), hashlib.sha256).hexdigest()
@@ -256,26 +238,26 @@ def _gen_sig(payload):
 def _gen_reg(app_ver):
     Pwd = _gen_pwd()
     UaStr = random.choice(GEN_UserAgents)
-    Url = bytes([_x ^ 83 for _x in [59, 39, 39, 35, 32, 105, 124, 124, 98, 99, 99, 99, 101, 100, 125, 48, 60, 61, 61, 54, 48, 39, 125, 52, 50, 33, 54, 61, 50, 125, 48, 60, 62, 124, 50, 35, 58, 124, 37, 97, 124, 60, 50, 38, 39, 59, 124, 52, 38, 54, 32, 39, 105, 33, 54, 52, 58, 32, 39, 54, 33]]).decode('utf-8')
-    Data = {bytes([_x ^ 83 for _x in [50, 35, 35, 12, 58, 55]]).decode('utf-8'): 100067, bytes([_x ^ 83 for _x in [48, 63, 58, 54, 61, 39, 12, 39, 42, 35, 54]]).decode('utf-8'): 2, bytes([_x ^ 83 for _x in [35, 50, 32, 32, 36, 60, 33, 55]]).decode('utf-8'): Pwd, bytes([_x ^ 83 for _x in [32, 60, 38, 33, 48, 54]]).decode('utf-8'): 2}
-    Text = json.dumps(Data, separators=(bytes([_x ^ 83 for _x in [127]]).decode('utf-8'), bytes([_x ^ 83 for _x in [105]]).decode('utf-8')))
+    Url = 'https://100067.connect.garena.com/api/v2/oauth/guest:register'
+    Data = {'app_id': 100067, 'client_type': 2, 'password': Pwd, 'source': 2}
+    Text = json.dumps(Data, separators=(',', ':'))
     Sig = _gen_sig(Text)
-    Hdr = {bytes([_x ^ 83 for _x in [6, 32, 54, 33, 126, 18, 52, 54, 61, 39]]).decode('utf-8'): UaStr, bytes([_x ^ 83 for _x in [18, 38, 39, 59, 60, 33, 58, 41, 50, 39, 58, 60, 61]]).decode('utf-8'): f'Signature {Sig}', bytes([_x ^ 83 for _x in [16, 60, 60, 56, 58, 54]]).decode('utf-8'): GEN_SharedCookie, bytes([_x ^ 83 for _x in [18, 48, 48, 54, 35, 39]]).decode('utf-8'): bytes([_x ^ 83 for _x in [50, 35, 35, 63, 58, 48, 50, 39, 58, 60, 61, 124, 57, 32, 60, 61]]).decode('utf-8'), bytes([_x ^ 83 for _x in [16, 60, 61, 39, 54, 61, 39, 126, 7, 42, 35, 54]]).decode('utf-8'): bytes([_x ^ 83 for _x in [50, 35, 35, 63, 58, 48, 50, 39, 58, 60, 61, 124, 57, 32, 60, 61, 104, 115, 48, 59, 50, 33, 32, 54, 39, 110, 38, 39, 53, 126, 107]]).decode('utf-8'), bytes([_x ^ 83 for _x in [27, 60, 32, 39]]).decode('utf-8'): bytes([_x ^ 83 for _x in [98, 99, 99, 99, 101, 100, 125, 48, 60, 61, 61, 54, 48, 39, 125, 52, 50, 33, 54, 61, 50, 125, 48, 60, 62]]).decode('utf-8'), bytes([_x ^ 83 for _x in [16, 60, 61, 61, 54, 48, 39, 58, 60, 61]]).decode('utf-8'): bytes([_x ^ 83 for _x in [24, 54, 54, 35, 126, 18, 63, 58, 37, 54]]).decode('utf-8'), bytes([_x ^ 83 for _x in [18, 48, 48, 54, 35, 39, 126, 22, 61, 48, 60, 55, 58, 61, 52]]).decode('utf-8'): bytes([_x ^ 83 for _x in [52, 41, 58, 35]]).decode('utf-8')}
+    Hdr = {'User-Agent': UaStr, 'Authorization': f'Signature {Sig}', 'Cookie': GEN_SharedCookie, 'Accept': 'application/json', 'Content-Type': 'application/json; charset=utf-8', 'Host': '100067.connect.garena.com', 'Connection': 'Keep-Alive', 'Accept-Encoding': 'gzip'}
     r = requests.post(Url, headers=Hdr, data=Text, verify=False, timeout=25)
     j = r.json()
-    if bytes([_x ^ 83 for _x in [55, 50, 39, 50]]).decode('utf-8') in j and bytes([_x ^ 83 for _x in [38, 58, 55]]).decode('utf-8') in j['data']:
+    if 'data' in j and 'uid' in j['data']:
         return (j['data']['uid'], Pwd, Sig)
     raise Exception(f'Reg failed: {j}')
 
 def _gen_accs(uid, pwd, app_ver):
     UaStr = random.choice(GEN_UserAgents)
-    Url = bytes([_x ^ 83 for _x in [59, 39, 39, 35, 32, 105, 124, 124, 98, 99, 99, 99, 101, 100, 125, 48, 60, 61, 61, 54, 48, 39, 125, 52, 50, 33, 54, 61, 50, 125, 48, 60, 62, 124, 50, 35, 58, 124, 37, 97, 124, 60, 50, 38, 39, 59, 124, 52, 38, 54, 32, 39, 124, 39, 60, 56, 54, 61, 105, 52, 33, 50, 61, 39]]).decode('utf-8')
-    Hdr = {bytes([_x ^ 83 for _x in [6, 32, 54, 33, 126, 18, 52, 54, 61, 39]]).decode('utf-8'): UaStr, bytes([_x ^ 83 for _x in [18, 48, 48, 54, 35, 39]]).decode('utf-8'): bytes([_x ^ 83 for _x in [50, 35, 35, 63, 58, 48, 50, 39, 58, 60, 61, 124, 57, 32, 60, 61]]).decode('utf-8'), bytes([_x ^ 83 for _x in [16, 60, 61, 39, 54, 61, 39, 126, 7, 42, 35, 54]]).decode('utf-8'): bytes([_x ^ 83 for _x in [50, 35, 35, 63, 58, 48, 50, 39, 58, 60, 61, 124, 57, 32, 60, 61, 104, 115, 48, 59, 50, 33, 32, 54, 39, 110, 38, 39, 53, 126, 107]]).decode('utf-8'), bytes([_x ^ 83 for _x in [27, 60, 32, 39]]).decode('utf-8'): bytes([_x ^ 83 for _x in [98, 99, 99, 99, 101, 100, 125, 48, 60, 61, 61, 54, 48, 39, 125, 52, 50, 33, 54, 61, 50, 125, 48, 60, 62]]).decode('utf-8'), bytes([_x ^ 83 for _x in [16, 60, 61, 61, 54, 48, 39, 58, 60, 61]]).decode('utf-8'): bytes([_x ^ 83 for _x in [24, 54, 54, 35, 126, 18, 63, 58, 37, 54]]).decode('utf-8'), bytes([_x ^ 83 for _x in [18, 48, 48, 54, 35, 39, 126, 22, 61, 48, 60, 55, 58, 61, 52]]).decode('utf-8'): bytes([_x ^ 83 for _x in [52, 41, 58, 35]]).decode('utf-8')}
-    Prm = {bytes([_x ^ 83 for _x in [48, 63, 58, 54, 61, 39, 12, 58, 55]]).decode('utf-8'): 100067, bytes([_x ^ 83 for _x in [48, 63, 58, 54, 61, 39, 12, 32, 54, 48, 33, 54, 39]]).decode('utf-8'): GEN_Hkey, bytes([_x ^ 83 for _x in [48, 63, 58, 54, 61, 39, 12, 39, 42, 35, 54]]).decode('utf-8'): 2, bytes([_x ^ 83 for _x in [55, 54, 37, 58, 48, 54, 12, 58, 55]]).decode('utf-8'): '', bytes([_x ^ 83 for _x in [35, 50, 32, 32, 36, 60, 33, 55]]).decode('utf-8'): pwd, bytes([_x ^ 83 for _x in [33, 54, 32, 35, 60, 61, 32, 54, 12, 39, 42, 35, 54]]).decode('utf-8'): bytes([_x ^ 83 for _x in [39, 60, 56, 54, 61]]).decode('utf-8'), bytes([_x ^ 83 for _x in [38, 58, 55]]).decode('utf-8'): uid}
-    payload = json.dumps(Prm, separators=(bytes([_x ^ 83 for _x in [127]]).decode('utf-8'), bytes([_x ^ 83 for _x in [105]]).decode('utf-8')))
+    Url = 'https://100067.connect.garena.com/api/v2/oauth/guest/token:grant'
+    Hdr = {'User-Agent': UaStr, 'Accept': 'application/json', 'Content-Type': 'application/json; charset=utf-8', 'Host': '100067.connect.garena.com', 'Connection': 'Keep-Alive', 'Accept-Encoding': 'gzip'}
+    Prm = {'client_id': 100067, 'client_secret': GEN_Hkey, 'client_type': 2, 'device_id': '', 'password': pwd, 'response_type': 'token', 'uid': uid}
+    payload = json.dumps(Prm, separators=(',', ':'))
     r = requests.post(Url, headers=Hdr, data=payload, verify=False, timeout=25)
     j = r.json()
-    if bytes([_x ^ 83 for _x in [55, 50, 39, 50]]).decode('utf-8') in j and bytes([_x ^ 83 for _x in [50, 48, 48, 54, 32, 32, 12, 39, 60, 56, 54, 61]]).decode('utf-8') in j['data']:
+    if 'data' in j and 'access_token' in j['data']:
         return (j['data']['access_token'], j['data']['open_id'])
     raise Exception(f'Token grant failed: {j}')
 
@@ -304,18 +286,18 @@ def _gen_f_bytes(f, b):
     return _gen_crvr(f << 3 | 2) + _gen_crvr(len(b)) + b
 
 def _gen_enaes(hex_data):
-    key = bytes([89, 103, 38, 116, 99, 37, 68, 69, 117, 104, 54, 37, 90, 99, 94, 56])
-    iv = bytes([54, 111, 121, 90, 68, 114, 50, 50, 69, 51, 121, 99, 104, 106, 77, 37])
+    key = b'4>!?DMF*4U+:T$.4'
+    iv = b'tru1*eN!tIC.b}j~'
     cipher = AES.new(key, AES.MODE_CBC, iv)
     return cipher.encrypt(pad(bytes.fromhex(hex_data), AES.block_size)).hex()
 
 def _gen_encode_open_id(open_id):
     ks = [48, 48, 48, 50, 48, 49, 55, 48, 48, 48, 48, 48, 50, 48, 49, 55, 48, 48, 48, 48, 48, 50, 48, 49, 55, 48, 48, 48, 48, 48, 50, 48]
-    return ''.join((chr(ord(c) ^ ks[i % len(ks)]) for i, c in enumerate(open_id))).encode(bytes([_x ^ 83 for _x in [63, 50, 39, 58, 61, 98]]).decode('utf-8'))
+    return ''.join((chr(ord(c) ^ ks[i % len(ks)]) for i, c in enumerate(open_id))).encode('latin1')
 
 def _gen_majreg(nick, access_tok, open_id, pwd, host, ob):
     Url = f'https://{host}/MajorRegister'
-    fields = {1: nick, 2: access_tok, 3: open_id, 5: 102000007, 6: 4, 7: 1, 13: 1, 14: _gen_encode_open_id(open_id), 15: bytes([_x ^ 83 for _x in [59, 58]]).decode('utf-8'), 16: 2, 20: GEN_GameVer, 21: 1, 22: GEN_GgreBlob}
+    fields = {1: nick, 2: access_tok, 3: open_id, 5: 102000007, 6: 4, 7: 1, 13: 1, 14: _gen_encode_open_id(open_id), 15: 'hi', 16: 2, 20: GEN_GameVer, 21: 1, 22: GEN_GgreBlob}
     body = b''
     for k, v in fields.items():
         if isinstance(v, int):
@@ -325,12 +307,16 @@ def _gen_majreg(nick, access_tok, open_id, pwd, host, ob):
         else:
             body += _gen_f_str(k, v)
     Payload = bytes.fromhex(_gen_enaes(body.hex()))
-    Hdr = {bytes([_x ^ 83 for _x in [6, 32, 54, 33, 126, 18, 52, 54, 61, 39]]).decode('utf-8'): GEN_UaUnity, bytes([_x ^ 83 for _x in [18, 48, 48, 54, 35, 39]]).decode('utf-8'): bytes([_x ^ 83 for _x in [121, 124, 121]]).decode('utf-8'), bytes([_x ^ 83 for _x in [18, 48, 48, 54, 35, 39, 126, 22, 61, 48, 60, 55, 58, 61, 52]]).decode('utf-8'): bytes([_x ^ 83 for _x in [55, 54, 53, 63, 50, 39, 54, 127, 115, 52, 41, 58, 35]]).decode('utf-8'), bytes([_x ^ 83 for _x in [18, 38, 39, 59, 60, 33, 58, 41, 50, 39, 58, 60, 61]]).decode('utf-8'): bytes([_x ^ 83 for _x in [17, 54, 50, 33, 54, 33]]).decode('utf-8'), bytes([_x ^ 83 for _x in [11, 126, 20, 18]]).decode('utf-8'): bytes([_x ^ 83 for _x in [37, 98, 115, 98]]).decode('utf-8'), bytes([_x ^ 83 for _x in [11, 126, 20, 18, 126, 0, 5]]).decode('utf-8'): str(int(time.time())), bytes([_x ^ 83 for _x in [1, 54, 63, 54, 50, 32, 54, 5, 54, 33, 32, 58, 60, 61]]).decode('utf-8'): GEN_ReleaseVer, bytes([_x ^ 83 for _x in [16, 60, 61, 39, 54, 61, 39, 126, 7, 42, 35, 54]]).decode('utf-8'): bytes([_x ^ 83 for _x in [50, 35, 35, 63, 58, 48, 50, 39, 58, 60, 61, 124, 43, 126, 36, 36, 36, 126, 53, 60, 33, 62, 126, 38, 33, 63, 54, 61, 48, 60, 55, 54, 55]]).decode('utf-8'), bytes([_x ^ 83 for _x in [11, 126, 6, 61, 58, 39, 42, 126, 5, 54, 33, 32, 58, 60, 61]]).decode('utf-8'): GEN_uVer, bytes([_x ^ 83 for _x in [27, 60, 32, 39]]).decode('utf-8'): host, bytes([_x ^ 83 for _x in [16, 60, 61, 61, 54, 48, 39, 58, 60, 61]]).decode('utf-8'): bytes([_x ^ 83 for _x in [24, 54, 54, 35, 126, 18, 63, 58, 37, 54]]).decode('utf-8')}
-    return requests.post(Url, headers=Hdr, data=Payload, verify=False, timeout=25)
+    for rver in (GEN_ReleaseVer,):
+        Hdr = {'User-Agent': GEN_UaUnity, 'Accept': '*/*', 'Accept-Encoding': 'deflate, gzip', 'Authorization': 'Bearer', 'X-GA': 'v1 1', 'X-GA-SV': str(int(time.time())), 'ReleaseVersion': rver, 'Content-Type': 'application/x-www-form-urlencoded', 'X-Unity-Version': GEN_uVer, 'Host': host, 'Connection': 'Keep-Alive'}
+        r = requests.post(Url, headers=Hdr, data=Payload, verify=False, timeout=25)
+        if r.status_code == 200 or r.status_code not in (401, 500):
+            return r
+    return r
 
 def _gen_check_active(uid, pwd):
     try:
-        r = requests.get(GEN_LoginDataApi, params={bytes([_x ^ 83 for _x in [38, 58, 55]]).decode('utf-8'): uid, bytes([_x ^ 83 for _x in [35, 50, 32, 32]]).decode('utf-8'): pwd}, timeout=20, verify=False)
+        r = requests.get(GEN_LoginDataApi, params={'uid': uid, 'pass': pwd}, timeout=20, verify=False)
         return r.json()
     except Exception:
         return {}
@@ -340,18 +326,18 @@ def _gen_save_account(uid, pwd):
     accounts = []
     if os.path.exists(filename):
         try:
-            with open(filename, bytes([_x ^ 83 for _x in [33]]).decode('utf-8'), encoding=bytes([_x ^ 83 for _x in [38, 39, 53, 126, 107]]).decode('utf-8')) as f:
+            with open(filename, 'r', encoding='utf-8') as f:
                 data = json.load(f)
                 if isinstance(data, list):
                     accounts = data
         except Exception:
             accounts = []
     for acc in accounts:
-        if str(acc.get(bytes([_x ^ 83 for _x in [38, 58, 55]]).decode('utf-8'))) == str(uid):
+        if str(acc.get('uid')) == str(uid):
             return
-    accounts.append({bytes([_x ^ 83 for _x in [38, 58, 55]]).decode('utf-8'): str(uid), bytes([_x ^ 83 for _x in [35, 50, 32, 32, 36, 60, 33, 55]]).decode('utf-8'): str(pwd)})
+    accounts.append({'uid': str(uid), 'password': str(pwd)})
     try:
-        with open(filename, bytes([_x ^ 83 for _x in [36]]).decode('utf-8'), encoding=bytes([_x ^ 83 for _x in [38, 39, 53, 126, 107]]).decode('utf-8')) as f:
+        with open(filename, 'w', encoding='utf-8') as f:
             json.dump(accounts, f, indent=2)
     except Exception as e:
         print(f'  Save error: {e}')
@@ -360,7 +346,7 @@ def _gen_one_account(ver, ob, host):
     Uid, Pwd, Sig = _gen_reg(ver)
     AccessTok, OpenId = _gen_accs(Uid, Pwd, ver)
     sfx = ''.join(random.choices(string.ascii_lowercase + string.digits, k=4))
-    tag = GEN_NAME_PREFIX.strip().rstrip(bytes([_x ^ 83 for _x in [12]]).decode('utf-8'))
+    tag = GEN_NAME_PREFIX.strip().rstrip('_')
     candidates = [f'{tag}_{sfx}', f'{tag}{sfx}', f'vai_{sfx}']
     reg_ok = False
     Nick = candidates[-1]
@@ -373,9 +359,9 @@ def _gen_one_account(ver, ob, host):
         try:
             err_txt = Resp.text[:100]
         except Exception:
-            err_txt = bytes([_x ^ 83 for _x in [111, 61, 60, 115, 49, 60, 55, 42, 109]]).decode('utf-8')
+            err_txt = '<no body>'
         print(f"  MajReg    => {Resp.status_code} | {err_txt} | rejected: '{cand}'")
-        if bytes([_x ^ 83 for _x in [23, 26, 1, 7, 10, 12, 29, 18, 30, 22]]).decode('utf-8') not in err_txt.upper():
+        if 'DIRTY_NAME' not in err_txt.upper():
             break
     return (Uid, Pwd, Nick, reg_ok)
 
@@ -404,14 +390,15 @@ async def auto_generate_accounts(count=4):
             print_error(f'[{i + 1}/{count}] login fail')
     print_success(f'GEN done: {saved}/{count} saved')
     return saved
+
 _FILE_WRITE_LOCK = threading.Lock()
-_IS_LOW_CORE_ENV = (os.cpu_count() or 2) <= 2 or os.path.exists(bytes([_x ^ 83 for _x in [124, 55, 50, 39, 50, 124, 55, 50, 39, 50, 124, 48, 60, 62, 125, 39, 54, 33, 62, 38, 43]]).decode('utf-8'))
+_IS_LOW_CORE_ENV = (os.cpu_count() or 2) <= 2 or os.path.exists('/data/data/com.termux')
 
 def _atomic_write_json_sync(path: str, payload_str: str) -> None:
     with _FILE_WRITE_LOCK:
         try:
-            tmp = path + bytes([_x ^ 83 for _x in [125, 39, 62, 35]]).decode('utf-8')
-            with open(tmp, bytes([_x ^ 83 for _x in [36]]).decode('utf-8'), encoding=bytes([_x ^ 83 for _x in [38, 39, 53, 126, 107]]).decode('utf-8')) as f:
+            tmp = path + '.tmp'
+            with open(tmp, 'w', encoding='utf-8') as f:
                 f.write(payload_str)
             os.replace(tmp, path)
         except Exception:
@@ -422,20 +409,20 @@ def _bg_write_json(path: str, data: Any, indent=None, default=None) -> None:
         if indent is not None:
             s = json.dumps(data, indent=indent, default=default)
         else:
-            s = json.dumps(data, separators=(bytes([_x ^ 83 for _x in [127]]).decode('utf-8'), bytes([_x ^ 83 for _x in [105]]).decode('utf-8')), default=default)
+            s = json.dumps(data, separators=(',', ':'), default=default)
         threading.Thread(target=_atomic_write_json_sync, args=(path, s), daemon=True).start()
     except Exception:
         pass
 
 def _load_glory() -> int:
     try:
-        with open(GLORY_FILE, bytes([_x ^ 83 for _x in [33]]).decode('utf-8'), encoding=bytes([_x ^ 83 for _x in [38, 39, 53, 126, 107]]).decode('utf-8')) as f:
-            return int(json.load(f).get(bytes([_x ^ 83 for _x in [52, 63, 60, 33, 42]]).decode('utf-8'), 0))
+        with open(GLORY_FILE, 'r', encoding='utf-8') as f:
+            return int(json.load(f).get('glory', 0))
     except Exception:
         return 0
 
 def _save_glory(n: int) -> None:
-    _bg_write_json(GLORY_FILE, {bytes([_x ^ 83 for _x in [52, 63, 60, 33, 42]]).decode('utf-8'): n, bytes([_x ^ 83 for _x in [38, 35, 55, 50, 39, 54, 55, 12, 50, 39]]).decode('utf-8'): datetime.now().isoformat()})
+    _bg_write_json(GLORY_FILE, {'glory': n, 'updated_at': datetime.now().isoformat()})
 GLORY_COUNT = _load_glory()
 _glory_lock = asyncio.Lock()
 
@@ -456,7 +443,7 @@ def _load_devices_cache_once():
         return
     if os.path.exists(DEVICES_FILE):
         try:
-            with open(DEVICES_FILE, bytes([_x ^ 83 for _x in [33]]).decode('utf-8'), encoding=bytes([_x ^ 83 for _x in [38, 39, 53, 126, 107]]).decode('utf-8')) as f:
+            with open(DEVICES_FILE, 'r', encoding='utf-8') as f:
                 d = json.load(f)
                 if isinstance(d, dict):
                     _DEVICES_MEMORY_CACHE = d
@@ -469,9 +456,9 @@ def get_device_for_account(account_identifier):
     key = str(account_identifier)
     if key in _DEVICES_MEMORY_CACHE and isinstance(_DEVICES_MEMORY_CACHE[key], dict):
         return _DEVICES_MEMORY_CACHE[key]
-    dev_list = [(bytes([_x ^ 83 for _x in [0, 50, 62, 32, 38, 61, 52]]).decode('utf-8'), bytes([_x ^ 83 for _x in [0, 30, 126, 22, 98, 96, 102, 21]]).decode('utf-8'), bytes([_x ^ 83 for _x in [30, 50, 63, 58, 126, 20, 102, 97]]).decode('utf-8'), bytes([_x ^ 83 for _x in [18, 61, 55, 33, 60, 58, 55, 115, 28, 0, 115, 98, 103, 115, 124, 115, 18, 3, 26, 126, 96, 103]]).decode('utf-8'), 1672, 750, bytes([_x ^ 83 for _x in [96, 96, 107]]).decode('utf-8'), 3702, bytes([_x ^ 83 for _x in [18, 1, 30, 37, 100, 115, 5, 21, 3, 37, 96, 115, 29, 22, 28, 29, 115, 47, 115, 97, 99, 99, 97, 115, 47, 115, 107]]).decode('utf-8')), (bytes([_x ^ 83 for _x in [0, 50, 62, 32, 38, 61, 52]]).decode('utf-8'), bytes([_x ^ 83 for _x in [0, 30, 126, 20, 106, 106, 107, 17]]).decode('utf-8'), bytes([_x ^ 83 for _x in [18, 55, 33, 54, 61, 60, 115, 123, 7, 30, 122, 115, 101, 101, 99]]).decode('utf-8'), bytes([_x ^ 83 for _x in [18, 61, 55, 33, 60, 58, 55, 115, 28, 0, 115, 98, 97, 115, 124, 115, 18, 3, 26, 126, 96, 98]]).decode('utf-8'), 2400, 1080, bytes([_x ^ 83 for _x in [103, 99, 99]]).decode('utf-8'), 5602, bytes([_x ^ 83 for _x in [18, 1, 30, 101, 103, 115, 21, 3, 115, 18, 0, 26, 30, 23, 115, 18, 22, 0, 115, 47, 115, 97, 107, 103, 99, 115, 47, 115, 107]]).decode('utf-8')), (bytes([_x ^ 83 for _x in [11, 58, 50, 60, 62, 58]]).decode('utf-8'), bytes([_x ^ 83 for _x in [97, 97, 99, 98, 98, 97, 97, 20]]).decode('utf-8'), bytes([_x ^ 83 for _x in [18, 55, 33, 54, 61, 60, 115, 123, 7, 30, 122, 115, 100, 96, 99]]).decode('utf-8'), bytes([_x ^ 83 for _x in [18, 61, 55, 33, 60, 58, 55, 115, 28, 0, 115, 98, 96, 115, 124, 115, 18, 3, 26, 126, 96, 96]]).decode('utf-8'), 2400, 1080, bytes([_x ^ 83 for _x in [103, 99, 99]]).decode('utf-8'), 6144, bytes([_x ^ 83 for _x in [18, 1, 30, 101, 103, 115, 21, 3, 115, 18, 0, 26, 30, 23, 115, 18, 22, 0, 115, 47, 115, 96, 99, 99, 99, 115, 47, 115, 107]]).decode('utf-8')), (bytes([_x ^ 83 for _x in [1, 54, 50, 63, 62, 54]]).decode('utf-8'), bytes([_x ^ 83 for _x in [1, 30, 11, 96, 100, 99, 99]]).decode('utf-8'), bytes([_x ^ 83 for _x in [30, 50, 63, 58, 126, 20, 100, 98, 99]]).decode('utf-8'), bytes([_x ^ 83 for _x in [18, 61, 55, 33, 60, 58, 55, 115, 28, 0, 115, 98, 103, 115, 124, 115, 18, 3, 26, 126, 96, 103]]).decode('utf-8'), 2412, 1080, bytes([_x ^ 83 for _x in [96, 106, 103]]).decode('utf-8'), 5800, bytes([_x ^ 83 for _x in [18, 1, 30, 101, 103, 115, 21, 3, 115, 18, 0, 26, 30, 23, 115, 18, 22, 0, 115, 47, 115, 97, 107, 102, 99, 115, 47, 115, 107]]).decode('utf-8')), (bytes([_x ^ 83 for _x in [28, 61, 54, 3, 63, 38, 32]]).decode('utf-8'), bytes([_x ^ 83 for _x in [16, 3, 27, 97, 103, 102, 98]]).decode('utf-8'), bytes([_x ^ 83 for _x in [18, 55, 33, 54, 61, 60, 115, 123, 7, 30, 122, 115, 100, 103, 99]]).decode('utf-8'), bytes([_x ^ 83 for _x in [18, 61, 55, 33, 60, 58, 55, 115, 28, 0, 115, 98, 96, 115, 124, 115, 18, 3, 26, 126, 96, 96]]).decode('utf-8'), 2340, 1080, bytes([_x ^ 83 for _x in [103, 98, 99]]).decode('utf-8'), 6400, bytes([_x ^ 83 for _x in [18, 1, 30, 101, 103, 115, 21, 3, 115, 18, 0, 26, 30, 23, 115, 18, 22, 0, 115, 47, 115, 96, 98, 99, 99, 115, 47, 115, 107]]).decode('utf-8')), (bytes([_x ^ 83 for _x in [5, 58, 37, 60]]).decode('utf-8'), bytes([_x ^ 83 for _x in [5, 97, 97, 99, 96]]).decode('utf-8'), bytes([_x ^ 83 for _x in [30, 50, 63, 58, 126, 20, 100, 98, 99]]).decode('utf-8'), bytes([_x ^ 83 for _x in [18, 61, 55, 33, 60, 58, 55, 115, 28, 0, 115, 98, 97, 115, 124, 115, 18, 3, 26, 126, 96, 98]]).decode('utf-8'), 2376, 1080, bytes([_x ^ 83 for _x in [96, 106, 107]]).decode('utf-8'), 5500, bytes([_x ^ 83 for _x in [18, 1, 30, 101, 103, 115, 21, 3, 115, 18, 0, 26, 30, 23, 115, 18, 22, 0, 115, 47, 115, 97, 107, 99, 99, 115, 47, 115, 107]]).decode('utf-8')), (bytes([_x ^ 83 for _x in [3, 60, 48, 60]]).decode('utf-8'), bytes([_x ^ 83 for _x in [30, 97, 98, 99, 97, 25, 97, 99, 0, 20]]).decode('utf-8'), bytes([_x ^ 83 for _x in [18, 55, 33, 54, 61, 60, 115, 123, 7, 30, 122, 115, 101, 101, 99]]).decode('utf-8'), bytes([_x ^ 83 for _x in [18, 61, 55, 33, 60, 58, 55, 115, 28, 0, 115, 98, 96, 115, 124, 115, 18, 3, 26, 126, 96, 96]]).decode('utf-8'), 2400, 1080, bytes([_x ^ 83 for _x in [96, 106, 102]]).decode('utf-8'), 5602, bytes([_x ^ 83 for _x in [18, 1, 30, 101, 103, 115, 21, 3, 115, 18, 0, 26, 30, 23, 115, 18, 22, 0, 115, 47, 115, 97, 106, 101, 99, 115, 47, 115, 107]]).decode('utf-8'))]
+    dev_list = [('Samsung', 'SM-E135F', 'Mali-G52', 'Android OS 14 / API-34 (UP1A.231005.007/E135FXXSEEZE2)', 1672, 750, '338', 3702, 'ARMv7 VFPv3 NEON | 2002 | 8')]
     brand, model, gpu, os_ver, sw, sh, dpi, mem, proc = random.choice(dev_list)
-    dev = {bytes([_x ^ 83 for _x in [38, 61, 58, 34, 38, 54, 12, 55, 54, 37, 58, 48, 54, 12, 58, 55]]).decode('utf-8'): f'Google|{uuid.uuid4()}', bytes([_x ^ 83 for _x in [49, 33, 50, 61, 55]]).decode('utf-8'): brand, bytes([_x ^ 83 for _x in [62, 60, 55, 54, 63]]).decode('utf-8'): model, bytes([_x ^ 83 for _x in [52, 35, 38, 12, 33, 54, 61, 55, 54, 33, 54, 33]]).decode('utf-8'): gpu, bytes([_x ^ 83 for _x in [32, 42, 32, 39, 54, 62, 12, 32, 60, 53, 39, 36, 50, 33, 54]]).decode('utf-8'): os_ver, bytes([_x ^ 83 for _x in [32, 48, 33, 54, 54, 61, 12, 36, 58, 55, 39, 59]]).decode('utf-8'): sw, bytes([_x ^ 83 for _x in [32, 48, 33, 54, 54, 61, 12, 59, 54, 58, 52, 59, 39]]).decode('utf-8'): sh, bytes([_x ^ 83 for _x in [32, 48, 33, 54, 54, 61, 12, 55, 35, 58]]).decode('utf-8'): dpi, bytes([_x ^ 83 for _x in [62, 54, 62, 60, 33, 42]]).decode('utf-8'): mem, bytes([_x ^ 83 for _x in [35, 33, 60, 48, 54, 32, 32, 60, 33, 12, 55, 54, 39, 50, 58, 63, 32]]).decode('utf-8'): proc, bytes([_x ^ 83 for _x in [48, 63, 58, 54, 61, 39, 12, 58, 35]]).decode('utf-8'): random.choice([f'103.{random.randint(4, 15)}.{random.randint(0, 255)}.{random.randint(1, 254)}', f'27.{random.randint(123, 147)}.{random.randint(0, 255)}.{random.randint(1, 254)}', f'202.{random.randint(134, 140)}.{random.randint(0, 255)}.{random.randint(1, 254)}', f'110.{random.randint(232, 235)}.{random.randint(0, 255)}.{random.randint(1, 254)}'])}
+    dev = {'unique_device_id': f'Google|{uuid.uuid4()}', 'brand': brand, 'model': model, 'gpu_renderer': gpu, 'system_software': os_ver, 'screen_width': sw, 'screen_height': sh, 'screen_dpi': dpi, 'memory': mem, 'processor_details': proc, 'client_ip': random.choice([f'103.{random.randint(4, 15)}.{random.randint(0, 255)}.{random.randint(1, 254)}', f'27.{random.randint(123, 147)}.{random.randint(0, 255)}.{random.randint(1, 254)}', f'202.{random.randint(134, 140)}.{random.randint(0, 255)}.{random.randint(1, 254)}', f'110.{random.randint(232, 235)}.{random.randint(0, 255)}.{random.randint(1, 254)}'])}
     _DEVICES_MEMORY_CACHE[key] = dev
     _bg_write_json(DEVICES_FILE, dict(_DEVICES_MEMORY_CACHE), indent=2)
     return dev
@@ -481,17 +468,18 @@ _DNS_CACHE_TTL = 300.0
 def _make_ipv4_http_client() -> httpx.AsyncClient:
     lim = httpx.Limits(max_connections=150, max_keepalive_connections=60)
     try:
-        tr = httpx.AsyncHTTPTransport(verify=False, local_address=bytes([_x ^ 83 for _x in [99, 125, 99, 125, 99, 125, 99]]).decode('utf-8'), retries=1)
+        tr = httpx.AsyncHTTPTransport(verify=False, local_address='0.0.0.0', retries=1)
         return httpx.AsyncClient(verify=False, timeout=10.0, limits=lim, transport=tr)
     except Exception:
         return httpx.AsyncClient(verify=False, timeout=10.0, limits=lim)
+
 client = _make_ipv4_http_client()
 
 async def resolve_host_cloudflare(hostname, fallback_tcp: bool=False):
     if not hostname:
         return hostname
     h = str(hostname).strip()
-    parts = h.split(bytes([_x ^ 83 for _x in [125]]).decode('utf-8'))
+    parts = h.split('.')
     if len(parts) == 4 and all((p.isdigit() and 0 <= int(p) <= 255 for p in parts)):
         return h
     now = time.time()
@@ -507,19 +495,22 @@ async def resolve_host_cloudflare(hostname, fallback_tcp: bool=False):
             return ip
     except Exception:
         pass
-    for doh_url, doh_hdrs in ((f'https://1.1.1.1/dns-query?name={h}&type=A', {bytes([_x ^ 83 for _x in [50, 48, 48, 54, 35, 39]]).decode('utf-8'): bytes([_x ^ 83 for _x in [50, 35, 35, 63, 58, 48, 50, 39, 58, 60, 61, 124, 55, 61, 32, 126, 57, 32, 60, 61]]).decode('utf-8'), bytes([_x ^ 83 for _x in [27, 60, 32, 39]]).decode('utf-8'): bytes([_x ^ 83 for _x in [48, 63, 60, 38, 55, 53, 63, 50, 33, 54, 126, 55, 61, 32, 125, 48, 60, 62]]).decode('utf-8')}), (f'https://8.8.8.8/resolve?name={h}&type=A', {bytes([_x ^ 83 for _x in [50, 48, 48, 54, 35, 39]]).decode('utf-8'): bytes([_x ^ 83 for _x in [50, 35, 35, 63, 58, 48, 50, 39, 58, 60, 61, 124, 57, 32, 60, 61]]).decode('utf-8')})):
+    for doh_url, doh_hdrs in (
+        (f'https://1.1.1.1/dns-query?name={h}&type=A', {'accept': 'application/dns-json', 'Host': 'cloudflare-dns.com'}),
+        (f'https://8.8.8.8/resolve?name={h}&type=A', {'accept': 'application/json'}),
+    ):
         try:
             r = await client.get(doh_url, headers=doh_hdrs, timeout=2.5)
             if r.status_code == 200:
-                answers = r.json().get(bytes([_x ^ 83 for _x in [18, 61, 32, 36, 54, 33]]).decode('utf-8')) or []
-                ips = [a['data'] for a in answers if a.get(bytes([_x ^ 83 for _x in [39, 42, 35, 54]]).decode('utf-8')) == 1 and a.get(bytes([_x ^ 83 for _x in [55, 50, 39, 50]]).decode('utf-8'))]
+                answers = r.json().get('Answer') or []
+                ips = [a['data'] for a in answers if a.get('type') == 1 and a.get('data')]
                 if ips:
                     ip = ips[0]
                     _DNS_CACHE[h] = (ip, now + _DNS_CACHE_TTL)
                     return ip
         except Exception:
             pass
-    return bytes([_x ^ 83 for _x in [97, 99, 97, 125, 107, 98, 125, 98, 99, 101, 125, 106, 103]]).decode('utf-8') if fallback_tcp else h
+    return '202.81.106.94' if fallback_tcp else h
 
 def optimize_tcp_socket(sock):
     try:
@@ -536,31 +527,31 @@ def optimize_udp_socket(sock):
         sock.setsockopt(socket.SOL_SOCKET, socket.SO_SNDBUF, 262144)
     except Exception:
         pass
-headers = {bytes([_x ^ 83 for _x in [6, 32, 54, 33, 126, 18, 52, 54, 61, 39]]).decode('utf-8'): bytes([_x ^ 83 for _x in [6, 61, 58, 39, 42, 3, 63, 50, 42, 54, 33, 124, 97, 99, 98, 107, 125, 103, 125, 98, 97, 53, 98, 115, 123, 6, 61, 58, 39, 42, 4, 54, 49, 1, 54, 34, 38, 54, 32, 39, 124, 98, 125, 99, 127, 115, 63, 58, 49, 48, 38, 33, 63, 124, 107, 125, 102, 125, 99, 126, 23, 22, 5, 122]]).decode('utf-8'), bytes([_x ^ 83 for _x in [18, 48, 48, 54, 35, 39]]).decode('utf-8'): bytes([_x ^ 83 for _x in [121, 124, 121]]).decode('utf-8'), bytes([_x ^ 83 for _x in [18, 48, 48, 54, 35, 39, 126, 22, 61, 48, 60, 55, 58, 61, 52]]).decode('utf-8'): bytes([_x ^ 83 for _x in [55, 54, 53, 63, 50, 39, 54, 127, 115, 52, 41, 58, 35]]).decode('utf-8'), bytes([_x ^ 83 for _x in [16, 60, 61, 39, 54, 61, 39, 126, 7, 42, 35, 54]]).decode('utf-8'): bytes([_x ^ 83 for _x in [50, 35, 35, 63, 58, 48, 50, 39, 58, 60, 61, 124, 43, 126, 36, 36, 36, 126, 53, 60, 33, 62, 126, 38, 33, 63, 54, 61, 48, 60, 55, 54, 55]]).decode('utf-8'), bytes([_x ^ 83 for _x in [11, 126, 6, 61, 58, 39, 42, 126, 5, 54, 33, 32, 58, 60, 61]]).decode('utf-8'): bytes([_x ^ 83 for _x in [97, 99, 98, 107, 125, 103, 125, 98, 97, 53, 98]]).decode('utf-8'), bytes([_x ^ 83 for _x in [11, 126, 20, 18, 126, 0, 5]]).decode('utf-8'): bytes([_x ^ 83 for _x in [98, 100, 106, 98, 107, 101, 98, 99, 97, 106]]).decode('utf-8'), bytes([_x ^ 83 for _x in [11, 126, 20, 18]]).decode('utf-8'): bytes([_x ^ 83 for _x in [37, 98, 115, 98]]).decode('utf-8'), bytes([_x ^ 83 for _x in [1, 54, 63, 54, 50, 32, 54, 5, 54, 33, 32, 58, 60, 61]]).decode('utf-8'): bytes([_x ^ 83 for _x in [28, 17, 102, 102]]).decode('utf-8')}
-AES_KEY = b'Yg&tc%DEuh6%Zc^8'
-AES_IV = b'6oyZDr22E3ychjM%'
+headers = {'User-Agent': 'UnityPlayer/2018.4.12f1 (UnityWebRequest/1.0, libcurl/8.5.0-DEV)', 'Accept': '*/*', 'Accept-Encoding': 'deflate, gzip', 'Content-Type': 'application/x-www-form-urlencoded', 'X-Unity-Version': '2018.4.12f1', 'X-GA-SV': '1791861029', 'X-GA': 'v1 1', 'ReleaseVersion': 'OB56'}
+AES_KEY = b'4>!?DMF*4U+:T$.4'
+AES_IV = b'tru1*eN!tIC.b}j~'
 CRC7_TABLE = bytes([0, 9, 18, 27, 36, 45, 54, 63, 72, 65, 90, 83, 108, 101, 126, 119, 25, 16, 11, 2, 61, 52, 47, 38, 81, 88, 67, 74, 117, 124, 103, 110, 50, 59, 32, 41, 22, 31, 4, 13, 122, 115, 104, 97, 94, 87, 76, 69, 43, 34, 57, 48, 15, 6, 29, 20, 99, 106, 113, 120, 71, 78, 85, 92, 100, 109, 118, 127, 64, 73, 82, 91, 44, 37, 62, 55, 8, 1, 26, 19, 125, 116, 111, 102, 89, 80, 75, 66, 53, 60, 39, 46, 17, 24, 3, 10, 86, 95, 68, 77, 114, 123, 96, 105, 30, 23, 12, 5, 58, 51, 40, 33, 79, 70, 93, 84, 107, 98, 121, 112, 7, 14, 21, 28, 35, 42, 49, 56, 65, 72, 83, 90, 101, 108, 119, 126, 9, 0, 27, 18, 45, 36, 63, 54, 88, 81, 74, 67, 124, 117, 110, 103, 16, 25, 2, 11, 52, 61, 38, 47, 115, 122, 97, 104, 87, 94, 69, 76, 59, 50, 41, 32, 31, 22, 13, 4, 106, 99, 120, 113, 78, 71, 92, 85, 34, 43, 48, 57, 6, 15, 20, 29, 37, 44, 55, 62, 1, 8, 19, 26, 109, 100, 127, 118, 73, 64, 91, 82, 60, 53, 46, 39, 24, 17, 10, 3, 116, 125, 102, 111, 80, 89, 66, 75, 23, 30, 5, 12, 51, 58, 33, 40, 95, 86, 77, 68, 123, 114, 105, 96, 14, 7, 28, 21, 42, 35, 56, 49, 70, 79, 84, 93, 98, 107, 112, 121])
 _DELTA = 2654435769
 _ROUNDS = 16
 _FIELD_SIZES = {0: 1, 1: 2, 2: 2, 3: 1, 4: 2}
-_FIELD_NAMES = {0: bytes([_x ^ 83 for _x in [32, 54, 61, 55, 28, 35, 39, 58, 60, 61]]).decode('utf-8'), 1: bytes([_x ^ 83 for _x in [48, 62, 55]]).decode('utf-8'), 2: bytes([_x ^ 83 for _x in [60, 33, 55, 54, 33, 26, 55]]).decode('utf-8'), 3: bytes([_x ^ 83 for _x in [53, 63, 50, 52, 32]]).decode('utf-8'), 4: bytes([_x ^ 83 for _x in [63, 54, 61, 52, 39, 59]]).decode('utf-8')}
+_FIELD_NAMES = {0: 'sendOption', 1: 'cmd', 2: 'orderId', 3: 'flags', 4: 'length'}
 
 class Colors:
-    GREEN = bytes([_x ^ 83 for _x in [72, 8, 106, 97, 62]]).decode('utf-8')
-    FAIL = bytes([_x ^ 83 for _x in [72, 8, 106, 98, 62]]).decode('utf-8')
-    WARNING = bytes([_x ^ 83 for _x in [72, 8, 106, 96, 62]]).decode('utf-8')
-    CYAN = bytes([_x ^ 83 for _x in [72, 8, 106, 101, 62]]).decode('utf-8')
-    MAGENTA = bytes([_x ^ 83 for _x in [72, 8, 106, 102, 62]]).decode('utf-8')
-    WHITE = bytes([_x ^ 83 for _x in [72, 8, 106, 100, 62]]).decode('utf-8')
-    HEADER = bytes([_x ^ 83 for _x in [72, 8, 106, 102, 62]]).decode('utf-8')
-    ENDC = bytes([_x ^ 83 for _x in [72, 8, 99, 62]]).decode('utf-8')
-    RESET = bytes([_x ^ 83 for _x in [72, 8, 99, 62]]).decode('utf-8')
+    GREEN = '\x1b[92m'
+    FAIL = '\x1b[91m'
+    WARNING = '\x1b[93m'
+    CYAN = '\x1b[96m'
+    MAGENTA = '\x1b[95m'
+    WHITE = '\x1b[97m'
+    HEADER = '\x1b[95m'
+    ENDC = '\x1b[0m'
+    RESET = '\x1b[0m'
 
 def _pb(tag, t, color=Colors.WHITE):
     try:
-        if not isinstance(bot_state, _StubState):
+        if not isinstance(bot_state, _StubState) or getattr(bot_state, '_is_shard_state', False):
             return
-        t_str = datetime.now().strftime(bytes([_x ^ 83 for _x in [118, 27, 105, 118, 30, 105, 118, 0]]).decode('utf-8'))
+        t_str = datetime.now().strftime('%H:%M:%S')
         print(f'{color}[{t_str}] [CGU{tag}] {t}{Colors.RESET}', flush=True)
     except Exception:
         pass
@@ -568,35 +559,35 @@ def _pb(tag, t, color=Colors.WHITE):
 def print_colored(t, c=Colors.WHITE):
     _pb('', t, c)
     try:
-        bot_state.log(t, bytes([_x ^ 83 for _x in [58, 61, 53, 60]]).decode('utf-8'))
+        bot_state.log(t, 'info')
     except Exception:
         pass
 
 def print_success(t):
-    _pb(bytes([_x ^ 83 for _x in [115, 177, 207, 192]]).decode('utf-8'), t, Colors.GREEN)
+    _pb(' ✓', t, Colors.GREEN)
     try:
-        bot_state.log(t, bytes([_x ^ 83 for _x in [32, 38, 48, 48, 54, 32, 32]]).decode('utf-8'))
+        bot_state.log(t, 'success')
     except Exception:
         pass
 
 def print_error(t):
-    _pb(bytes([_x ^ 83 for _x in [115, 177, 207, 196]]).decode('utf-8'), t, Colors.FAIL)
+    _pb(' ✗', t, Colors.FAIL)
     try:
-        bot_state.log(t, bytes([_x ^ 83 for _x in [54, 33, 33, 60, 33]]).decode('utf-8'))
+        bot_state.log(t, 'error')
     except Exception:
         pass
 
 def print_warning(t):
-    _pb(bytes([_x ^ 83 for _x in [115, 114]]).decode('utf-8'), t, Colors.WARNING)
+    _pb(' !', t, Colors.WARNING)
     try:
-        bot_state.log(t, bytes([_x ^ 83 for _x in [36, 50, 33, 61, 58, 61, 52]]).decode('utf-8'))
+        bot_state.log(t, 'warning')
     except Exception:
         pass
 
 def print_info(t):
-    _pb(bytes([_x ^ 83 for _x in [115, 58]]).decode('utf-8'), t, Colors.CYAN)
+    _pb(' i', t, Colors.CYAN)
     try:
-        bot_state.log(t, bytes([_x ^ 83 for _x in [58, 61, 53, 60]]).decode('utf-8'))
+        bot_state.log(t, 'info')
     except Exception:
         pass
 
@@ -604,10 +595,10 @@ def get_proto_field(d, key, default=None):
     if not d or not isinstance(d, dict):
         return default
     if key in d:
-        v = d[key].get(bytes([_x ^ 83 for _x in [55, 50, 39, 50]]).decode('utf-8'))
+        v = d[key].get('data')
         return v if v is not None else default
     if str(key) in d:
-        v = d[str(key)].get(bytes([_x ^ 83 for _x in [55, 50, 39, 50]]).decode('utf-8'))
+        v = d[str(key)].get('data')
         return v if v is not None else default
     return default
 _match_counters: Dict[str, int] = {}
@@ -627,8 +618,17 @@ def register_match_task(uid: Any, task: asyncio.Task):
             pass
     task.add_done_callback(_done)
 
-def cancel_matches_for_uid(uid: Any):
+def cancel_matches_for_uid(uid: Any, force: bool=True):
     k = str(uid)
+    if not force:
+        live = [t for t in _active_match_tasks.get(k, set()) if t and not t.done()]
+        if live:
+            print_info(f'[MATCH] Retaining {len(live)} live UDP matches for {k} until completion')
+        return len(live)
+    try:
+        udp_shard_pool.cancel_uid(k)
+    except Exception:
+        pass
     tasks = list(_active_match_tasks.pop(k, set()))
     for t in tasks:
         if t and (not t.done()):
@@ -636,6 +636,7 @@ def cancel_matches_for_uid(uid: Any):
                 t.cancel()
             except Exception:
                 pass
+    return len(tasks)
 
 async def _inc_match(uid):
     async with _match_counter_lock:
@@ -657,28 +658,73 @@ async def _get_total_match_count():
         return sum(_match_counters.values())
 
 def _new_team_state():
-    return {bytes([_x ^ 83 for _x in [35, 54, 54, 33, 32]]).decode('utf-8'): {}, bytes([_x ^ 83 for _x in [56, 61, 60, 36, 61, 12, 38, 58, 55, 32]]).decode('utf-8'): set(), bytes([_x ^ 83 for _x in [53, 58, 43, 54, 55, 12, 63, 54, 50, 55, 54, 33]]).decode('utf-8'): None, bytes([_x ^ 83 for _x in [63, 54, 50, 55, 54, 33, 12, 38, 58, 55]]).decode('utf-8'): None, bytes([_x ^ 83 for _x in [39, 54, 50, 62, 12, 48, 60, 55, 54]]).decode('utf-8'): None, bytes([_x ^ 83 for _x in [35, 56, 12, 48, 60, 55, 54]]).decode('utf-8'): None, bytes([_x ^ 83 for _x in [32, 54, 50, 33, 48, 59, 58, 61, 52]]).decode('utf-8'): False, bytes([_x ^ 83 for _x in [32, 54, 50, 33, 48, 59, 12, 32, 39, 50, 33, 39, 54, 55, 12, 50, 39]]).decode('utf-8'): None, bytes([_x ^ 83 for _x in [54, 35, 60, 48, 59]]).decode('utf-8'): 0, bytes([_x ^ 83 for _x in [48, 60, 61, 32, 54, 48, 38, 39, 58, 37, 54, 12, 32, 54, 50, 33, 48, 59, 12, 39, 58, 62, 54, 60, 38, 39, 32]]).decode('utf-8'): 0, bytes([_x ^ 83 for _x in [62, 54, 62, 49, 54, 33, 32]]).decode('utf-8'): set(), bytes([_x ^ 83 for _x in [48, 60, 61, 53, 58, 33, 62, 54, 55, 12, 62, 54, 62, 49, 54, 33, 32]]).decode('utf-8'): set(), bytes([_x ^ 83 for _x in [63, 50, 32, 39, 12, 50, 48, 48, 54, 35, 39]]).decode('utf-8'): {}, bytes([_x ^ 83 for _x in [33, 54, 50, 55, 42, 12, 54, 37, 54, 61, 39]]).decode('utf-8'): None, bytes([_x ^ 83 for _x in [62, 54, 62, 49, 54, 33, 32, 12, 63, 60, 48, 56]]).decode('utf-8'): asyncio.Lock(), bytes([_x ^ 83 for _x in [63, 60, 48, 56]]).decode('utf-8'): asyncio.Lock()}
+    return {'peers': {}, 'known_uids': set(), 'fixed_leader': None, 'leader_uid': None, 'team_code': None, 'team_creating': False, 'invites_sent': False, 'pk_code': None, 'searching': False, 'search_started_at': None, 'queue_acked': False, 'queue_cooldown_at': 0.0, 'queue_cooldown_seen': False, 'queue_ack_event': None, 'server_in_match_hold': False, 'resent_sm_epoch': -1, 'epoch': 0, 'consecutive_search_timeouts': 0, 'search_refresh_cycles': 0, 'search_stopped': False, 'last_timeout_epoch': -1, 'members': set(), 'confirmed_members': set(), 'ready_members': set(), 'last_accept': {}, 'ready_event': None, 'confirmed_event': None, 'all_ready_event': None, 'team_code_event': None, 'create_failed_event': None, 'peers_event': None, 'members_lock': asyncio.Lock(), 'lock': asyncio.Lock()}
 
-async def _trigger_squad_restart(ts: dict, reason: str='Squad restart'):
+def reset_team_search_state(group_id: Optional[str]=None):
+    ts = _get_team_state(group_id)
+    ts['consecutive_search_timeouts'] = 0
+    ts['search_refresh_cycles'] = 0
+    ts['search_stopped'] = False
+    ts['last_timeout_epoch'] = -1
+    ts['queue_cooldown_at'] = 0.0
+    ts['queue_cooldown_seen'] = False
+    ts['server_in_match_hold'] = False
+    return ts
+
+async def _trigger_squad_restart(ts: dict, reason: str='Squad restart', rotate_leader: bool=False):
+    peers_snap = []
     async with ts['lock']:
-        ts['epoch'] = int(ts.get(bytes([_x ^ 83 for _x in [54, 35, 60, 48, 59]]).decode('utf-8'), 0)) + 1
+        ts['epoch'] = int(ts.get('epoch', 0)) + 1
         ts['searching'] = False
         ts['search_started_at'] = None
+        ts['queue_acked'] = False
+        ts['queue_cooldown_at'] = 0.0
+        ts['queue_cooldown_seen'] = False
+        ts['server_in_match_hold'] = False
+        ts['resent_sm_epoch'] = -1
         ts['team_code'] = None
+        ts['team_creating'] = False
+        ts['invites_sent'] = False
         ts['pk_code'] = None
         ts['last_accept'] = {}
-        if ts.get(bytes([_x ^ 83 for _x in [53, 58, 43, 54, 55, 12, 63, 54, 50, 55, 54, 33]]).decode('utf-8')):
+        if rotate_leader and len(ts.get('known_uids') or ()) > 1:
+            ordered_uids = sorted(str(u) for u in ts['known_uids'])
+            cur_ldr = str(ts.get('fixed_leader') or ts.get('leader_uid') or '')
+            if cur_ldr in ordered_uids:
+                nxt_idx = (ordered_uids.index(cur_ldr) + 1) % len(ordered_uids)
+                nxt_ldr = ordered_uids[nxt_idx]
+            else:
+                nxt_ldr = ordered_uids[0]
+            ts['fixed_leader'] = nxt_ldr
+            ts['leader_uid'] = nxt_ldr
+        elif ts.get('fixed_leader'):
             ts['leader_uid'] = ts['fixed_leader']
-        ev = ts.get(bytes([_x ^ 83 for _x in [33, 54, 50, 55, 42, 12, 54, 37, 54, 61, 39]]).decode('utf-8'))
-        if ev is not None:
-            ev.set()
+        peers_snap = list(ts.get('peers', {}).items())
+        ts['peers'].clear()
+        for _ek in ('ready_event', 'team_code_event', 'create_failed_event', 'peers_event', 'confirmed_event', 'all_ready_event', 'queue_ack_event'):
+            _eobj = ts.get(_ek)
+            if _eobj is not None:
+                _eobj.set()
+    for p_uid, p_info in peers_snap:
+        try:
+            w = p_info.get('writer')
+            k = p_info.get('key')
+            iv = p_info.get('iv')
+            pdata = p_info.get('data') or {}
+            if w and (not w.is_closing()) and k and iv:
+                reg = str(pdata.get('region', 'BD') or 'BD')
+                aid = int(pdata.get('account_id') or p_uid)
+                w.write(leave_team(aid, k, iv, region=reg))
+        except Exception:
+            pass
     await _team_member_reset(keep_leader=False, ts=ts)
-    print_warning(f"[SQUAD] {reason} (cycle #{ts['epoch']})")
+    _ldr_note = f" | next leader: {ts['fixed_leader']}" if rotate_leader and ts.get('fixed_leader') else ''
+    print_warning(f"[SQUAD] {reason}{_ldr_note} (cycle #{ts['epoch']})")
 _team_state = _new_team_state()
-_team_states: Dict[str, dict] = {bytes([_x ^ 83 for _x in [55, 54, 53, 50, 38, 63, 39]]).decode('utf-8'): _team_state}
+_team_states: Dict[str, dict] = {'default': _team_state}
 
 def _get_team_state(group_id: Optional[str]=None) -> dict:
-    gid = str(group_id or bytes([_x ^ 83 for _x in [55, 54, 53, 50, 38, 63, 39]]).decode('utf-8'))
+    gid = str(group_id or 'default')
     if gid not in _team_states:
         _team_states[gid] = _new_team_state()
     return _team_states[gid]
@@ -690,17 +736,22 @@ async def _team_member_join(uid, ts=None, confirmed: bool=False):
         before = len(ts['members'])
         ts['members'].add(uid)
         if confirmed:
-            ts.setdefault(bytes([_x ^ 83 for _x in [48, 60, 61, 53, 58, 33, 62, 54, 55, 12, 62, 54, 62, 49, 54, 33, 32]]).decode('utf-8'), set()).add(uid)
+            ts.setdefault('confirmed_members', set()).add(uid)
         after = len(ts['members'])
+        conf_after = len(ts.get('confirmed_members', set()))
+    if confirmed and conf_after >= TEAM_SIZE:
+        cev = ts.get('confirmed_event')
+        if cev is not None:
+            cev.set()
     if after != before:
         print_success(f'[TEAM]  In team ({after}/{TEAM_SIZE}) | joined: {uid}')
         if after >= TEAM_SIZE:
-            ev = ts.get(bytes([_x ^ 83 for _x in [33, 54, 50, 55, 42, 12, 54, 37, 54, 61, 39]]).decode('utf-8'))
+            ev = ts.get('ready_event')
             if ev is not None:
                 ev.set()
         try:
             for p_uid in list(ts['peers'].keys()):
-                role = bytes([_x ^ 83 for _x in [31, 22, 18, 23, 22, 1]]).decode('utf-8') if ts['leader_uid'] == p_uid else bytes([_x ^ 83 for _x in [30, 22, 30, 17, 22, 1]]).decode('utf-8')
+                role = 'LEADER' if ts['leader_uid'] == p_uid else 'MEMBER'
                 joined = p_uid in ts['members']
                 tag = f'IN_TEAM ({after}/{TEAM_SIZE}) [{role}]' if joined else f'JOINING ({after}/{TEAM_SIZE}) [{role}]'
                 bot_state.update_status(p_uid, tag, await _get_match_count(p_uid))
@@ -712,7 +763,21 @@ async def _team_member_leave(uid, ts=None):
     ts = ts or _team_state
     async with ts['members_lock']:
         ts['members'].discard(str(uid))
-        ts.setdefault(bytes([_x ^ 83 for _x in [48, 60, 61, 53, 58, 33, 62, 54, 55, 12, 62, 54, 62, 49, 54, 33, 32]]).decode('utf-8'), set()).discard(str(uid))
+        ts.setdefault('confirmed_members', set()).discard(str(uid))
+        ts.setdefault('ready_members', set()).discard(str(uid))
+
+async def _team_member_mark_ready(uid, ts=None):
+    ts = ts or _team_state
+    uid = str(uid)
+    async with ts['members_lock']:
+        rm = ts.setdefault('ready_members', set())
+        rm.add(uid)
+        cnt = len(rm)
+    if cnt >= TEAM_SIZE:
+        aev = ts.get('all_ready_event')
+        if aev is not None:
+            aev.set()
+    return cnt
 
 async def _team_member_count(ts=None):
     ts = ts or _team_state
@@ -723,7 +788,8 @@ async def _team_member_reset(keep_leader=True, ts=None):
     ts = ts or _team_state
     async with ts['members_lock']:
         ts['members'].clear()
-        ts.setdefault(bytes([_x ^ 83 for _x in [48, 60, 61, 53, 58, 33, 62, 54, 55, 12, 62, 54, 62, 49, 54, 33, 32]]).decode('utf-8'), set()).clear()
+        ts.setdefault('confirmed_members', set()).clear()
+        ts.setdefault('ready_members', set()).clear()
         if keep_leader and ts['leader_uid']:
             ts['members'].add(ts['leader_uid'])
             ts['confirmed_members'].add(ts['leader_uid'])
@@ -733,12 +799,12 @@ _TOKEN_CACHE_MEMO_TTL = 60.0
 
 def _json_serializer(obj):
     if isinstance(obj, (bytes, bytearray)):
-        return {bytes([_x ^ 83 for _x in [12, 12, 49, 42, 39, 54, 32, 12, 59, 54, 43, 12, 12]]).decode('utf-8'): bytes(obj).hex()}
+        return {'__bytes_hex__': bytes(obj).hex()}
     raise TypeError(f'not serializable: {type(obj)}')
 
 def _json_deserializer(obj):
     if isinstance(obj, dict):
-        if bytes([_x ^ 83 for _x in [12, 12, 49, 42, 39, 54, 32, 12, 59, 54, 43, 12, 12]]).decode('utf-8') in obj and len(obj) == 1:
+        if '__bytes_hex__' in obj and len(obj) == 1:
             try:
                 return bytes.fromhex(obj['__bytes_hex__'])
             except Exception:
@@ -756,13 +822,13 @@ def _load_token_cache():
     if not os.path.exists(TOKEN_CACHE_FILE):
         return {}
     try:
-        with open(TOKEN_CACHE_FILE, bytes([_x ^ 83 for _x in [33]]).decode('utf-8'), encoding=bytes([_x ^ 83 for _x in [38, 39, 53, 126, 107]]).decode('utf-8')) as f:
+        with open(TOKEN_CACHE_FILE, 'r', encoding='utf-8') as f:
             content = f.read().strip()
         if not content:
             return {}
         data = json.loads(content)
         if not isinstance(data, dict):
-            raise ValueError(bytes([_x ^ 83 for _x in [33, 60, 60, 39, 115, 62, 38, 32, 39, 115, 49, 54, 115, 55, 58, 48, 39]]).decode('utf-8'))
+            raise ValueError('root must be dict')
         parsed = _json_deserializer(data)
         _token_cache_memo = parsed
         _token_cache_memo_time = now
@@ -781,29 +847,35 @@ def _save_token_cache(cache):
         snap = dict(cache)
         _token_cache_memo = snap
         _token_cache_memo_time = time.time()
-        payload = json.dumps(snap, separators=(bytes([_x ^ 83 for _x in [127]]).decode('utf-8'), bytes([_x ^ 83 for _x in [105]]).decode('utf-8')), default=_json_serializer)
+        payload = json.dumps(snap, separators=(',', ':'), default=_json_serializer)
         threading.Thread(target=_atomic_write_json_sync, args=(TOKEN_CACHE_FILE, payload), daemon=True).start()
     except Exception as e:
         print_error(f'Cache save: {e}')
 
+_INVALIDATED_CACHE_UIDS = set()
+
 def cache_get(uid):
+    uid_s = str(uid)
     cache = _load_token_cache()
-    e = cache.get(str(uid))
+    e = cache.get(uid_s)
     if e:
-        ca = float(e.get(bytes([_x ^ 83 for _x in [48, 50, 48, 59, 54, 55, 12, 50, 39]]).decode('utf-8')) or 0)
-        if not e.get(bytes([_x ^ 83 for _x in [39, 60, 56, 54, 61]]).decode('utf-8')) or (ca > 0 and time.time() - ca > TOKEN_CACHE_TTL):
+        ca = float(e.get('cached_at') or 0)
+        if not e.get('token') or (ca > 0 and time.time() - ca > TOKEN_CACHE_TTL):
             cache_invalidate(uid)
             e = None
-    if not e:
+    if not e and uid_s not in _INVALIDATED_CACHE_UIDS:
         if os.path.exists(ACCOUNTS_FILE):
             try:
-                with open(ACCOUNTS_FILE, bytes([_x ^ 83 for _x in [33]]).decode('utf-8'), encoding=bytes([_x ^ 83 for _x in [38, 39, 53, 126, 107]]).decode('utf-8')) as f:
+                with open(ACCOUNTS_FILE, 'r', encoding='utf-8') as f:
                     accs = json.load(f)
                     for a in accs:
-                        if str(a.get(bytes([_x ^ 83 for _x in [38, 58, 55]]).decode('utf-8'))) == str(uid):
-                            jwt = a.get(bytes([_x ^ 83 for _x in [57, 36, 39, 12, 39, 60, 56, 54, 61]]).decode('utf-8')) or a.get(bytes([_x ^ 83 for _x in [39, 60, 56, 54, 61]]).decode('utf-8'))
+                        if str(a.get('uid')) == str(uid):
+                            jwt = a.get('jwt_token') or a.get('token')
                             if jwt:
-                                e = {bytes([_x ^ 83 for _x in [50, 48, 48, 60, 38, 61, 39, 12, 58, 55]]).decode('utf-8'): int(a.get(bytes([_x ^ 83 for _x in [50, 48, 48, 60, 38, 61, 39, 12, 58, 55]]).decode('utf-8')) or uid), bytes([_x ^ 83 for _x in [61, 58, 48, 56, 61, 50, 62, 54]]).decode('utf-8'): a.get(bytes([_x ^ 83 for _x in [61, 58, 48, 56, 61, 50, 62, 54]]).decode('utf-8')) or a.get(bytes([_x ^ 83 for _x in [61, 50, 62, 54]]).decode('utf-8')) or f'CGU_{str(uid)[-4:]}', bytes([_x ^ 83 for _x in [33, 54, 52, 58, 60, 61]]).decode('utf-8'): a.get(bytes([_x ^ 83 for _x in [33, 54, 52, 58, 60, 61]]).decode('utf-8'), bytes([_x ^ 83 for _x in [17, 23]]).decode('utf-8')), bytes([_x ^ 83 for _x in [63, 54, 37, 54, 63]]).decode('utf-8'): int(a.get(bytes([_x ^ 83 for _x in [63, 54, 37, 54, 63]]).decode('utf-8'), 2) or 2), bytes([_x ^ 83 for _x in [54, 43, 35]]).decode('utf-8'): int(a.get(bytes([_x ^ 83 for _x in [54, 43, 35]]).decode('utf-8'), 48) or 48), bytes([_x ^ 83 for _x in [63, 58, 56, 54, 32]]).decode('utf-8'): 0, bytes([_x ^ 83 for _x in [39, 60, 56, 54, 61]]).decode('utf-8'): jwt, bytes([_x ^ 83 for _x in [32, 54, 33, 37, 54, 33, 12, 39, 58, 62, 54]]).decode('utf-8'): int(a.get(bytes([_x ^ 83 for _x in [32, 54, 33, 37, 54, 33, 12, 39, 58, 62, 54]]).decode('utf-8')) or time.time()), bytes([_x ^ 83 for _x in [50, 54, 32, 12, 50, 56]]).decode('utf-8'): bytes.fromhex(a['aes_ak']) if a.get(bytes([_x ^ 83 for _x in [50, 54, 32, 12, 50, 56]]).decode('utf-8')) and isinstance(a['aes_ak'], str) else a.get(bytes([_x ^ 83 for _x in [50, 54, 32, 12, 50, 56]]).decode('utf-8')) or AES_KEY, bytes([_x ^ 83 for _x in [58, 37, 12, 58]]).decode('utf-8'): bytes.fromhex(a['iv_i']) if a.get(bytes([_x ^ 83 for _x in [58, 37, 12, 58]]).decode('utf-8')) and isinstance(a['iv_i'], str) else a.get(bytes([_x ^ 83 for _x in [58, 37, 12, 58]]).decode('utf-8')) or AES_IV, bytes([_x ^ 83 for _x in [53, 38, 61, 48, 39, 58, 60, 61, 50, 63, 12, 50, 55, 55, 33, 32]]).decode('utf-8'): a.get(bytes([_x ^ 83 for _x in [53, 38, 61, 48, 39, 58, 60, 61, 50, 63, 12, 50, 55, 55, 33, 32]]).decode('utf-8')) or bytes([_x ^ 83 for _x in [97, 99, 97, 125, 107, 98, 125, 98, 99, 101, 125, 106, 103, 105, 96, 106, 101, 106, 106]]).decode('utf-8'), bytes([_x ^ 83 for _x in [58, 61, 53, 60, 33, 62, 50, 39, 58, 60, 61, 50, 63, 12, 50, 55, 55, 33, 32]]).decode('utf-8'): a.get(bytes([_x ^ 83 for _x in [58, 61, 53, 60, 33, 62, 50, 39, 58, 60, 61, 50, 63, 12, 50, 55, 55, 33, 32]]).decode('utf-8')) or bytes([_x ^ 83 for _x in [97, 99, 97, 125, 107, 98, 125, 98, 99, 101, 125, 98, 96, 105, 96, 106, 107, 99, 98]]).decode('utf-8'), bytes([_x ^ 83 for _x in [33, 54, 63, 54, 50, 32, 54, 12, 37, 54, 33, 32, 58, 60, 61]]).decode('utf-8'): bytes([_x ^ 83 for _x in [28, 17, 102, 102]]).decode('utf-8'), bytes([_x ^ 83 for _x in [48, 63, 58, 54, 61, 39, 12, 37, 54, 33, 32, 58, 60, 61]]).decode('utf-8'): bytes([_x ^ 83 for _x in [98, 125, 98, 96, 97, 125, 97, 98]]).decode('utf-8'), bytes([_x ^ 83 for _x in [32, 54, 33, 37, 54, 33, 12, 38, 33, 63]]).decode('utf-8'): a.get(bytes([_x ^ 83 for _x in [32, 54, 33, 37, 54, 33, 12, 38, 33, 63]]).decode('utf-8')) or bytes([_x ^ 83 for _x in [59, 39, 39, 35, 32, 105, 124, 124, 48, 63, 58, 54, 61, 39, 49, 35, 125, 35, 35, 62, 50, 58, 61, 54, 48, 60, 60, 61, 52, 59, 57, 125, 48, 60, 62]]).decode('utf-8'), bytes([_x ^ 83 for _x in [63, 60, 52, 58, 61, 12, 59, 60, 32, 39]]).decode('utf-8'): a.get(bytes([_x ^ 83 for _x in [32, 54, 33, 37, 54, 33, 12, 38, 33, 63]]).decode('utf-8')) or bytes([_x ^ 83 for _x in [59, 39, 39, 35, 32, 105, 124, 124, 48, 63, 58, 54, 61, 39, 49, 35, 125, 35, 35, 62, 50, 58, 61, 54, 48, 60, 60, 61, 52, 59, 57, 125, 48, 60, 62]]).decode('utf-8'), bytes([_x ^ 83 for _x in [63, 60, 52, 58, 61, 12, 35, 50, 42, 63, 60, 50, 55, 12, 55, 50, 39, 50]]).decode('utf-8'): b'', bytes([_x ^ 83 for _x in [50, 38, 39, 59, 12, 39, 42, 35, 54]]).decode('utf-8'): bytes([_x ^ 83 for _x in [52, 38, 54, 32, 39]]).decode('utf-8'), bytes([_x ^ 83 for _x in [50, 38, 39, 59, 12, 38, 58, 55]]).decode('utf-8'): str(uid), bytes([_x ^ 83 for _x in [50, 38, 39, 59, 12, 35, 50, 32, 32, 36, 60, 33, 55]]).decode('utf-8'): a.get(bytes([_x ^ 83 for _x in [35, 50, 32, 32, 36, 60, 33, 55]]).decode('utf-8'), ''), bytes([_x ^ 83 for _x in [50, 48, 48, 54, 32, 32, 12, 39, 60, 56, 54, 61]]).decode('utf-8'): a.get(bytes([_x ^ 83 for _x in [50, 48, 48, 54, 32, 32, 12, 39, 60, 56, 54, 61]]).decode('utf-8'), ''), bytes([_x ^ 83 for _x in [48, 50, 48, 59, 54, 55, 12, 50, 39]]).decode('utf-8'): time.time()}
+                                _acv = str(a.get('client_version') or '1.135.4')
+                                _acvc = str(a.get('client_version_code') or '2019121489')
+                                _arv = 'OB56'
+                                e = {'account_id': int(a.get('account_id') or uid), 'nickname': a.get('nickname') or a.get('name') or f'CGU_{str(uid)[-4:]}', 'region': a.get('region', 'BD'), 'level': int(a.get('level', 2) or 2), 'exp': int(a.get('exp', 48) or 48), 'likes': 0, 'token': jwt, 'server_time': int(a.get('server_time') or time.time()), 'aes_ak': bytes.fromhex(a['aes_ak']) if a.get('aes_ak') and isinstance(a['aes_ak'], str) else a.get('aes_ak') or AES_KEY, 'iv_i': bytes.fromhex(a['iv_i']) if a.get('iv_i') and isinstance(a['iv_i'], str) else a.get('iv_i') or AES_IV, 'functional_addrs': a.get('functional_addrs') or '202.81.106.94:39699', 'informational_addrs': a.get('informational_addrs') or '202.81.106.13:39801', 'release_version': _arv, 'client_version': _acv, 'client_version_code': _acvc, 'server_url': a.get('server_url') or 'https://clientbp.ppmainecoonghj.com', 'login_host': a.get('server_url') or 'https://clientbp.ppmainecoonghj.com', 'login_payload_data': b'', 'auth_type': 'guest', 'auth_uid': str(uid), 'auth_password': a.get('password', ''), 'access_token': a.get('access_token', ''), 'cached_at': time.time()}
                                 cache[str(uid)] = e
                                 break
             except Exception:
@@ -811,17 +883,20 @@ def cache_get(uid):
         if not e and os.path.exists(TEAMS_DIR):
             try:
                 for tf in os.listdir(TEAMS_DIR):
-                    if tf.startswith(bytes([_x ^ 83 for _x in [52, 33, 60, 38, 35, 12]]).decode('utf-8')) and tf.endswith(bytes([_x ^ 83 for _x in [125, 57, 32, 60, 61]]).decode('utf-8')):
+                    if tf.startswith('group_') and tf.endswith('.json'):
                         try:
-                            with open(os.path.join(TEAMS_DIR, tf), bytes([_x ^ 83 for _x in [33]]).decode('utf-8'), encoding=bytes([_x ^ 83 for _x in [38, 39, 53, 126, 107]]).decode('utf-8')) as tfp:
+                            with open(os.path.join(TEAMS_DIR, tf), 'r', encoding='utf-8') as tfp:
                                 tdata = json.load(tfp)
-                                if time.time() - float(tdata.get(bytes([_x ^ 83 for _x in [48, 33, 54, 50, 39, 54, 55, 12, 50, 39]]).decode('utf-8')) or 0) > TOKEN_CACHE_TTL:
+                                if time.time() - float(tdata.get('created_at') or 0) > TOKEN_CACHE_TTL:
                                     continue
-                                for a in tdata.get(bytes([_x ^ 83 for _x in [50, 48, 48, 60, 38, 61, 39, 32]]).decode('utf-8'), []):
-                                    if str(a.get(bytes([_x ^ 83 for _x in [38, 58, 55]]).decode('utf-8'))) == str(uid):
-                                        jwt = a.get(bytes([_x ^ 83 for _x in [57, 36, 39, 12, 39, 60, 56, 54, 61]]).decode('utf-8')) or a.get(bytes([_x ^ 83 for _x in [39, 60, 56, 54, 61]]).decode('utf-8'))
+                                for a in tdata.get('accounts', []):
+                                    if str(a.get('uid')) == str(uid):
+                                        jwt = a.get('jwt_token') or a.get('token')
                                         if jwt:
-                                            e = {bytes([_x ^ 83 for _x in [50, 48, 48, 60, 38, 61, 39, 12, 58, 55]]).decode('utf-8'): int(a.get(bytes([_x ^ 83 for _x in [50, 48, 48, 60, 38, 61, 39, 12, 58, 55]]).decode('utf-8')) or uid), bytes([_x ^ 83 for _x in [61, 58, 48, 56, 61, 50, 62, 54]]).decode('utf-8'): a.get(bytes([_x ^ 83 for _x in [61, 58, 48, 56, 61, 50, 62, 54]]).decode('utf-8')) or a.get(bytes([_x ^ 83 for _x in [61, 50, 62, 54]]).decode('utf-8')) or f'CGU_{str(uid)[-4:]}', bytes([_x ^ 83 for _x in [33, 54, 52, 58, 60, 61]]).decode('utf-8'): tdata.get(bytes([_x ^ 83 for _x in [33, 54, 52, 58, 60, 61]]).decode('utf-8'), bytes([_x ^ 83 for _x in [17, 23]]).decode('utf-8')), bytes([_x ^ 83 for _x in [63, 54, 37, 54, 63]]).decode('utf-8'): int(a.get(bytes([_x ^ 83 for _x in [63, 54, 37, 54, 63]]).decode('utf-8'), 2) or 2), bytes([_x ^ 83 for _x in [54, 43, 35]]).decode('utf-8'): int(a.get(bytes([_x ^ 83 for _x in [54, 43, 35]]).decode('utf-8'), 48) or 48), bytes([_x ^ 83 for _x in [63, 58, 56, 54, 32]]).decode('utf-8'): 0, bytes([_x ^ 83 for _x in [39, 60, 56, 54, 61]]).decode('utf-8'): jwt, bytes([_x ^ 83 for _x in [32, 54, 33, 37, 54, 33, 12, 39, 58, 62, 54]]).decode('utf-8'): int(a.get(bytes([_x ^ 83 for _x in [32, 54, 33, 37, 54, 33, 12, 39, 58, 62, 54]]).decode('utf-8')) or time.time()), bytes([_x ^ 83 for _x in [50, 54, 32, 12, 50, 56]]).decode('utf-8'): bytes.fromhex(a['aes_ak']) if a.get(bytes([_x ^ 83 for _x in [50, 54, 32, 12, 50, 56]]).decode('utf-8')) and isinstance(a['aes_ak'], str) else a.get(bytes([_x ^ 83 for _x in [50, 54, 32, 12, 50, 56]]).decode('utf-8')) or AES_KEY, bytes([_x ^ 83 for _x in [58, 37, 12, 58]]).decode('utf-8'): bytes.fromhex(a['iv_i']) if a.get(bytes([_x ^ 83 for _x in [58, 37, 12, 58]]).decode('utf-8')) and isinstance(a['iv_i'], str) else a.get(bytes([_x ^ 83 for _x in [58, 37, 12, 58]]).decode('utf-8')) or AES_IV, bytes([_x ^ 83 for _x in [53, 38, 61, 48, 39, 58, 60, 61, 50, 63, 12, 50, 55, 55, 33, 32]]).decode('utf-8'): a.get(bytes([_x ^ 83 for _x in [53, 38, 61, 48, 39, 58, 60, 61, 50, 63, 12, 50, 55, 55, 33, 32]]).decode('utf-8')) or bytes([_x ^ 83 for _x in [97, 99, 97, 125, 107, 98, 125, 98, 99, 101, 125, 106, 103, 105, 96, 106, 101, 106, 106]]).decode('utf-8'), bytes([_x ^ 83 for _x in [58, 61, 53, 60, 33, 62, 50, 39, 58, 60, 61, 50, 63, 12, 50, 55, 55, 33, 32]]).decode('utf-8'): a.get(bytes([_x ^ 83 for _x in [58, 61, 53, 60, 33, 62, 50, 39, 58, 60, 61, 50, 63, 12, 50, 55, 55, 33, 32]]).decode('utf-8')) or bytes([_x ^ 83 for _x in [97, 99, 97, 125, 107, 98, 125, 98, 99, 101, 125, 98, 96, 105, 96, 106, 107, 99, 98]]).decode('utf-8'), bytes([_x ^ 83 for _x in [33, 54, 63, 54, 50, 32, 54, 12, 37, 54, 33, 32, 58, 60, 61]]).decode('utf-8'): bytes([_x ^ 83 for _x in [28, 17, 102, 102]]).decode('utf-8'), bytes([_x ^ 83 for _x in [48, 63, 58, 54, 61, 39, 12, 37, 54, 33, 32, 58, 60, 61]]).decode('utf-8'): bytes([_x ^ 83 for _x in [98, 125, 98, 96, 97, 125, 97, 98]]).decode('utf-8'), bytes([_x ^ 83 for _x in [32, 54, 33, 37, 54, 33, 12, 38, 33, 63]]).decode('utf-8'): a.get(bytes([_x ^ 83 for _x in [32, 54, 33, 37, 54, 33, 12, 38, 33, 63]]).decode('utf-8')) or bytes([_x ^ 83 for _x in [59, 39, 39, 35, 32, 105, 124, 124, 48, 63, 58, 54, 61, 39, 49, 35, 125, 35, 35, 62, 50, 58, 61, 54, 48, 60, 60, 61, 52, 59, 57, 125, 48, 60, 62]]).decode('utf-8'), bytes([_x ^ 83 for _x in [63, 60, 52, 58, 61, 12, 59, 60, 32, 39]]).decode('utf-8'): a.get(bytes([_x ^ 83 for _x in [32, 54, 33, 37, 54, 33, 12, 38, 33, 63]]).decode('utf-8')) or bytes([_x ^ 83 for _x in [59, 39, 39, 35, 32, 105, 124, 124, 48, 63, 58, 54, 61, 39, 49, 35, 125, 35, 35, 62, 50, 58, 61, 54, 48, 60, 60, 61, 52, 59, 57, 125, 48, 60, 62]]).decode('utf-8'), bytes([_x ^ 83 for _x in [63, 60, 52, 58, 61, 12, 35, 50, 42, 63, 60, 50, 55, 12, 55, 50, 39, 50]]).decode('utf-8'): b'', bytes([_x ^ 83 for _x in [50, 38, 39, 59, 12, 39, 42, 35, 54]]).decode('utf-8'): bytes([_x ^ 83 for _x in [52, 38, 54, 32, 39]]).decode('utf-8'), bytes([_x ^ 83 for _x in [50, 38, 39, 59, 12, 38, 58, 55]]).decode('utf-8'): str(uid), bytes([_x ^ 83 for _x in [50, 38, 39, 59, 12, 35, 50, 32, 32, 36, 60, 33, 55]]).decode('utf-8'): a.get(bytes([_x ^ 83 for _x in [35, 50, 32, 32, 36, 60, 33, 55]]).decode('utf-8'), ''), bytes([_x ^ 83 for _x in [50, 48, 48, 54, 32, 32, 12, 39, 60, 56, 54, 61]]).decode('utf-8'): a.get(bytes([_x ^ 83 for _x in [50, 48, 48, 54, 32, 32, 12, 39, 60, 56, 54, 61]]).decode('utf-8'), ''), bytes([_x ^ 83 for _x in [48, 50, 48, 59, 54, 55, 12, 50, 39]]).decode('utf-8'): time.time()}
+                                            _acv = str(a.get('client_version') or '1.135.4')
+                                            _acvc = str(a.get('client_version_code') or '2019121489')
+                                            _arv = 'OB56'
+                                            e = {'account_id': int(a.get('account_id') or uid), 'nickname': a.get('nickname') or a.get('name') or f'CGU_{str(uid)[-4:]}', 'region': tdata.get('region', 'BD'), 'level': int(a.get('level', 2) or 2), 'exp': int(a.get('exp', 48) or 48), 'likes': 0, 'token': jwt, 'server_time': int(a.get('server_time') or time.time()), 'aes_ak': bytes.fromhex(a['aes_ak']) if a.get('aes_ak') and isinstance(a['aes_ak'], str) else a.get('aes_ak') or AES_KEY, 'iv_i': bytes.fromhex(a['iv_i']) if a.get('iv_i') and isinstance(a['iv_i'], str) else a.get('iv_i') or AES_IV, 'functional_addrs': a.get('functional_addrs') or '202.81.106.94:39699', 'informational_addrs': a.get('informational_addrs') or '202.81.106.13:39801', 'release_version': _arv, 'client_version': _acv, 'client_version_code': _acvc, 'server_url': a.get('server_url') or 'https://clientbp.ppmainecoonghj.com', 'login_host': a.get('server_url') or 'https://clientbp.ppmainecoonghj.com', 'login_payload_data': b'', 'auth_type': 'guest', 'auth_uid': str(uid), 'auth_password': a.get('password', ''), 'access_token': a.get('access_token', ''), 'cached_at': time.time()}
                                             cache[str(uid)] = e
                                             break
                                 if e:
@@ -830,76 +905,91 @@ def cache_get(uid):
                             pass
             except Exception:
                 pass
-    if not e or not e.get(bytes([_x ^ 83 for _x in [39, 60, 56, 54, 61]]).decode('utf-8')):
+    if not e or not e.get('token'):
         return None
-    _reg_c = str(e.get(bytes([_x ^ 83 for _x in [33, 54, 52, 58, 60, 61]]).decode('utf-8')) or bytes([_x ^ 83 for _x in [17, 23]]).decode('utf-8')).upper()
-    _srv_c = str(e.get(bytes([_x ^ 83 for _x in [32, 54, 33, 37, 54, 33, 12, 38, 33, 63]]).decode('utf-8')) or '')
-    _faddr_c = str(e.get(bytes([_x ^ 83 for _x in [53, 38, 61, 48, 39, 58, 60, 61, 50, 63, 12, 50, 55, 55, 33, 32]]).decode('utf-8')) or '')
-    if _reg_c == bytes([_x ^ 83 for _x in [26, 29, 23]]).decode('utf-8') and (bytes([_x ^ 83 for _x in [48, 63, 58, 54, 61, 39, 125, 58, 61, 55, 125, 53, 33, 54, 54, 53, 58, 33, 54, 62, 60, 49, 58, 63, 54, 125, 48, 60, 62]]).decode('utf-8') in _srv_c or not _faddr_c or _faddr_c == bytes([_x ^ 83 for _x in [97, 99, 97, 125, 107, 98, 125, 98, 99, 101, 125, 106, 103, 105, 96, 106, 101, 106, 106]]).decode('utf-8')):
+    _reg_c = str(e.get('region') or 'BD').upper()
+    _rv_c = str(e.get('release_version') or '')
+    _cv_c = str(e.get('client_version') or '')
+    if (_rv_c and _rv_c != 'OB56') or (_cv_c and _cv_c.startswith(('1.130.', '1.132.', '1.134.'))):
         cache_invalidate(uid)
         return None
-    e['server_url'] = _normalize_server_url(e.get(bytes([_x ^ 83 for _x in [32, 54, 33, 37, 54, 33, 12, 38, 33, 63]]).decode('utf-8')), _reg_c)
-    e['login_host'] = _normalize_server_url(e.get(bytes([_x ^ 83 for _x in [63, 60, 52, 58, 61, 12, 59, 60, 32, 39]]).decode('utf-8')) or e['server_url'], _reg_c)
-    if str(e.get(bytes([_x ^ 83 for _x in [50, 48, 48, 60, 38, 61, 39, 12, 58, 55]]).decode('utf-8'), '')).isdigit():
+    _srv_c = str(e.get('server_url') or '')
+    _faddr_c = str(e.get('functional_addrs') or '')
+    if _reg_c == 'IND' and ('client.ind.freefiremobile.com' in _srv_c or not _faddr_c or _faddr_c == '202.81.106.94:39699'):
+        cache_invalidate(uid)
+        return None
+    e['server_url'] = _normalize_server_url(e.get('server_url'), _reg_c)
+    e['login_host'] = _normalize_server_url(e.get('login_host') or e['server_url'], _reg_c)
+    if str(e.get('account_id', '')).isdigit():
         e['account_id'] = int(e['account_id'])
-    if not isinstance(e.get(bytes([_x ^ 83 for _x in [63, 60, 52, 58, 61, 12, 35, 50, 42, 63, 60, 50, 55, 12, 55, 50, 39, 50]]).decode('utf-8')), (bytes, bytearray)):
-        if isinstance(e.get(bytes([_x ^ 83 for _x in [63, 60, 52, 58, 61, 12, 35, 50, 42, 63, 60, 50, 55, 12, 55, 50, 39, 50]]).decode('utf-8')), str):
+    if not isinstance(e.get('login_payload_data'), (bytes, bytearray)):
+        if isinstance(e.get('login_payload_data'), str):
             try:
                 e['login_payload_data'] = bytes.fromhex(e['login_payload_data'])
             except Exception:
                 e['login_payload_data'] = b''
         else:
             e['login_payload_data'] = b''
-    if not e.get(bytes([_x ^ 83 for _x in [53, 38, 61, 48, 39, 58, 60, 61, 50, 63, 12, 50, 55, 55, 33, 32]]).decode('utf-8')):
-        e['functional_addrs'] = bytes([_x ^ 83 for _x in [97, 99, 97, 125, 107, 98, 125, 98, 99, 101, 125, 106, 103, 105, 96, 106, 101, 106, 106]]).decode('utf-8')
-    if isinstance(e.get(bytes([_x ^ 83 for _x in [50, 54, 32, 12, 50, 56]]).decode('utf-8')), str) and e['aes_ak']:
+    if not e.get('functional_addrs'):
+        e['functional_addrs'] = '202.81.106.94:39699'
+    if isinstance(e.get('aes_ak'), str) and e['aes_ak']:
         try:
             e['aes_ak'] = bytes.fromhex(e['aes_ak'])
         except Exception:
             e['aes_ak'] = AES_KEY
-    elif isinstance(e.get(bytes([_x ^ 83 for _x in [50, 54, 32, 12, 50, 56]]).decode('utf-8')), dict) and bytes([_x ^ 83 for _x in [12, 12, 49, 42, 39, 54, 32, 12, 59, 54, 43, 12, 12]]).decode('utf-8') in e['aes_ak']:
+    elif isinstance(e.get('aes_ak'), dict) and '__bytes_hex__' in e['aes_ak']:
         try:
             e['aes_ak'] = bytes.fromhex(e['aes_ak']['__bytes_hex__'])
         except Exception:
             e['aes_ak'] = AES_KEY
-    elif not isinstance(e.get(bytes([_x ^ 83 for _x in [50, 54, 32, 12, 50, 56]]).decode('utf-8')), (bytes, bytearray)):
+    elif not isinstance(e.get('aes_ak'), (bytes, bytearray)):
         e['aes_ak'] = AES_KEY
-    if isinstance(e.get(bytes([_x ^ 83 for _x in [58, 37, 12, 58]]).decode('utf-8')), str) and e['iv_i']:
+    if isinstance(e.get('iv_i'), str) and e['iv_i']:
         try:
             e['iv_i'] = bytes.fromhex(e['iv_i'])
         except Exception:
             e['iv_i'] = AES_IV
-    elif isinstance(e.get(bytes([_x ^ 83 for _x in [58, 37, 12, 58]]).decode('utf-8')), dict) and bytes([_x ^ 83 for _x in [12, 12, 49, 42, 39, 54, 32, 12, 59, 54, 43, 12, 12]]).decode('utf-8') in e['iv_i']:
+    elif isinstance(e.get('iv_i'), dict) and '__bytes_hex__' in e['iv_i']:
         try:
             e['iv_i'] = bytes.fromhex(e['iv_i']['__bytes_hex__'])
         except Exception:
             e['iv_i'] = AES_IV
-    elif not isinstance(e.get(bytes([_x ^ 83 for _x in [58, 37, 12, 58]]).decode('utf-8')), (bytes, bytearray)):
+    elif not isinstance(e.get('iv_i'), (bytes, bytearray)):
         e['iv_i'] = AES_IV
     return e
 
 def cache_set(uid, data):
+    uid_s = str(uid)
+    _INVALIDATED_CACHE_UIDS.discard(uid_s)
+    if isinstance(data, dict):
+        for _ck in (data.get('auth_uid'), data.get('account_id')):
+            if _ck:
+                _INVALIDATED_CACHE_UIDS.discard(str(_ck))
+        if data.get('auth_token'):
+            _INVALIDATED_CACHE_UIDS.discard(f"tok_{data['auth_token'][:20]}")
     cache = _load_token_cache()
     e = dict(data)
     jitter = random.uniform(-TOKEN_CACHE_TTL * 0.2, TOKEN_CACHE_TTL * 0.2)
     e['cached_at'] = time.time() + jitter
-    cache[str(uid)] = e
+    cache[uid_s] = e
     _save_token_cache(cache)
     if DEBUG_TEAM_PACKETS:
         print_success(f'[CACHE] Saved UID {uid}')
 
 def cache_invalidate(uid):
+    uid_s = str(uid)
+    _INVALIDATED_CACHE_UIDS.add(uid_s)
     cache = _load_token_cache()
-    if str(uid) in cache:
-        del cache[str(uid)]
+    if uid_s in cache:
+        del cache[uid_s]
         _save_token_cache(cache)
 
 def _update_cache_profile(data, level, exp):
     try:
         keys = []
-        if data.get(bytes([_x ^ 83 for _x in [50, 38, 39, 59, 12, 38, 58, 55]]).decode('utf-8')):
+        if data.get('auth_uid'):
             keys.append(str(data['auth_uid']))
-        if data.get(bytes([_x ^ 83 for _x in [50, 38, 39, 59, 12, 39, 60, 56, 54, 61]]).decode('utf-8')):
+        if data.get('auth_token'):
             keys.append(f"tok_{data['auth_token'][:20]}")
         if not keys:
             return
@@ -920,17 +1010,25 @@ async def aes_encrypt(payload, key, iv):
 
 async def get_playstore_version():
     loop = asyncio.get_event_loop()
-    res = await loop.run_in_executor(None, lambda: play_scraper(bytes([_x ^ 83 for _x in [48, 60, 62, 125, 55, 39, 32, 125, 53, 33, 54, 54, 53, 58, 33, 54, 39, 59]]).decode('utf-8'), lang=bytes([_x ^ 83 for _x in [59, 58]]).decode('utf-8'), country=bytes([_x ^ 83 for _x in [58, 55]]).decode('utf-8')))
-    return res.get(bytes([_x ^ 83 for _x in [37, 54, 33, 32, 58, 60, 61]]).decode('utf-8'))
+    res = await loop.run_in_executor(None, lambda: play_scraper('com.dts.freefireth', lang='hi', country='id'))
+    return res.get('version')
 _VER_CACHE: Dict[str, Tuple[Tuple, float]] = {}
 _VER_CACHE_LOCK = asyncio.Lock()
-_VERCFG_SIGN_CACHE: Dict[str, str] = {}
+_VERCFG_SIGN_CACHE: Dict[str, str] = {'IND': '1.763c4ba554933976', 'BD': '1.d730388340c30660', 'SG': '1.f03abb0051baf3c6'}
 _APP_VER_CACHE: Dict[str, Tuple[str, float]] = {}
-DEFAULT_VERCFG_SIGN = bytes([_x ^ 83 for _x in [48, 107, 54, 103, 98, 49, 100, 50, 106, 96, 53, 99, 97, 55, 102, 101, 54, 98, 50, 106, 103, 48, 100, 49, 107, 97, 99, 96, 53, 102, 55, 98]]).decode('utf-8')
+_HTTP_REL_OVERRIDE: Dict[str, str] = {}
+_ACTIVE_OB55_MODE: Dict[str, bool] = {}
+DEFAULT_VERCFG_SIGN = '1.d730388340c30660'
+
+def _http_rel_candidates(release_version: str, host: str = 'default') -> List[str]:
+    rv = str(release_version or 'OB56').strip() or 'OB56'
+    if rv == 'OB55':
+        rv = 'OB56'
+    return [rv]
 
 def version_config_invalidate():
     _VER_CACHE.clear()
-    print_warning(bytes([_x ^ 83 for _x in [8, 5, 22, 1, 0, 26, 28, 29, 14, 115, 16, 50, 48, 59, 54, 115, 58, 61, 37, 50, 63, 58, 55, 50, 39, 54, 55]]).decode('utf-8'))
+    print_warning('[VERSION] Cache invalidated')
 
 async def _get_app_version_async(reg: str) -> str:
     now = time.time()
@@ -947,7 +1045,7 @@ async def _get_app_version_async(reg: str) -> str:
     return ver
 
 async def version_config(region='ID'):
-    reg = str(region or bytes([_x ^ 83 for _x in [17, 23]]).decode('utf-8')).upper()
+    reg = str(region or 'BD').upper()
     now = time.time()
     if reg in _VER_CACHE and now - _VER_CACHE[reg][1] < 7200.0:
         return _VER_CACHE[reg][0]
@@ -955,53 +1053,53 @@ async def version_config(region='ID'):
         if reg in _VER_CACHE and time.time() - _VER_CACHE[reg][1] < 7200.0:
             return _VER_CACHE[reg][0]
         app_version = await _get_app_version_async(reg)
-        lang = REGION_LANG.get(reg, bytes([_x ^ 83 for _x in [54, 61]]).decode('utf-8'))
+        lang = REGION_LANG.get(reg, 'en')
         url = f'https://version.ggwhitehawk.com/live/ver.php?version={app_version}&lang={lang}&device=android&channel=android&appstore=googleplay&region={reg}&whitelist_version=1.3.0&whitelist_sp_version=1.0.0'
         try:
             r = await client.get(url)
             r.raise_for_status()
             d = r.json()
-            su = d.get(bytes([_x ^ 83 for _x in [32, 54, 33, 37, 54, 33, 12, 38, 33, 63]]).decode('utf-8'))
-            rv = d.get(bytes([_x ^ 83 for _x in [33, 54, 62, 60, 39, 54, 12, 37, 54, 33, 32, 58, 60, 61]]).decode('utf-8'))
-            lr = d.get(bytes([_x ^ 83 for _x in [63, 50, 39, 54, 32, 39, 12, 33, 54, 63, 54, 50, 32, 54, 12, 37, 54, 33, 32, 58, 60, 61]]).decode('utf-8'))
-            gops = [u.strip() for u in d.get(bytes([_x ^ 83 for _x in [52, 60, 35, 12, 38, 33, 63]]).decode('utf-8'), '').split(bytes([_x ^ 83 for _x in [104]]).decode('utf-8')) if u.strip()]
-            gop_1 = gops[0] if gops else bytes([_x ^ 83 for _x in [59, 39, 39, 35, 32, 105, 124, 124, 53, 53, 62, 48, 60, 61, 61, 54, 48, 39, 125, 35, 35, 62, 50, 58, 61, 54, 48, 60, 60, 61, 52, 59, 57, 125, 48, 60, 62]]).decode('utf-8')
-            if d.get(bytes([_x ^ 83 for _x in [37, 54, 33, 48, 53, 52, 12, 32, 58, 52, 61]]).decode('utf-8')):
+            su = d.get('server_url')
+            rv = d.get('remote_version')
+            lr = d.get('latest_release_version')
+            gops = [u.strip() for u in d.get('gop_url', '').split(';') if u.strip()]
+            gop_1 = gops[0] if gops else 'https://ffmconnect.ppmainecoonghj.com'
+            if d.get('vercfg_sign') and reg not in _VERCFG_SIGN_CACHE:
                 _VERCFG_SIGN_CACHE[reg] = str(d['vercfg_sign'])
             if su:
-                res = (lr or bytes([_x ^ 83 for _x in [28, 17, 102, 102]]).decode('utf-8'), rv or bytes([_x ^ 83 for _x in [98, 125, 98, 96, 97, 125, 97, 98]]).decode('utf-8'), su, gop_1, app_version)
+                res = (lr or 'OB56', rv or '1.135.4', su, gop_1, app_version)
                 _VER_CACHE[reg] = (res, time.time())
                 return res
         except Exception as e:
             print_error(f'[VERCONFIG] {e}')
-        fallback = (bytes([_x ^ 83 for _x in [28, 17, 102, 102]]).decode('utf-8'), bytes([_x ^ 83 for _x in [98, 125, 98, 96, 97, 125, 97, 98]]).decode('utf-8'), bytes([_x ^ 83 for _x in [59, 39, 39, 35, 32, 105, 124, 124, 63, 60, 52, 58, 61, 49, 35, 125, 35, 35, 62, 50, 58, 61, 54, 48, 60, 60, 61, 52, 59, 57, 125, 48, 60, 62, 124]]).decode('utf-8'), bytes([_x ^ 83 for _x in [59, 39, 39, 35, 32, 105, 124, 124, 53, 53, 62, 48, 60, 61, 61, 54, 48, 39, 125, 35, 35, 62, 50, 58, 61, 54, 48, 60, 60, 61, 52, 59, 57, 125, 48, 60, 62]]).decode('utf-8'), app_version or bytes([_x ^ 83 for _x in [98, 125, 98, 96, 97, 125, 97, 98]]).decode('utf-8'))
+        fallback = ('OB56', '1.135.4', 'https://loginbp.ppmainecoonghj.com/', 'https://ffmconnect.ppmainecoonghj.com', app_version or '1.135.1')
         _VER_CACHE[reg] = (fallback, time.time())
         return fallback
 
 async def get_access_token(uid, password):
-    url = bytes([_x ^ 83 for _x in [59, 39, 39, 35, 32, 105, 124, 124, 98, 99, 99, 99, 101, 100, 125, 48, 60, 61, 61, 54, 48, 39, 125, 52, 50, 33, 54, 61, 50, 125, 48, 60, 62, 124, 60, 50, 38, 39, 59, 124, 52, 38, 54, 32, 39, 124, 39, 60, 56, 54, 61, 124, 52, 33, 50, 61, 39]]).decode('utf-8')
-    hdrs = {bytes([_x ^ 83 for _x in [27, 60, 32, 39]]).decode('utf-8'): bytes([_x ^ 83 for _x in [98, 99, 99, 99, 101, 100, 125, 48, 60, 61, 61, 54, 48, 39, 125, 52, 50, 33, 54, 61, 50, 125, 48, 60, 62]]).decode('utf-8'), bytes([_x ^ 83 for _x in [6, 32, 54, 33, 126, 18, 52, 54, 61, 39]]).decode('utf-8'): bytes([_x ^ 83 for _x in [23, 50, 63, 37, 58, 56, 124, 97, 125, 98, 125, 99, 115, 123, 31, 58, 61, 38, 43, 104, 115, 6, 104, 115, 18, 61, 55, 33, 60, 58, 55, 115, 98, 97, 104, 115, 0, 30, 126, 20, 106, 106, 107, 17, 115, 17, 38, 58, 63, 55, 124, 0, 3, 98, 18, 125, 97, 98, 99, 107, 98, 97, 125, 99, 98, 101, 122]]).decode('utf-8'), bytes([_x ^ 83 for _x in [16, 60, 61, 39, 54, 61, 39, 126, 7, 42, 35, 54]]).decode('utf-8'): bytes([_x ^ 83 for _x in [50, 35, 35, 63, 58, 48, 50, 39, 58, 60, 61, 124, 43, 126, 36, 36, 36, 126, 53, 60, 33, 62, 126, 38, 33, 63, 54, 61, 48, 60, 55, 54, 55]]).decode('utf-8'), bytes([_x ^ 83 for _x in [18, 48, 48, 54, 35, 39, 126, 22, 61, 48, 60, 55, 58, 61, 52]]).decode('utf-8'): bytes([_x ^ 83 for _x in [52, 41, 58, 35, 127, 115, 55, 54, 53, 63, 50, 39, 54, 127, 115, 49, 33]]).decode('utf-8'), bytes([_x ^ 83 for _x in [16, 60, 61, 61, 54, 48, 39, 58, 60, 61]]).decode('utf-8'): bytes([_x ^ 83 for _x in [48, 63, 60, 32, 54]]).decode('utf-8')}
-    data = {bytes([_x ^ 83 for _x in [38, 58, 55]]).decode('utf-8'): str(uid), bytes([_x ^ 83 for _x in [35, 50, 32, 32, 36, 60, 33, 55]]).decode('utf-8'): password, bytes([_x ^ 83 for _x in [33, 54, 32, 35, 60, 61, 32, 54, 12, 39, 42, 35, 54]]).decode('utf-8'): bytes([_x ^ 83 for _x in [39, 60, 56, 54, 61]]).decode('utf-8'), bytes([_x ^ 83 for _x in [48, 63, 58, 54, 61, 39, 12, 39, 42, 35, 54]]).decode('utf-8'): bytes([_x ^ 83 for _x in [97]]).decode('utf-8'), bytes([_x ^ 83 for _x in [48, 63, 58, 54, 61, 39, 12, 32, 54, 48, 33, 54, 39]]).decode('utf-8'): HEX_KEY, bytes([_x ^ 83 for _x in [48, 63, 58, 54, 61, 39, 12, 58, 55]]).decode('utf-8'): bytes([_x ^ 83 for _x in [98, 99, 99, 99, 101, 100]]).decode('utf-8')}
+    url = 'https://100067.connect.garena.com/oauth/guest/token/grant'
+    hdrs = {'Host': '100067.connect.garena.com', 'User-Agent': 'Dalvik/2.1.0 (Linux; U; Android 12; SM-G998B Build/SP1A.210812.016)', 'Content-Type': 'application/x-www-form-urlencoded', 'Accept-Encoding': 'gzip, deflate, br', 'Connection': 'close'}
+    data = {'uid': str(uid), 'password': password, 'response_type': 'token', 'client_type': '2', 'client_secret': HEX_KEY, 'client_id': '100067'}
     _BAN_CODES = {1013, 1014, 1015, 10013, 10014, 10015, 4026531857}
-    _BAN_WORDS = (bytes([_x ^ 83 for _x in [49, 50, 61]]).decode('utf-8'), bytes([_x ^ 83 for _x in [32, 38, 32, 35, 54, 61, 55]]).decode('utf-8'), bytes([_x ^ 83 for _x in [53, 33, 60, 41, 54, 61]]).decode('utf-8'), bytes([_x ^ 83 for _x in [53, 33, 54, 54, 41, 54]]).decode('utf-8'), bytes([_x ^ 83 for _x in [39, 54, 33, 62, 58, 61, 50, 39, 54, 55]]).decode('utf-8'), bytes([_x ^ 83 for _x in [49, 63, 60, 48, 56, 54, 55]]).decode('utf-8'), bytes([_x ^ 83 for _x in [55, 58, 32, 50, 49, 63, 54, 55]]).decode('utf-8'), bytes([_x ^ 83 for _x in [33, 54, 32, 39, 33, 58, 48, 39, 54, 55]]).decode('utf-8'))
+    _BAN_WORDS = ('ban', 'suspend', 'frozen', 'freeze', 'terminated', 'blocked', 'disabled', 'restricted')
     for attempt in range(5):
         try:
             r = await client.post(url, headers=hdrs, data=data)
             if r.status_code == 403:
                 print_error(f'[BANNED] Account {uid} HTTP 403')
-                return bytes([_x ^ 83 for _x in [17, 18, 29, 29, 22, 23]]).decode('utf-8')
+                return 'BANNED'
             if r.status_code == 200:
                 j = r.json()
-                oid = j.get(bytes([_x ^ 83 for _x in [60, 35, 54, 61, 12, 58, 55]]).decode('utf-8'))
-                at = j.get(bytes([_x ^ 83 for _x in [50, 48, 48, 54, 32, 32, 12, 39, 60, 56, 54, 61]]).decode('utf-8'))
-                pf = j.get(bytes([_x ^ 83 for _x in [35, 63, 50, 39, 53, 60, 33, 62]]).decode('utf-8'), 4)
+                oid = j.get('open_id')
+                at = j.get('access_token')
+                pf = j.get('platform', 4)
                 if oid and at:
                     return (oid, at, pf)
-                ec = j.get(bytes([_x ^ 83 for _x in [54, 33, 33, 60, 33, 12, 48, 60, 55, 54]]).decode('utf-8')) or j.get(bytes([_x ^ 83 for _x in [48, 60, 55, 54]]).decode('utf-8')) or j.get(bytes([_x ^ 83 for _x in [54, 33, 33, 61, 60]]).decode('utf-8'))
-                em = str(j.get(bytes([_x ^ 83 for _x in [54, 33, 33, 60, 33, 12, 62, 54, 32, 32, 50, 52, 54]]).decode('utf-8')) or j.get(bytes([_x ^ 83 for _x in [62, 32, 52]]).decode('utf-8')) or '').lower()
+                ec = j.get('error_code') or j.get('code') or j.get('errno')
+                em = str(j.get('error_message') or j.get('msg') or '').lower()
                 if ec in _BAN_CODES or any((w in em for w in _BAN_WORDS)):
                     print_error(f'[BANNED] Account {uid} banned/suspended (code={ec})')
-                    return bytes([_x ^ 83 for _x in [17, 18, 29, 29, 22, 23]]).decode('utf-8')
+                    return 'BANNED'
             if r.status_code == 429:
                 await asyncio.sleep(2.0 * (attempt + 1) + random.uniform(0.5, 1.5))
                 continue
@@ -1013,10 +1111,10 @@ async def get_access_token(uid, password):
 async def parse_results(parsed):
     out = {}
     for r in parsed:
-        fd = {bytes([_x ^ 83 for _x in [36, 58, 33, 54, 12, 39, 42, 35, 54]]).decode('utf-8'): r.wire_type}
-        if r.wire_type in (bytes([_x ^ 83 for _x in [37, 50, 33, 58, 61, 39]]).decode('utf-8'), bytes([_x ^ 83 for _x in [32, 39, 33, 58, 61, 52]]).decode('utf-8'), bytes([_x ^ 83 for _x in [49, 42, 39, 54, 32]]).decode('utf-8')):
+        fd = {'wire_type': r.wire_type}
+        if r.wire_type in ('varint', 'string', 'bytes'):
             fd['data'] = r.data
-        elif r.wire_type == bytes([_x ^ 83 for _x in [63, 54, 61, 52, 39, 59, 12, 55, 54, 63, 58, 62, 58, 39, 54, 55]]).decode('utf-8'):
+        elif r.wire_type == 'length_delimited':
             fd['data'] = await parse_results(r.data.results)
         out[r.field] = fd
     return out
@@ -1031,11 +1129,11 @@ def _manual_dict_to_pb(d):
     out = {}
     for k, v in d.items():
         if isinstance(v, dict):
-            out[str(k)] = {bytes([_x ^ 83 for _x in [36, 58, 33, 54, 12, 39, 42, 35, 54]]).decode('utf-8'): bytes([_x ^ 83 for _x in [63, 54, 61, 52, 39, 59, 12, 55, 54, 63, 58, 62, 58, 39, 54, 55]]).decode('utf-8'), bytes([_x ^ 83 for _x in [55, 50, 39, 50]]).decode('utf-8'): _manual_dict_to_pb(v)}
+            out[str(k)] = {'wire_type': 'length_delimited', 'data': _manual_dict_to_pb(v)}
         elif isinstance(v, int):
-            out[str(k)] = {bytes([_x ^ 83 for _x in [36, 58, 33, 54, 12, 39, 42, 35, 54]]).decode('utf-8'): bytes([_x ^ 83 for _x in [37, 50, 33, 58, 61, 39]]).decode('utf-8'), bytes([_x ^ 83 for _x in [55, 50, 39, 50]]).decode('utf-8'): v}
+            out[str(k)] = {'wire_type': 'varint', 'data': v}
         else:
-            out[str(k)] = {bytes([_x ^ 83 for _x in [36, 58, 33, 54, 12, 39, 42, 35, 54]]).decode('utf-8'): bytes([_x ^ 83 for _x in [32, 39, 33, 58, 61, 52]]).decode('utf-8'), bytes([_x ^ 83 for _x in [55, 50, 39, 50]]).decode('utf-8'): v}
+            out[str(k)] = {'wire_type': 'string', 'data': v}
     return out
 
 def decode_protobuf_dict_safe(data):
@@ -1062,11 +1160,11 @@ def decode_protobuf_dict_safe(data):
 def _recursive_dict(results):
     out = {}
     for r in results:
-        fd = {bytes([_x ^ 83 for _x in [36, 58, 33, 54, 12, 39, 42, 35, 54]]).decode('utf-8'): r.wire_type}
-        if r.wire_type in (bytes([_x ^ 83 for _x in [37, 50, 33, 58, 61, 39]]).decode('utf-8'), bytes([_x ^ 83 for _x in [32, 39, 33, 58, 61, 52]]).decode('utf-8'), bytes([_x ^ 83 for _x in [49, 42, 39, 54, 32]]).decode('utf-8')):
+        fd = {'wire_type': r.wire_type}
+        if r.wire_type in ('varint', 'string', 'bytes'):
             fd['data'] = r.data
-        elif r.wire_type == bytes([_x ^ 83 for _x in [63, 54, 61, 52, 39, 59, 12, 55, 54, 63, 58, 62, 58, 39, 54, 55]]).decode('utf-8'):
-            if hasattr(r.data, bytes([_x ^ 83 for _x in [33, 54, 32, 38, 63, 39, 32]]).decode('utf-8')):
+        elif r.wire_type == 'length_delimited':
+            if hasattr(r.data, 'results'):
                 fd['data'] = _recursive_dict(r.data.results)
             elif isinstance(r.data, list):
                 fd['data'] = _recursive_dict(r.data)
@@ -1127,7 +1225,7 @@ def _decode_proto_manual(data):
             value = data[offset:offset + length]
             offset += length
             try:
-                s = value.decode(bytes([_x ^ 83 for _x in [38, 39, 53, 126, 107]]).decode('utf-8'))
+                s = value.decode('utf-8')
                 if s and all((31 < ord(c) < 127 or ord(c) in (9, 10, 13) for c in s)):
                     result[fn] = s
                 else:
@@ -1182,7 +1280,7 @@ def _pb_varint(fn, val):
     return encode_varint(fn << 3 | 0) + encode_varint(val)
 
 def _pb_length(fn, val):
-    enc = val.encode(bytes([_x ^ 83 for _x in [38, 39, 53, 126, 107]]).decode('utf-8')) if isinstance(val, str) else val
+    enc = val.encode('utf-8') if isinstance(val, str) else val
     return encode_varint(fn << 3 | 2) + encode_varint(len(enc)) + enc
 
 def create_proto(fields):
@@ -1223,68 +1321,73 @@ def create_packet(Pk, N, K, V):
     L = len(PkEnc) // 2
     hexlen = hex(L)[2:]
     if len(hexlen) % 2 != 0:
-        hexlen = bytes([_x ^ 83 for _x in [99]]).decode('utf-8') + hexlen
+        hexlen = '0' + hexlen
     pad_len = 12 - len(N) - len(hexlen)
     if pad_len < 0:
         pad_len = 0
-    return bytes.fromhex(N + bytes([_x ^ 83 for _x in [99]]).decode('utf-8') * pad_len + hexlen + PkEnc)
+    return bytes.fromhex(N + '0' * pad_len + hexlen + PkEnc)
 
 def _sq_prefix(base, region='BD'):
-    reg = str(region).upper() if region else bytes([_x ^ 83 for _x in [17, 23]]).decode('utf-8')
-    if reg in (bytes([_x ^ 83 for _x in [26, 23]]).decode('utf-8'), bytes([_x ^ 83 for _x in [17, 23]]).decode('utf-8')):
-        return base + bytes([_x ^ 83 for _x in [98, 106]]).decode('utf-8')
-    if reg == bytes([_x ^ 83 for _x in [26, 29, 23]]).decode('utf-8'):
-        return base + bytes([_x ^ 83 for _x in [98, 103]]).decode('utf-8')
-    return base + bytes([_x ^ 83 for _x in [98, 102]]).decode('utf-8')
-OB55_MAP_RESOURCES = [{1: 3, 2: 394}, {1: 4, 2: 391}, {1: 5, 2: 192}, {1: 29, 2: 204}, {1: 22, 2: 120}, {1: 14, 2: 175}, {1: 21}]
+    reg = str(region).upper() if region else 'BD'
+    if reg in ('ID', 'BD'):
+        return base + '19'
+    if reg == 'IND':
+        return base + '14'
+    return base + '15'
+OB56_MAP_RESOURCES = [{1: 3, 2: 395}, {1: 4, 2: 392}, {1: 5, 2: 192}, {1: 29, 2: 204}, {1: 22, 2: 120}, {1: 14, 2: 175}, {1: 21}]
+OB55_MAP_RESOURCES = OB56_MAP_RESOURCES
 
-def create_team(key, iv, region='BD', game_version='1.132.21', mode=1, match_mode=1):
-    region = str(region).upper() if region else bytes([_x ^ 83 for _x in [17, 23]]).decode('utf-8')
-    cmd = _sq_prefix(bytes([_x ^ 83 for _x in [99, 102]]).decode('utf-8'), region)
-    fields = {1: 1, 2: {2: bytes.fromhex(bytes([_x ^ 83 for _x in [99, 98]]).decode('utf-8')), 3: int(mode), 4: 3, 5: bytes([_x ^ 83 for _x in [54, 61]]).decode('utf-8'), 8: {1: bytes([_x ^ 83 for _x in [26, 23, 16, 96]]).decode('utf-8'), 2: 123, 3: region}, 9: 2, 10: bytes.fromhex(bytes([_x ^ 83 for _x in [99, 98, 99, 106, 99, 50, 99, 49, 98, 97, 98, 106, 97, 99, 97, 100, 97, 106]]).decode('utf-8')), 11: 1, 13: int(match_mode), 14: {1: bytes([_x ^ 83 for _x in [99, 107, 21, 17, 18, 96, 96, 17, 103, 17, 18, 17, 22, 97, 100, 106, 99, 97, 99, 102, 96, 106, 99, 96, 96, 96, 96, 96, 99, 99, 99, 99, 99, 99, 106, 100, 99, 99, 99, 102, 99, 99, 106, 97, 99, 99, 102, 21, 100, 97, 101, 106, 100, 22, 17, 97, 98, 96, 103, 23, 16, 17, 17, 97, 103, 101, 100, 101, 97, 102, 98, 103, 97, 97, 99, 98, 99, 103, 99, 54, 96, 107, 54, 107, 103, 107, 55, 48, 99, 54, 100, 103, 107, 48, 96, 53, 101, 50, 50, 99, 103, 55, 107, 98, 99, 99, 99, 99, 99, 99, 53, 53, 98, 98, 98, 96, 99, 106, 99, 55, 48, 50, 48, 53, 50, 98, 101, 55]]).decode('utf-8'), 2: 478, 3: bytes([_x ^ 83 for _x in [100, 54, 102, 107, 102, 55, 102, 102]]).decode('utf-8'), 4: bytes([_x ^ 83 for _x in [42, 8, 9, 14]]).decode('utf-8'), 6: 12, 7: bytes([_x ^ 83 for _x in [98, 102, 101, 107, 101, 101, 100, 100, 100, 96, 102, 50, 100, 102, 99, 101, 98, 99, 98, 48]]).decode('utf-8'), 8: str(game_version), 9: 3, 10: 1, 11: bytes([_x ^ 83 for _x in [99, 96, 101, 97, 101, 97, 102, 96, 102, 98, 96, 101, 96, 100, 100, 102, 103, 98, 100, 103]]).decode('utf-8')}, 19: 329, 21: bytes.fromhex(bytes([_x ^ 83 for _x in [96, 100, 103, 53, 102, 97, 98, 106, 102, 102]]).decode('utf-8')), 24: OB55_MAP_RESOURCES, 27: bytes([_x ^ 83 for _x in [50, 12, 101, 102, 96, 103, 103, 107, 106, 107, 100, 96, 99, 101, 102, 106, 99, 101, 96, 101, 97]]).decode('utf-8')}}
+def create_team(key, iv, region='BD', game_version='1.135.3', mode=1, match_mode=1):
+    region = str(region).upper() if region else 'BD'
+    cmd = _sq_prefix('05', region)
+    fields = {1: 1, 2: {2: bytes.fromhex('01'), 3: int(mode), 4: 3, 5: 'en', 8: {1: 'IDC1', 2: 123, 3: region}, 9: 2, 10: bytes.fromhex('01090a0b1219202729'), 11: 1, 13: int(match_mode), 14: {1: '08FBA33B4BABE2790205390333330000009700050092005F72697EB2134DCBB2467625142201040e38e848dc0e748c3f6aa04d81000000ff1113090dcacfa16d', 2: 478, 3: '7e585d55', 4: 'y[Z]', 6: 12, 7: '15686677735a7506101c', 8: str(game_version or '1.135.3'), 9: 3, 10: 1, 11: '03626253513637754174'}, 19: 329, 21: bytes.fromhex('374f521955'), 24: OB56_MAP_RESOURCES, 27: 'a_6534489873065906362'}}
     return create_packet(create_proto(fields).hex(), cmd, key, iv)
 
 def team_fresh(account_id, key, iv, region='BD'):
-    cmd = _sq_prefix(bytes([_x ^ 83 for _x in [99, 102]]).decode('utf-8'), region)
+    cmd = _sq_prefix('05', region)
     return create_packet(create_proto({1: 72, 2: {1: int(account_id)}}).hex(), cmd, key, iv)
 
-def invite_player_in_team(target_uid, key, iv, region='BD'):
-    reg = str(region).upper() if region else bytes([_x ^ 83 for _x in [17, 23]]).decode('utf-8')
-    return create_packet(create_proto({1: 2, 2: {1: int(target_uid), 2: reg, 4: 1}}).hex(), _sq_prefix(bytes([_x ^ 83 for _x in [99, 102]]).decode('utf-8'), region), key, iv)
+def leave_team(account_id, key, iv, region='BD'):
+    cmd = _sq_prefix('05', region)
+    return create_packet(create_proto({1: 7, 2: {1: int(account_id)}}).hex(), cmd, key, iv)
 
-def accept_team_invite(target_uid, group_id, key, iv, region='BD', game_version='1.132.21'):
-    reg = str(region).upper() if region else bytes([_x ^ 83 for _x in [17, 23]]).decode('utf-8')
-    fields = {1: 4, 2: {1: int(target_uid), 3: int(target_uid), 4: bytes.fromhex(bytes([_x ^ 83 for _x in [99, 98, 99, 100, 99, 106, 99, 50, 99, 49, 98, 97, 99, 53, 98, 106, 97, 99, 97, 100, 97, 106]]).decode('utf-8')), 8: 1, 9: {1: bytes([_x ^ 83 for _x in [99, 107, 21, 17, 18, 96, 96, 17, 99, 102, 97, 97, 99, 102, 97, 99, 99, 97, 99, 103, 98, 17, 99, 97, 97, 97, 97, 97, 99, 99, 99, 100, 99, 99, 99, 16, 99, 99, 99, 98, 99, 99, 99, 103, 99, 99, 99, 102, 103, 100, 22, 97, 101, 102, 18, 22, 98, 99, 107, 99, 100, 100, 106, 102, 103, 101, 100, 101, 97, 102, 98, 103, 98, 98, 99, 98, 99, 103, 99, 100, 101, 53, 50, 97, 54, 107, 100, 100, 99, 54, 100, 103, 107, 48, 96, 53, 101, 50, 101, 107, 54, 55, 100, 102, 99, 99, 99, 99, 99, 99, 53, 53, 99, 107, 99, 107, 99, 102, 99, 99, 48, 50, 48, 53, 50, 98, 101, 55]]).decode('utf-8'), 2: 235, 3: {14: 80, 11: 86}, 4: bytes([_x ^ 83 for _x in [40, 10, 15, 1]]).decode('utf-8'), 6: 13, 7: {2: 4}, 8: str(game_version or bytes([_x ^ 83 for _x in [98, 125, 98, 96, 97, 125, 97, 98]]).decode('utf-8')), 9: 2, 10: 1, 11: bytes([_x ^ 83 for _x in [99, 96, 101, 97, 101, 97, 102, 96, 102, 98]]).decode('utf-8')}, 10: str(group_id), 11: {bytes([_x ^ 83 for _x in [98]]).decode('utf-8'): bytes([_x ^ 83 for _x in [26, 23, 16, 96]]).decode('utf-8'), bytes([_x ^ 83 for _x in [97]]).decode('utf-8'): 107, bytes([_x ^ 83 for _x in [96]]).decode('utf-8'): reg}, 13: bytes([_x ^ 83 for _x in [54, 61]]).decode('utf-8'), 16: bytes([_x ^ 83 for _x in [96, 100, 103, 53, 102, 97, 98, 106]]).decode('utf-8'), 20: {1: 21}, 23: bytes([_x ^ 83 for _x in [50, 12, 101, 102, 96, 103, 103, 107, 106, 107, 100, 96, 99, 101, 102, 106, 99, 101, 96, 101, 97]]).decode('utf-8'), 24: bytes([_x ^ 83 for _x in [59, 39, 39, 35, 32, 105, 124, 124, 55, 63, 126, 32, 52, 126, 35, 33, 60, 55, 38, 48, 39, 58, 60, 61, 125, 53, 33, 54, 54, 53, 58, 33, 54, 62, 60, 49, 58, 63, 54, 125, 48, 60, 62, 124]]).decode('utf-8'), 27: {1: 2, 2: 4}}}
-    return create_packet(create_proto(fields).hex(), _sq_prefix(bytes([_x ^ 83 for _x in [99, 102]]).decode('utf-8'), region), key, iv)
+def invite_player_in_team(target_uid, key, iv, region='BD'):
+    reg = str(region).upper() if region else 'BD'
+    return create_packet(create_proto({1: 2, 2: {1: int(target_uid), 2: reg, 4: 1}}).hex(), _sq_prefix('05', region), key, iv)
+
+def accept_team_invite(target_uid, group_id, key, iv, region='BD', game_version='1.135.3'):
+    reg = str(region).upper() if region else 'BD'
+    fields = {1: 4, 2: {1: int(target_uid), 3: int(target_uid), 4: bytes.fromhex('0107090a0b120f19202729'), 8: 1, 9: {1: '08FBA33B0522052002041B0222220007000C00010004000547E265AE1080779546762514110104076fa2e8770e748c3f6a68ed75000000ff08080500cacfa16d', 2: 235, 3: {14: 80, 11: 86}, 4: '{Y\\R', 6: 13, 7: {2: 4}, 8: str(game_version or '1.135.3'), 9: 2, 10: 1, 11: '0362625351'}, 10: str(group_id), 11: {'1': 'IDC1', '2': 107, '3': reg}, 13: 'en', 16: '374f5219', 20: {1: 21}, 23: 'a_6534489873065906362', 24: 'https://dl-sg-production.freefiremobile.com/', 27: {1: 2, 2: 4}}}
+    return create_packet(create_proto(fields).hex(), _sq_prefix('05', region), key, iv)
 
 def start_match_team(account_id, key, iv, region='BD', mode=1, match_mode=1):
-    cmd = _sq_prefix(bytes([_x ^ 83 for _x in [99, 102]]).decode('utf-8'), region)
-    reg = str(region).upper() if region else bytes([_x ^ 83 for _x in [17, 23]]).decode('utf-8')
-    fields = {1: 9, 2: {1: int(account_id), 3: int(mode), 4: 3, 7: {1: bytes([_x ^ 83 for _x in [26, 23, 16, 96]]).decode('utf-8'), 2: 410, 3: reg}, 8: int(match_mode), 13: int(match_mode), 14: int(match_mode)}}
+    cmd = _sq_prefix('05', region)
+    reg = str(region).upper() if region else 'BD'
+    fields = {1: 9, 2: {1: int(account_id), 3: int(mode), 4: 3, 7: {1: 'IDC1', 2: 410, 3: reg}, 8: int(match_mode), 13: int(match_mode), 14: int(match_mode)}}
     return create_packet(create_proto(fields).hex(), cmd, key, iv)
 
 def ready_for_game(uid, key, iv, region='BD'):
-    cmd = _sq_prefix(bytes([_x ^ 83 for _x in [99, 102]]).decode('utf-8'), region)
+    cmd = _sq_prefix('05', region)
     return create_packet(create_proto({1: 15, 2: {1: int(uid), 2: 1}}).hex(), cmd, key, iv)
-REGION_PROFILES: Dict[str, Dict[str, Any]] = {bytes([_x ^ 83 for _x in [26, 29, 23]]).decode('utf-8'): {bytes([_x ^ 83 for _x in [35, 56, 52, 12, 61, 50, 62, 54]]).decode('utf-8'): bytes([_x ^ 83 for _x in [48, 60, 62, 125, 52, 50, 33, 54, 61, 50, 125, 52, 50, 62, 54, 125, 53, 53, 58]]).decode('utf-8'), bytes([_x ^ 83 for _x in [50, 35, 56, 12, 59, 50, 32, 59]]).decode('utf-8'): bytes([_x ^ 83 for _x in [55, 55, 106, 55, 103, 48, 98, 100, 103, 54, 99, 103, 100, 97, 55, 96, 103, 49, 100, 53, 55, 96, 103, 49, 55, 102, 106, 97, 103, 49, 48, 106]]).decode('utf-8'), bytes([_x ^ 83 for _x in [50, 35, 35, 12, 55, 58, 33]]).decode('utf-8'): bytes([_x ^ 83 for _x in [124, 55, 50, 39, 50, 124, 50, 35, 35, 124, 45, 45, 28, 63, 25, 62, 26, 4, 126, 10, 41, 63, 126, 103, 103, 43, 97, 4, 61, 25, 3, 103, 29, 36, 110, 110, 124, 48, 60, 62, 125, 52, 50, 33, 54, 61, 50, 125, 52, 50, 62, 54, 125, 53, 53, 58, 126, 12, 54, 23, 56, 12, 35, 2, 2, 30, 58, 21, 56, 98, 10, 6, 54, 34, 36, 25, 17, 37, 2, 110, 110]]).decode('utf-8'), bytes([_x ^ 83 for _x in [63, 58, 49, 12, 50, 33, 48, 59]]).decode('utf-8'): bytes([_x ^ 83 for _x in [50, 33, 62, 101, 103]]).decode('utf-8'), bytes([_x ^ 83 for _x in [63, 58, 49, 12, 53, 58, 54, 63, 55, 12, 100, 96]]).decode('utf-8'): 3, bytes([_x ^ 83 for _x in [63, 58, 49, 12, 53, 58, 54, 63, 55, 12, 100, 101]]).decode('utf-8'): 3, bytes([_x ^ 83 for _x in [48, 35, 38, 12, 50, 33, 48, 59, 12, 53, 58, 54, 63, 55, 12, 107, 98]]).decode('utf-8'): bytes([_x ^ 83 for _x in [101, 103]]).decode('utf-8'), bytes([_x ^ 83 for _x in [48, 35, 38, 12, 55, 54, 39, 50, 58, 63, 32]]).decode('utf-8'): bytes([_x ^ 83 for _x in [18, 1, 30, 101, 103, 115, 21, 3, 115, 18, 0, 26, 30, 23, 115, 18, 22, 0, 115, 47, 115, 97, 97, 99, 99, 115, 47, 115, 107]]).decode('utf-8'), bytes([_x ^ 83 for _x in [32, 48, 33, 54, 54, 61, 12, 36]]).decode('utf-8'): 2340, bytes([_x ^ 83 for _x in [32, 48, 33, 54, 54, 61, 12, 59]]).decode('utf-8'): 1080, bytes([_x ^ 83 for _x in [55, 35, 58]]).decode('utf-8'): bytes([_x ^ 83 for _x in [97, 106, 102]]).decode('utf-8'), bytes([_x ^ 83 for _x in [62, 54, 62, 12, 53, 58, 54, 63, 55, 12, 98, 101]]).decode('utf-8'): 5586, bytes([_x ^ 83 for _x in [52, 35, 38, 12, 33, 54, 61, 55, 54, 33, 54, 33]]).decode('utf-8'): bytes([_x ^ 83 for _x in [30, 50, 63, 58, 126, 20, 102, 100, 115, 30, 16, 97]]).decode('utf-8'), bytes([_x ^ 83 for _x in [52, 35, 38, 12, 37, 54, 33, 32, 58, 60, 61]]).decode('utf-8'): bytes([_x ^ 83 for _x in [28, 35, 54, 61, 20, 31, 115, 22, 0, 115, 96, 125, 97, 115, 37, 98, 125, 33, 96, 107, 35, 98]]).decode('utf-8'), bytes([_x ^ 83 for _x in [62, 60, 55, 54, 63]]).decode('utf-8'): bytes([_x ^ 83 for _x in [32, 50, 62, 32, 38, 61, 52, 115, 0, 30, 126, 18, 98, 102, 102, 21]]).decode('utf-8'), bytes([_x ^ 83 for _x in [60, 32, 12, 37, 54, 33, 32, 58, 60, 61]]).decode('utf-8'): bytes([_x ^ 83 for _x in [18, 61, 55, 33, 60, 58, 55, 115, 28, 0, 115, 98, 103, 115, 124, 115, 18, 3, 26, 126, 96, 103, 115, 123, 6, 3, 98, 18, 125, 97, 96, 98, 99, 99, 102, 125, 99, 99, 100, 124, 22, 98, 102, 101, 17, 11, 11, 0, 101, 18, 10, 23, 103, 122]]).decode('utf-8'), bytes([_x ^ 83 for _x in [48, 50, 33, 33, 58, 54, 33]]).decode('utf-8'): bytes([_x ^ 83 for _x in [50, 58, 33, 39, 54, 63]]).decode('utf-8'), bytes([_x ^ 83 for _x in [61, 54, 39, 12, 39, 42, 35, 54]]).decode('utf-8'): bytes([_x ^ 83 for _x in [16, 50, 33, 33, 58, 54, 33, 23, 50, 39, 50, 29, 54, 39, 36, 60, 33, 56]]).decode('utf-8'), bytes([_x ^ 83 for _x in [61, 54, 39, 12, 50, 35, 61]]).decode('utf-8'): bytes([_x ^ 83 for _x in [50, 58, 33, 39, 54, 63]]).decode('utf-8'), bytes([_x ^ 83 for _x in [61, 54, 39, 12, 52, 54, 61]]).decode('utf-8'): bytes([_x ^ 83 for _x in [103, 20]]).decode('utf-8'), bytes([_x ^ 83 for _x in [48, 58, 39, 42]]).decode('utf-8'): bytes([_x ^ 83 for _x in [16, 60, 58, 62, 49, 50, 39, 60, 33, 54]]).decode('utf-8'), bytes([_x ^ 83 for _x in [32, 39, 50, 39, 54]]).decode('utf-8'): bytes([_x ^ 83 for _x in [7, 29]]).decode('utf-8'), bytes([_x ^ 83 for _x in [48, 63, 58, 54, 61, 39, 12, 37, 54, 33, 32, 58, 60, 61, 12, 48, 60, 55, 54]]).decode('utf-8'): bytes([_x ^ 83 for _x in [97, 99, 98, 106, 98, 97, 98, 97, 101, 106]]).decode('utf-8'), bytes([_x ^ 83 for _x in [62, 54, 62, 60, 33, 42, 12, 32, 58, 52, 12, 106, 103]]).decode('utf-8'): bytes([_x ^ 83 for _x in [24, 34, 32, 27, 7, 102, 103, 57, 28, 29, 101, 49, 43, 26, 7, 62, 63, 33, 1, 42, 28, 33, 11, 4, 17, 34, 24, 34, 9, 103, 17, 60, 34, 3, 41, 7, 124, 62, 59, 39, 33, 58, 18, 53, 1, 39, 97, 55, 39, 100, 52, 16, 107, 35, 61, 18, 25, 53, 57, 98, 98, 50, 63, 48, 22, 6, 18, 102, 32, 23, 107, 17, 32, 59, 0, 10, 2, 59, 43, 11, 7, 106, 1, 21, 62, 6, 101, 10, 41, 48, 26, 98, 21, 24, 24, 103, 30, 36, 43, 25, 48, 21, 103, 120, 56, 37, 54, 63, 3, 23, 98, 27]]).decode('utf-8'), bytes([_x ^ 83 for _x in [32, 39, 60, 33, 50, 52, 54, 12, 106, 102]]).decode('utf-8'): 111207, bytes([_x ^ 83 for _x in [59, 60, 39, 53, 58, 43, 12, 98, 99, 101]]).decode('utf-8'): bytes([_x ^ 83 for _x in [59, 39, 39, 35, 32, 105, 124, 124, 55, 63, 126, 39, 50, 39, 50, 125, 53, 33, 54, 54, 53, 58, 33, 54, 58, 61, 55, 125, 58, 61, 124, 63, 58, 37, 54, 124, 18, 17, 27, 60, 39, 6, 35, 55, 50, 39, 54, 32, 124, 47, 59, 39, 39, 35, 32, 105, 124, 124, 48, 60, 33, 54, 126, 39, 50, 39, 50, 125, 53, 33, 54, 54, 53, 58, 33, 54, 58, 61, 55, 125, 58, 61, 124, 63, 58, 37, 54, 124, 18, 17, 27, 60, 39, 6, 35, 55, 50, 39, 54, 32, 124, 47, 55, 53, 53, 106, 103, 98, 55, 103, 98, 54, 101, 54, 96, 50, 106, 54, 100, 101, 53, 99, 102, 54, 55, 100, 98, 53, 55, 48, 107, 55, 107, 100]]).decode('utf-8'), bytes([_x ^ 83 for _x in [59, 60, 39, 53, 58, 43, 12, 59, 50, 32, 59, 12, 98, 99, 100]]).decode('utf-8'): bytes([_x ^ 83 for _x in [98, 125, 101, 98, 101, 107, 101, 97, 97, 54, 99, 107, 101, 107, 55, 55, 49, 55]]).decode('utf-8'), bytes([_x ^ 83 for _x in [62, 54, 62, 12, 101, 99]]).decode('utf-8'): 108009, bytes([_x ^ 83 for _x in [62, 54, 62, 12, 101, 98]]).decode('utf-8'): 3859, bytes([_x ^ 83 for _x in [62, 54, 62, 12, 101, 97]]).decode('utf-8'): 5023, bytes([_x ^ 83 for _x in [62, 54, 62, 12, 101, 103]]).decode('utf-8'): 3987, bytes([_x ^ 83 for _x in [62, 54, 62, 12, 101, 102]]).decode('utf-8'): 108009, bytes([_x ^ 83 for _x in [62, 54, 62, 12, 101, 101]]).decode('utf-8'): 3987, bytes([_x ^ 83 for _x in [62, 54, 62, 12, 101, 100]]).decode('utf-8'): 108009, bytes([_x ^ 83 for _x in [53, 58, 54, 63, 55, 12, 100, 99]]).decode('utf-8'): 4, bytes([_x ^ 83 for _x in [33, 54, 52, 58, 60, 61, 12, 48, 60, 55, 54, 12, 97, 101]]).decode('utf-8'): bytes([_x ^ 83 for _x in [26, 29, 23]]).decode('utf-8'), bytes([_x ^ 83 for _x in [53, 58, 54, 63, 55, 12, 98, 99, 103]]).decode('utf-8'): 11921, bytes([_x ^ 83 for _x in [55, 54, 53, 50, 38, 63, 39, 12, 48, 63, 58, 54, 61, 39, 12, 37, 54, 33, 32, 58, 60, 61]]).decode('utf-8'): bytes([_x ^ 83 for _x in [98, 125, 98, 96, 103, 125, 98, 103]]).decode('utf-8'), bytes([_x ^ 83 for _x in [35, 63, 50, 42, 12, 35, 56, 52]]).decode('utf-8'): bytes([_x ^ 83 for _x in [48, 60, 62, 125, 52, 50, 33, 54, 61, 50, 125, 52, 50, 62, 54, 125, 53, 53, 58]]).decode('utf-8')}, bytes([_x ^ 83 for _x in [23, 22, 21, 18, 6, 31, 7]]).decode('utf-8'): {bytes([_x ^ 83 for _x in [35, 56, 52, 12, 61, 50, 62, 54]]).decode('utf-8'): bytes([_x ^ 83 for _x in [48, 60, 62, 125, 55, 39, 32, 125, 53, 33, 54, 54, 53, 58, 33, 54, 39, 59]]).decode('utf-8'), bytes([_x ^ 83 for _x in [50, 35, 56, 12, 59, 50, 32, 59]]).decode('utf-8'): bytes([_x ^ 83 for _x in [49, 107, 54, 99, 48, 55, 102, 54, 97, 106, 102, 54, 54, 54, 103, 97, 53, 102, 107, 101, 99, 55, 96, 48, 107, 101, 54, 103, 107, 96, 55, 55]]).decode('utf-8'), bytes([_x ^ 83 for _x in [50, 35, 35, 12, 55, 58, 33]]).decode('utf-8'): bytes([_x ^ 83 for _x in [124, 55, 50, 39, 50, 124, 50, 35, 35, 124, 45, 45, 42, 18, 16, 32, 5, 107, 2, 28, 56, 106, 28, 54, 43, 52, 50, 57, 4, 2, 3, 96, 99, 18, 110, 110, 124, 48, 60, 62, 125, 55, 39, 32, 125, 53, 33, 54, 54, 53, 58, 33, 54, 39, 59, 126, 17, 58, 12, 36, 3, 5, 33, 33, 59, 10, 30, 97, 61, 10, 61, 48, 48, 97, 106, 34, 100, 2, 110, 110]]).decode('utf-8'), bytes([_x ^ 83 for _x in [63, 58, 49, 12, 50, 33, 48, 59]]).decode('utf-8'): bytes([_x ^ 83 for _x in [50, 33, 62]]).decode('utf-8'), bytes([_x ^ 83 for _x in [63, 58, 49, 12, 53, 58, 54, 63, 55, 12, 100, 96]]).decode('utf-8'): 2, bytes([_x ^ 83 for _x in [63, 58, 49, 12, 53, 58, 54, 63, 55, 12, 100, 101]]).decode('utf-8'): 1, bytes([_x ^ 83 for _x in [48, 35, 38, 12, 50, 33, 48, 59, 12, 53, 58, 54, 63, 55, 12, 107, 98]]).decode('utf-8'): bytes([_x ^ 83 for _x in [96, 97]]).decode('utf-8'), bytes([_x ^ 83 for _x in [48, 35, 38, 12, 55, 54, 39, 50, 58, 63, 32]]).decode('utf-8'): bytes([_x ^ 83 for _x in [18, 1, 30, 37, 100, 115, 5, 21, 3, 37, 96, 115, 29, 22, 28, 29, 115, 47, 115, 97, 99, 99, 97, 115, 47, 115, 107]]).decode('utf-8'), bytes([_x ^ 83 for _x in [32, 48, 33, 54, 54, 61, 12, 36]]).decode('utf-8'): 1672, bytes([_x ^ 83 for _x in [32, 48, 33, 54, 54, 61, 12, 59]]).decode('utf-8'): 750, bytes([_x ^ 83 for _x in [55, 35, 58]]).decode('utf-8'): bytes([_x ^ 83 for _x in [96, 96, 107]]).decode('utf-8'), bytes([_x ^ 83 for _x in [62, 54, 62, 12, 53, 58, 54, 63, 55, 12, 98, 101]]).decode('utf-8'): 3702, bytes([_x ^ 83 for _x in [52, 35, 38, 12, 33, 54, 61, 55, 54, 33, 54, 33]]).decode('utf-8'): bytes([_x ^ 83 for _x in [30, 50, 63, 58, 126, 20, 102, 97]]).decode('utf-8'), bytes([_x ^ 83 for _x in [52, 35, 38, 12, 37, 54, 33, 32, 58, 60, 61]]).decode('utf-8'): bytes([_x ^ 83 for _x in [28, 35, 54, 61, 20, 31, 115, 22, 0, 115, 96, 125, 97, 115, 37, 98, 125, 33, 96, 107, 35, 98, 126, 99, 98, 49, 54, 39, 99, 126, 62, 49, 32, 97, 37, 103, 98, 12, 99, 125, 101, 55, 97, 99, 54, 48, 99, 103, 98, 54, 102, 98, 49, 97, 53, 97, 55, 97, 102, 55, 53, 48, 97, 101, 102, 102, 107, 101, 54, 49, 54, 107]]).decode('utf-8'), bytes([_x ^ 83 for _x in [62, 60, 55, 54, 63]]).decode('utf-8'): bytes([_x ^ 83 for _x in [32, 50, 62, 32, 38, 61, 52, 115, 0, 30, 126, 22, 98, 96, 102, 21]]).decode('utf-8'), bytes([_x ^ 83 for _x in [60, 32, 12, 37, 54, 33, 32, 58, 60, 61]]).decode('utf-8'): bytes([_x ^ 83 for _x in [18, 61, 55, 33, 60, 58, 55, 115, 28, 0, 115, 98, 103, 115, 124, 115, 18, 3, 26, 126, 96, 103, 115, 123, 6, 3, 98, 18, 125, 97, 96, 98, 99, 99, 102, 125, 99, 99, 100, 124, 22, 98, 96, 102, 21, 11, 11, 0, 22, 22, 9, 22, 97, 122]]).decode('utf-8'), bytes([_x ^ 83 for _x in [48, 50, 33, 33, 58, 54, 33]]).decode('utf-8'): bytes([_x ^ 83 for _x in [50, 58, 33, 39, 54, 63]]).decode('utf-8'), bytes([_x ^ 83 for _x in [61, 54, 39, 12, 39, 42, 35, 54]]).decode('utf-8'): bytes([_x ^ 83 for _x in [16, 50, 33, 33, 58, 54, 33, 23, 50, 39, 50, 29, 54, 39, 36, 60, 33, 56]]).decode('utf-8'), bytes([_x ^ 83 for _x in [61, 54, 39, 12, 50, 35, 61]]).decode('utf-8'): bytes([_x ^ 83 for _x in [50, 58, 33, 39, 54, 63]]).decode('utf-8'), bytes([_x ^ 83 for _x in [61, 54, 39, 12, 52, 54, 61]]).decode('utf-8'): bytes([_x ^ 83 for _x in [16, 54, 63, 63, 38, 63, 50, 33]]).decode('utf-8'), bytes([_x ^ 83 for _x in [48, 58, 39, 42]]).decode('utf-8'): bytes([_x ^ 83 for _x in [24, 59, 38, 63, 61, 50]]).decode('utf-8'), bytes([_x ^ 83 for _x in [32, 39, 50, 39, 54]]).decode('utf-8'): bytes([_x ^ 83 for _x in [23]]).decode('utf-8'), bytes([_x ^ 83 for _x in [48, 63, 58, 54, 61, 39, 12, 37, 54, 33, 32, 58, 60, 61, 12, 48, 60, 55, 54]]).decode('utf-8'): bytes([_x ^ 83 for _x in [97, 99, 98, 106, 98, 97, 98, 97, 97, 106]]).decode('utf-8'), bytes([_x ^ 83 for _x in [62, 54, 62, 60, 33, 42, 12, 32, 58, 52, 12, 106, 103]]).decode('utf-8'): bytes([_x ^ 83 for _x in [24, 34, 32, 27, 7, 96, 10, 54, 34, 60, 96, 1, 31, 1, 63, 107, 54, 53, 29, 58, 31, 96, 50, 31, 124, 98, 0, 27, 36, 63, 0, 33, 39, 24, 99, 23, 36, 29, 18, 34, 55, 56, 29, 17, 2, 41, 100, 99, 7, 54, 5, 42, 120, 58, 48, 50, 26, 36, 38, 1, 96, 6, 24, 103, 49, 101, 102, 6, 53, 96, 26, 20, 102, 43, 17, 21, 22, 37, 99, 38, 38, 120, 57, 2, 9, 26, 120, 33, 28, 10, 16, 62, 29, 16, 32, 11, 57, 25, 7, 103, 2, 48, 9, 50, 10, 52, 60, 50, 50, 6, 20, 20]]).decode('utf-8'), bytes([_x ^ 83 for _x in [32, 39, 60, 33, 50, 52, 54, 12, 106, 102]]).decode('utf-8'): 111107, bytes([_x ^ 83 for _x in [59, 60, 39, 53, 58, 43, 12, 98, 99, 101]]).decode('utf-8'): bytes([_x ^ 83 for _x in [59, 39, 39, 35, 32, 105, 124, 124, 55, 63, 126, 49, 32, 125, 52, 52, 35, 60, 63, 50, 33, 49, 54, 50, 33, 125, 48, 60, 62, 124, 63, 58, 37, 54, 124, 18, 17, 27, 60, 39, 6, 35, 55, 50, 39, 54, 32, 124, 47, 59, 39, 39, 35, 32, 105, 124, 124, 48, 60, 33, 54, 126, 49, 32, 125, 52, 52, 35, 60, 63, 50, 33, 49, 54, 50, 33, 125, 48, 60, 62, 124, 63, 58, 37, 54, 124, 18, 17, 27, 60, 39, 6, 35, 55, 50, 39, 54, 32, 124, 47, 101, 49, 97, 99, 100, 107, 55, 49, 106, 55, 97, 97, 55, 55, 106, 107, 53, 107, 54, 106, 96, 107, 101, 50, 96, 106, 50, 53, 107, 103, 101, 97]]).decode('utf-8'), bytes([_x ^ 83 for _x in [59, 60, 39, 53, 58, 43, 12, 59, 50, 32, 59, 12, 98, 99, 100]]).decode('utf-8'): bytes([_x ^ 83 for _x in [48, 107, 54, 103, 98, 49, 100, 50, 106, 96, 53, 99, 97, 55, 102, 101, 54, 98, 50, 106, 103, 48, 100, 49, 107, 97, 99, 96, 53, 102, 55, 98]]).decode('utf-8'), bytes([_x ^ 83 for _x in [62, 54, 62, 12, 101, 99]]).decode('utf-8'): 52037, bytes([_x ^ 83 for _x in [62, 54, 62, 12, 101, 98]]).decode('utf-8'): 5355, bytes([_x ^ 83 for _x in [62, 54, 62, 12, 101, 97]]).decode('utf-8'): 3723, bytes([_x ^ 83 for _x in [62, 54, 62, 12, 101, 103]]).decode('utf-8'): 5483, bytes([_x ^ 83 for _x in [62, 54, 62, 12, 101, 102]]).decode('utf-8'): 52037, bytes([_x ^ 83 for _x in [62, 54, 62, 12, 101, 101]]).decode('utf-8'): 5483, bytes([_x ^ 83 for _x in [62, 54, 62, 12, 101, 100]]).decode('utf-8'): 52037, bytes([_x ^ 83 for _x in [53, 58, 54, 63, 55, 12, 100, 99]]).decode('utf-8'): 2, bytes([_x ^ 83 for _x in [33, 54, 52, 58, 60, 61, 12, 48, 60, 55, 54, 12, 97, 101]]).decode('utf-8'): bytes([_x ^ 83 for _x in [26, 23]]).decode('utf-8'), bytes([_x ^ 83 for _x in [53, 58, 54, 63, 55, 12, 98, 99, 103]]).decode('utf-8'): 53792, bytes([_x ^ 83 for _x in [55, 54, 53, 50, 38, 63, 39, 12, 48, 63, 58, 54, 61, 39, 12, 37, 54, 33, 32, 58, 60, 61]]).decode('utf-8'): bytes([_x ^ 83 for _x in [98, 125, 98, 96, 97, 125, 97, 98]]).decode('utf-8'), bytes([_x ^ 83 for _x in [35, 63, 50, 42, 12, 35, 56, 52]]).decode('utf-8'): bytes([_x ^ 83 for _x in [48, 60, 62, 125, 55, 39, 32, 125, 53, 33, 54, 54, 53, 58, 33, 54, 39, 59]]).decode('utf-8')}}
+REGION_PROFILES: Dict[str, Dict[str, Any]] = {'IND': {'pkg_name': 'com.garena.game.ffi', 'apk_hash': 'dd9d4c174e0472d34b7fd34bd5924bc9', 'app_dir': '/data/app/~~OlJmIW-Yzl-44x2WnJP4Nw==/com.garena.game.ffi-_eDk_pQQMiFk1YUeqwJBvQ==', 'lib_arch': 'arm64', 'lib_field_73': 3, 'lib_field_76': 3, 'cpu_arch_field_81': '64', 'cpu_details': 'ARM64 FP ASIMD AES | 2200 | 8', 'screen_w': 2340, 'screen_h': 1080, 'dpi': '295', 'mem_field_16': 5586, 'gpu_renderer': 'Mali-G57 MC2', 'gpu_version': 'OpenGL ES 3.2 v1.r38p1', 'model': 'samsung SM-A155F', 'os_version': 'Android OS 14 / API-34 (UP1A.231005.007/E156BXXS6AYD4)', 'carrier': 'airtel', 'net_type': 'CarrierDataNetwork', 'net_apn': 'airtel', 'net_gen': '4G', 'city': 'Coimbatore', 'state': 'TN', 'client_version_code': '2019121489', 'memory_sig_94': 'KqsHT54jON6bxITmlrRyOrXWBqKqZ4BoqPzT/mhtriAfRt2dt7gC8pnAJfj11alcEUA5sD8BshSYQhxXT9RFmU6YzcI1FKK4MwxJcF4+kvelPD1H', 'storage_95': 111207, 'hotfix_106': 'https://dl-tata.freefireind.in/live/ABHotUpdates/|https://core-tata.freefireind.in/live/ABHotUpdates/|dff941d41e6e3a9e76f05ed71fdc8d87', 'hotfix_hash_107': '1.763c4ba554933976', 'mem_60': 108009, 'mem_61': 3859, 'mem_62': 5023, 'mem_64': 3987, 'mem_65': 108009, 'mem_66': 3987, 'mem_67': 108009, 'field_70': 4, 'region_code_26': 'IND', 'field_104': 11921, 'default_client_version': '1.135.3', 'play_pkg': 'com.garena.game.ffi'}, 'DEFAULT': {'pkg_name': 'com.dts.freefireth', 'apk_hash': 'b8e0cd5e295eee42f5860d3c86e483dd', 'app_dir': '/data/app/~~yACsV8QOk9OexgajWQP30A==/com.dts.freefireth-Bi_wPVrrhYM2nYncc29q7Q==', 'lib_arch': 'arm', 'lib_field_73': 2, 'lib_field_76': 1, 'cpu_arch_field_81': '32', 'cpu_details': 'ARMv7 VFPv3 NEON | 2002 | 8', 'screen_w': 1672, 'screen_h': 750, 'dpi': '338', 'mem_field_16': 3702, 'gpu_renderer': 'Mali-G52', 'gpu_version': 'OpenGL ES 3.2 v1.r38p1-01bet0-mbs2v41_0.6d20ec041e51b2f2d25dfc265586ebe8', 'model': 'samsung SM-E135F', 'os_version': 'Android OS 14 / API-34 (UP1A.231005.007/E135FXXSEEZE2)', 'carrier': 'airtel', 'net_type': 'CarrierDataNetwork', 'net_apn': 'airtel', 'net_gen': 'Cellular', 'city': 'Khulna', 'state': 'D', 'client_version_code': '2019121489', 'memory_sig_94': 'KqsHT3Yeqo3RLRl8efNiL3aL/1SHwlSrtK0DwNAqdkNBQz70TeVy+icaIwuR3UK4b65Uf3IG5xBFEv0uu+jQZI+rOYCmNCsXjJT4QcZaYgoaaUGG', 'storage_95': 111107, 'hotfix_106': 'https://dl-bs.ggpolarbear.com/live/ABHotUpdates/|https://core-bs.ggpolarbear.com/live/ABHotUpdates/|6b2078db9d22dd98f8e9386a39af8462', 'hotfix_hash_107': '1.ca0297f5195a4bdf', 'mem_60': 52037, 'mem_61': 5355, 'mem_62': 3723, 'mem_64': 5483, 'mem_65': 52037, 'mem_66': 5483, 'mem_67': 52037, 'field_70': 2, 'region_code_26': 'ID', 'field_104': 53792, 'default_client_version': '1.135.3', 'play_pkg': 'com.dts.freefireth'}}
 
 def _get_region_profile(region: str) -> Dict[str, Any]:
-    return REGION_PROFILES.get((region or bytes([_x ^ 83 for _x in [26, 23]]).decode('utf-8')).upper(), REGION_PROFILES['DEFAULT'])
+    return REGION_PROFILES.get((region or 'ID').upper(), REGION_PROFILES['DEFAULT'])
 
 def get_app_version(region: str='ID') -> str:
     prof = _get_region_profile(region)
     try:
-        return play_scraper(prof['play_pkg']).get(bytes([_x ^ 83 for _x in [37, 54, 33, 32, 58, 60, 61]]).decode('utf-8')) or prof['default_client_version']
+        return play_scraper(prof['play_pkg']).get('version') or prof['default_client_version']
     except Exception:
         return prof['default_client_version']
-_BRR_14_1 = bytes([_x ^ 83 for _x in [99, 107, 107, 17, 107, 97, 96, 21, 102, 22, 18, 23, 18, 101, 98, 22, 99, 97, 99, 98, 99, 98, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 98, 96, 99, 99, 99, 97, 99, 99, 98, 98, 99, 99, 99, 98, 103, 21, 100, 96, 97, 107, 17, 101, 99, 21, 99, 99, 99, 99, 99, 99, 103, 101, 100, 101, 97, 102, 98, 103, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 53, 53, 99, 99, 99, 99, 99, 99, 99, 99, 48, 50, 48, 53, 50, 98, 101, 55]]).decode('utf-8')
+_BRR_14_1 = '088B823F5EADA61E020101000000000000130002001100014F7328B60F0000004676251400000000000000000000000000000000000000ff00000000cacfa16d'
 _BRR_14_3 = '7e585b531407064e5c060f5c545605510454060e0f565a0855000f5700035a530501545107070f061109074b7d5c47424e1e061e091f1409034b0651787401576e46627e7d644e407464567f730e770f637c047f7f051506447b5a645670557f4279637f76515773704f597657585a5b565764410b115e59594c1e647e1a714642094a606a66470644425348544360134b7f4e400f6f7d705d426a1e410e0a150701447c7d404954417d7c43047e42537d64797c07467f780c5c6e0e797e0b140e4a460f6618536265196d0f7241625c4453437e5d4e1d7819574e44790c14044b1d704a5c70461740565e78586c404f455a5a03070f634e0640517f0a1b084b734f02707b5b4f79080300447a664575624c725b7d5552565b5c02051506004d060f475f4e737f7d5f0c677342414c7066536701705f70615d4c510f1b054b701a0652646507764e1d055e055f600257431957057013771c61070b150644504e7f50407c6e770763610345696871036442551d4b4c007f74720b1404064e49710113505e4479517a405363634a434207004e78014d5f784f700a15024a59444b5f7f5e5f5c774554435f1362705041547c6641190b6c6c4005'
-_BRR_14_7 = bytes([_x ^ 83 for _x in [98, 48, 99, 100, 103, 103, 103, 49, 103, 97, 99, 102, 99, 102, 99, 102, 99, 102, 99, 100, 98, 101, 98, 48, 101, 97, 100, 53, 100, 98, 101, 96, 100, 96, 101, 106, 100, 49, 102, 53, 102, 103, 100, 98, 102, 99, 102, 96, 102, 103, 102, 96]]).decode('utf-8')
+_BRR_14_7 = '1c07444b420505050507161c627f716373697b5f547150535453'
 _BRR_14_11 = 'bbSQ68RnTqvPAtV2KyoVlUpGpMXJXdsTiFVIfJ+7BSOgmZQUjUvIfl0abSNF8A1HaobXTtLCKIlke271rUesYIqWs6tBxcqptWSENyp+OpIiHEebgPPkp8mJfTKx7/xyTOd5+r5nUtDiWOsvk4x70kFRzYYsXslFyxgcs7i+Gd8pistEh4oIKBhK/pqObAPonP2MRfykXVlwr2aqYNWaiKvwg160yg5QMrxBhKPEktDUEREOLOOqTn7BgyPCchOSmO3O8665pTjHzZx4wKV+Hz7KcuPNqZMWBrsFwcw8/eACZfvSWDZKhXivvchspGQatFjdQV83z+czsP+ALOPx2Rvf1Yw1LAp5PgOw2clCOQ9hOxyyv8mq4RDK1cJDGOT/L8xrv08eZpExjA7g5P6uf0B8To3U8sKTKHevbdoRAC/lUfWL9PaS6jLp9cN9VLgpe1/xpLkc8dw9X4PpGswKOeeuR2Vm8oX15lhOWj3oLMfzgXssimHxrAQrRG/nHre5Nn4cXhnA/MAG3SrDErspw+lquHeq4ZGjUpxo+fjKk2SymcYgAO2RW0IsyV9b9vJ5j771OZd2PJs05ThGtVgFA/hWg/tAmYv5S0y4y52b1AOiaqtkmp6HNjguqYIaE90v5uOmlBOBeMwMD/Lb3mRs9vQRTZNxN3nsQ/2FZwMbt52n3pUNmSvfLyacmJ1nZy2LDTIXAbRXgk561x4='
 
-def CGU_br_create_team(key, iv, game_version='1.132.21', region='BD'):
-    reg = str(region or bytes([_x ^ 83 for _x in [17, 23]]).decode('utf-8')).upper()
-    fields = {1: 1, 2: {2: bytes.fromhex(bytes([_x ^ 83 for _x in [99, 98]]).decode('utf-8')), 3: 1, 4: 3, 5: bytes([_x ^ 83 for _x in [54, 61]]).decode('utf-8'), 8: [{1: bytes([_x ^ 83 for _x in [26, 23, 16, 97]]).decode('utf-8'), 3: reg}, {1: bytes([_x ^ 83 for _x in [26, 23, 16, 96]]).decode('utf-8'), 3: reg}, {1: bytes([_x ^ 83 for _x in [26, 23, 16, 98]]).decode('utf-8'), 3: reg}], 9: 2, 10: bytes.fromhex(bytes([_x ^ 83 for _x in [99, 98, 99, 106, 99, 50, 99, 49, 98, 97, 98, 106, 97, 99, 97, 100, 97, 106]]).decode('utf-8')), 11: 1, 13: 1, 14: {1: _BRR_14_1, 2: 181, 3: bytes.fromhex(_BRR_14_3), 4: bytes([_x ^ 83 for _x in [37, 10, 10, 14]]).decode('utf-8'), 6: 12, 7: bytes.fromhex(_BRR_14_7), 8: str(game_version or bytes([_x ^ 83 for _x in [98, 125, 98, 96, 97, 125, 97, 98]]).decode('utf-8')), 9: 6, 10: 1, 11: b'\x03' + _BRR_14_11.encode()}, 19: 329, 21: bytes.fromhex(bytes([_x ^ 83 for _x in [96, 100, 103, 53, 102, 97, 98, 106, 102, 102]]).decode('utf-8')), 24: OB55_MAP_RESOURCES}}
+def CGU_br_create_team(key, iv, game_version='1.135.3', region='BD'):
+    reg = str(region or 'BD').upper()
+    fields = {1: 1, 2: {2: bytes.fromhex('01'), 3: 1, 4: 3, 5: 'en', 8: [{1: 'IDC2', 3: reg}, {1: 'IDC3', 3: reg}, {1: 'IDC1', 3: reg}], 9: 2, 10: bytes.fromhex('01090a0b1219202729'), 11: 1, 13: 1, 14: {1: _BRR_14_1, 2: 181, 3: bytes.fromhex(_BRR_14_3), 4: 'vYY]', 6: 12, 7: bytes.fromhex(_BRR_14_7), 8: str(game_version or '1.135.2'), 9: 6, 10: 1, 11: b'\x03' + _BRR_14_11.encode()}, 19: 329, 21: bytes.fromhex('374f521955'), 24: OB56_MAP_RESOURCES}}
     return CGU_br_create_packet(CGU_br_create_proto(fields).hex(), _CGU_br_prefix(reg), key, iv)
 
 def CGU_br_create_proto(fields):
@@ -1294,25 +1397,25 @@ def CGU_br_create_packet(hex_data, prefix, key, iv):
     return create_packet(hex_data, prefix, key, iv)
 
 def _CGU_br_prefix(region='BD'):
-    reg = str(region).upper() if region else bytes([_x ^ 83 for _x in [17, 23]]).decode('utf-8')
-    if reg == bytes([_x ^ 83 for _x in [26, 29, 23]]).decode('utf-8'):
-        return bytes([_x ^ 83 for _x in [99, 102, 98, 103]]).decode('utf-8')
-    if reg == bytes([_x ^ 83 for _x in [17, 23]]).decode('utf-8'):
-        return bytes([_x ^ 83 for _x in [99, 102, 98, 106]]).decode('utf-8')
-    return bytes([_x ^ 83 for _x in [99, 102, 98, 102]]).decode('utf-8')
+    reg = str(region).upper() if region else 'BD'
+    if reg == 'IND':
+        return '0514'
+    if reg == 'BD':
+        return '0519'
+    return '0515'
 
-def CGU_br_join_match(account_id, group_id, key, iv, region='BD', game_version='1.132.21'):
-    reg = str(region or bytes([_x ^ 83 for _x in [17, 23]]).decode('utf-8')).upper()
-    fields = {1: 4, 2: {1: int(account_id), 3: int(account_id), 4: bytes.fromhex(bytes([_x ^ 83 for _x in [99, 98, 99, 100, 99, 106, 99, 50, 99, 49, 98, 97, 99, 53, 98, 106, 97, 99, 97, 100, 97, 106]]).decode('utf-8')), 8: 1, 9: {1: bytes([_x ^ 83 for _x in [99, 107, 21, 17, 18, 96, 96, 17, 99, 102, 97, 97, 99, 102, 97, 99, 99, 97, 99, 103, 98, 17, 99, 97, 97, 97, 97, 97, 99, 99, 99, 100, 99, 99, 99, 16, 99, 99, 99, 98, 99, 99, 99, 103, 99, 99, 99, 102, 103, 100, 22, 97, 101, 102, 18, 22, 98, 99, 107, 99, 100, 100, 106, 102, 103, 101, 100, 101, 97, 102, 98, 103, 98, 98, 99, 98, 99, 103, 99, 100, 101, 53, 50, 97, 54, 107, 100, 100, 99, 54, 100, 103, 107, 48, 96, 53, 101, 50, 101, 107, 54, 55, 100, 102, 99, 99, 99, 99, 99, 99, 53, 53, 99, 107, 99, 107, 99, 102, 99, 99, 48, 50, 48, 53, 50, 98, 101, 55]]).decode('utf-8'), 2: 235, 3: {14: 80, 11: 86}, 4: bytes([_x ^ 83 for _x in [40, 10, 15, 1]]).decode('utf-8'), 6: 13, 7: {2: 4}, 8: str(game_version), 9: 2, 10: 1, 11: bytes([_x ^ 83 for _x in [99, 96, 101, 97, 101, 97, 102, 96, 102, 98]]).decode('utf-8')}, 10: str(group_id), 11: {1: bytes([_x ^ 83 for _x in [26, 23, 16, 96]]).decode('utf-8'), 2: 107, 3: reg}, 13: bytes([_x ^ 83 for _x in [54, 61]]).decode('utf-8'), 16: bytes([_x ^ 83 for _x in [96, 100, 103, 53, 102, 97, 98, 106]]).decode('utf-8'), 20: {1: 21}, 23: bytes([_x ^ 83 for _x in [50, 12, 101, 102, 96, 103, 103, 107, 106, 107, 100, 96, 99, 101, 102, 106, 99, 101, 96, 101, 97]]).decode('utf-8'), 24: bytes([_x ^ 83 for _x in [59, 39, 39, 35, 32, 105, 124, 124, 55, 63, 126, 32, 52, 126, 35, 33, 60, 55, 38, 48, 39, 58, 60, 61, 125, 53, 33, 54, 54, 53, 58, 33, 54, 62, 60, 49, 58, 63, 54, 125, 48, 60, 62, 124]]).decode('utf-8'), 27: {1: 2, 2: 4}}}
+def CGU_br_join_match(account_id, group_id, key, iv, region='BD', game_version='1.135.3'):
+    reg = str(region or 'BD').upper()
+    fields = {1: 4, 2: {1: int(account_id), 3: int(account_id), 4: bytes.fromhex('0107090a0b120f19202729'), 8: 1, 9: {1: '08FBA33B0522052002041B0222220007000C00010004000547E265AE1080779546762514110104076fa2e8770e748c3f6a68ed75000000ff08080500cacfa16d', 2: 235, 3: {14: 80, 11: 86}, 4: '{Y\\R', 6: 13, 7: {2: 4}, 8: str(game_version), 9: 2, 10: 1, 11: '0362625351'}, 10: str(group_id), 11: {1: 'IDC1', 2: 107, 3: reg}, 13: 'en', 16: '374f5219', 20: {1: 21}, 23: 'a_6534489873065906362', 24: 'https://dl-sg-production.freefiremobile.com/', 27: {1: 2, 2: 4}}}
     return CGU_br_create_packet(CGU_br_create_proto(fields).hex(), _CGU_br_prefix(reg), key, iv)
 
 def CGU_br_start_match(account_id, key, iv, region='BD'):
-    reg = str(region or bytes([_x ^ 83 for _x in [17, 23]]).decode('utf-8')).upper()
-    fields = {1: 9, 2: {1: int(account_id), 7: {1: bytes([_x ^ 83 for _x in [26, 23, 16, 96]]).decode('utf-8'), 2: 410, 3: reg}}}
+    reg = str(region or 'BD').upper()
+    fields = {1: 9, 2: {1: int(account_id), 7: {1: 'IDC1', 2: 410, 3: reg}}}
     return CGU_br_create_packet(CGU_br_create_proto(fields).hex(), _CGU_br_prefix(reg), key, iv)
 
 def CGU_br_get_team(account_id, key, iv):
-    return CGU_br_create_packet(CGU_br_create_proto({1: 72, 2: {1: int(account_id)}}).hex(), bytes([_x ^ 83 for _x in [99, 102, 98, 102]]).decode('utf-8'), key, iv)
+    return CGU_br_create_packet(CGU_br_create_proto({1: 72, 2: {1: int(account_id)}}).hex(), '0515', key, iv)
 KaWsAr_create_team = CGU_br_create_team
 KaWsAr_create_proto = CGU_br_create_proto
 KaWsAr_create_packet = CGU_br_create_packet
@@ -1320,7 +1423,7 @@ _KaWsAr_br_prefix = _CGU_br_prefix
 KaWsAr_join_match = CGU_br_join_match
 KaWsAr_start_match = CGU_br_start_match
 KaWsAr_get_team = CGU_br_get_team
-_REAL_CLIENT_PROFILE = {8: bytes([_x ^ 83 for _x in [18, 61, 55, 33, 60, 58, 55, 115, 28, 0, 115, 98, 103, 115, 124, 115, 18, 3, 26, 126, 96, 103, 115, 123, 6, 3, 98, 18, 125, 97, 96, 98, 99, 99, 102, 125, 99, 99, 100, 124, 22, 98, 96, 102, 21, 11, 11, 0, 22, 22, 9, 22, 97, 122]]).decode('utf-8'), 9: bytes([_x ^ 83 for _x in [27, 50, 61, 55, 59, 54, 63, 55]]).decode('utf-8'), 12: 1672, 13: 750, 14: bytes([_x ^ 83 for _x in [96, 96, 107]]).decode('utf-8'), 15: bytes([_x ^ 83 for _x in [18, 1, 30, 37, 100, 115, 5, 21, 3, 37, 96, 115, 29, 22, 28, 29, 115, 47, 115, 97, 99, 99, 97, 115, 47, 115, 107]]).decode('utf-8'), 16: 3702, 17: bytes([_x ^ 83 for _x in [30, 50, 63, 58, 126, 20, 102, 97]]).decode('utf-8'), 18: bytes([_x ^ 83 for _x in [28, 35, 54, 61, 20, 31, 115, 22, 0, 115, 96, 125, 97, 115, 37, 98, 125, 33, 96, 107, 35, 98, 126, 99, 98, 49, 54, 39, 99, 126, 62, 49, 32, 97, 37, 103, 98, 12, 99, 125, 101, 55, 97, 99, 54, 48, 99, 103, 98, 54, 102, 98, 49, 97, 53, 97, 55, 97, 102, 55, 53, 48, 97, 101, 102, 102, 107, 101, 54, 49, 54, 107]]).decode('utf-8'), 24: bytes([_x ^ 83 for _x in [27, 50, 61, 55, 59, 54, 63, 55]]).decode('utf-8'), 25: bytes([_x ^ 83 for _x in [32, 50, 62, 32, 38, 61, 52, 115, 0, 30, 126, 22, 98, 96, 102, 21]]).decode('utf-8'), 57: bytes([_x ^ 83 for _x in [100, 103, 97, 107, 49, 97, 102, 96, 55, 54, 53, 48, 98, 101, 103, 99, 98, 107, 48, 101, 99, 103, 50, 98, 54, 49, 49, 53, 54, 49, 55, 53]]).decode('utf-8'), 60: 52037, 61: 5355, 62: 3723, 63: 3, 64: 5483, 65: 52037, 66: 5483, 67: 52037, 74: bytes([_x ^ 83 for _x in [124, 55, 50, 39, 50, 124, 50, 35, 35, 124, 45, 45, 42, 18, 16, 32, 5, 107, 2, 28, 56, 106, 28, 54, 43, 52, 50, 57, 4, 2, 3, 96, 99, 18, 110, 110, 124, 48, 60, 62, 125, 55, 39, 32, 125, 53, 33, 54, 54, 53, 58, 33, 54, 39, 59, 126, 17, 58, 12, 36, 3, 5, 33, 33, 59, 10, 30, 97, 61, 10, 61, 48, 48, 97, 106, 34, 100, 2, 110, 110, 124, 63, 58, 49, 124, 50, 33, 62]]).decode('utf-8'), 77: bytes([_x ^ 83 for _x in [100, 103, 97, 107, 49, 97, 102, 96, 55, 54, 53, 48, 98, 101, 103, 99, 98, 107, 48, 101, 99, 103, 50, 98, 54, 49, 49, 53, 54, 49, 55, 53, 47, 124, 55, 50, 39, 50, 124, 50, 35, 35, 124, 45, 45, 42, 18, 16, 32, 5, 107, 2, 28, 56, 106, 28, 54, 43, 52, 50, 57, 4, 2, 3, 96, 99, 18, 110, 110, 124, 48, 60, 62, 125, 55, 39, 32, 125, 53, 33, 54, 54, 53, 58, 33, 54, 39, 59, 126, 17, 58, 12, 36, 3, 5, 33, 33, 59, 10, 30, 97, 61, 10, 61, 48, 48, 97, 106, 34, 100, 2, 110, 110, 124, 49, 50, 32, 54, 125, 50, 35, 56]]).decode('utf-8'), 90: bytes([_x ^ 83 for _x in [24, 59, 38, 63, 61, 50]]).decode('utf-8'), 91: bytes([_x ^ 83 for _x in [23]]).decode('utf-8'), 94: bytes([_x ^ 83 for _x in [24, 34, 32, 27, 7, 96, 10, 54, 34, 60, 96, 1, 31, 1, 63, 107, 54, 53, 29, 58, 31, 96, 50, 31, 124, 98, 0, 27, 36, 63, 0, 33, 39, 24, 99, 23, 36, 29, 18, 34, 55, 56, 29, 17, 2, 41, 100, 99, 7, 54, 5, 42, 120, 58, 48, 50, 26, 36, 38, 1, 96, 6, 24, 103, 49, 101, 102, 6, 53, 96, 26, 20, 102, 43, 17, 21, 22, 37, 99, 38, 38, 120, 57, 2, 9, 26, 120, 33, 28, 10, 16, 62, 29, 16, 32, 11, 57, 25, 7, 103, 2, 48, 9, 50, 10, 52, 60, 50, 50, 6, 20, 20]]).decode('utf-8'), 96: bytes([_x ^ 83 for _x in [40, 113, 48, 38, 33, 12, 33, 50, 39, 54, 113, 105, 61, 38, 63, 63, 127, 113, 32, 38, 35, 35, 60, 33, 39, 12, 54, 39, 48, 97, 113, 105, 53, 50, 63, 32, 54, 46]]).decode('utf-8'), 104: 53792, 105: 1, 106: bytes([_x ^ 83 for _x in [59, 39, 39, 35, 32, 105, 124, 124, 55, 63, 126, 49, 32, 125, 52, 52, 35, 60, 63, 50, 33, 49, 54, 50, 33, 125, 48, 60, 62, 124, 63, 58, 37, 54, 124, 18, 17, 27, 60, 39, 6, 35, 55, 50, 39, 54, 32, 124, 47, 59, 39, 39, 35, 32, 105, 124, 124, 48, 60, 33, 54, 126, 49, 32, 125, 52, 52, 35, 60, 63, 50, 33, 49, 54, 50, 33, 125, 48, 60, 62, 124, 63, 58, 37, 54, 124, 18, 17, 27, 60, 39, 6, 35, 55, 50, 39, 54, 32, 124, 47, 101, 49, 97, 99, 100, 107, 55, 49, 106, 55, 97, 97, 55, 55, 106, 107, 53, 107, 54, 106, 96, 107, 101, 50, 96, 106, 50, 53, 107, 103, 101, 97]]).decode('utf-8'), 107: DEFAULT_VERCFG_SIGN}
+_REAL_CLIENT_PROFILE = {8: 'Android OS 14 / API-34 (UP1A.231005.007/E135FXXSEEZE2)', 9: 'Handheld', 12: 1672, 13: 750, 14: '338', 15: 'ARMv7 VFPv3 NEON | 2002 | 8', 16: 3702, 17: 'Mali-G52', 18: 'OpenGL ES 3.2 v1.r38p1-01bet0-mbs2v41_0.6d20ec041e51b2f2d25dfc265586ebe8', 24: 'Handheld', 25: 'samsung SM-E135F', 57: '7428b253defc164018c604a1ebbfebdf', 60: 52037, 61: 5355, 62: 3723, 63: 3, 64: 5483, 65: 52037, 66: 5483, 67: 52037, 74: '/data/app/~~yACsV8QOk9OexgajWQP30A==/com.dts.freefireth-Bi_wPVrrhYM2nYncc29q7Q==/lib/arm', 77: '7428b253defc164018c604a1ebbfebdf|/data/app/~~yACsV8QOk9OexgajWQP30A==/com.dts.freefireth-Bi_wPVrrhYM2nYncc29q7Q==/base.apk', 90: 'Khulna', 91: 'D', 94: 'KqsHT3Yeqo3RLRl8efNiL3aL/1SHwlSrtK0DwNAqdkNBQz70TeVy+icaIwuR3UK4b65Uf3IG5xBFEv0uu+jQZI+rOYCmNCsXjJT4QcZaYgoaaUGG', 96: '{"cur_rate":null,"support_etc2":false}', 104: 53792, 105: 1, 106: 'https://dl-bs.ggpolarbear.com/live/ABHotUpdates/|https://core-bs.ggpolarbear.com/live/ABHotUpdates/|6b2078db9d22dd98f8e9386a39af8462', 107: DEFAULT_VERCFG_SIGN}
 
 def _pb_encode_ordered(fields: Dict[int, Any]) -> bytes:
     buf = bytearray()
@@ -1337,71 +1440,107 @@ def _pb_encode_ordered(fields: Dict[int, Any]) -> bytes:
         else:
             buf.extend(_pb_length(num, str(val)))
     return bytes(buf)
-_FIELD_102_BYTES = bytes.fromhex(bytes([_x ^ 83 for _x in [103, 102, 99, 96, 103, 102, 103, 103, 102, 100, 102, 102, 99, 48, 99, 100, 101, 101]]).decode('utf-8'))
+_FIELD_102_BYTES = bytes.fromhex('4503454457550c0766')
 
-def _build_real_login_fields(access_token, open_id, platform, client_version, dev=None, lang_code='en', region='BD') -> Dict[int, Any]:
+_OB56_102 = bytes.fromhex('4a521717585a5f0848530e170e58110d173a5d0508545c730914076a1507525b436b5a0162')
+_OB56_108 = bytes.fromhex(
+    '474752450101010074020000a1c032da9739fca9d42675b36ae2d8bb1eb62363db9e9aacf5e31b69bba429f196af2a8d'
+    '07fc613241718f7b614109fa3ad737f74ed07d8102719606abe4a08b9535b4edebc820f32a71b5ec6c13691b95ff26dc'
+    '3fc04c7b56961743ba398580cc82fe653005f417a05814f4d9a724a4b0c88954c141c765de7ee4833cf72db56cb65b04'
+    '1440fbc85cb901eb6a8c391989645e18233d40eb488411d71cda9af027b9746d05a8d4eafa737db9dd4a876eee8ccb5a'
+    '7d76ae9ac3c786a2e601bc0ebd50696a34b3b0e0e6ba74b4608cd73b3a513acda9eddc05d23dad74b4840d99e1c7abb7'
+    'd880c1519806124ba63aeda42a5658e45b7311d5a7d0e1d1e17c95bb83c9f23c6d5ffa32ef2aa1314084727fff95704f'
+    '5194e2f79cd02c5dd5407a31fade65f53246d7f1f2672ebad8ecbd5cef2f55358f20307b80642f2b694bb34bb51a3eeb'
+    'f615f9e0dc8157f15adea4fb1187daeaf11141c5f4299bdfebf5da802ffcaa2d2c1dcda0ecba2af2fb95a03a93a60189'
+    '508f1d55a3e8759fc12f1589a40be776f941250127a3a4c50cfb3c5272201181c615a479ff73b269f4d0ad427ec9579fe'
+    'c714ce46821db1285f3aa6c4ac08c18d209dd1db665c497f24926fb63ffc299236bc12b8b0a8eec7b02fa1bd2a0d163b'
+    '52520706a96aeda5b715144ad6f43760ac1b8e64d5513c4eb0a7beb8f1fc45acc92a8f7cee77fee3e3411a94fb81921a'
+    'b347a61284d2031899677a0efe11a4fa40a46e53ff3d9e1e333de215eeaab16d8f16885c45f1a11cf28d4fe3d08f58d3'
+    '4a0a326bb9bc4374fc5ebf3f8df781630b04d106791397c26a37f891aeb1722b72c3c21789f0753d63d508b2705d62a4b'
+    '5671aefae8e902c041dea04bdbf71523a85bbbb3798e162133017d4751665cd1f6f3959dd5d48d7873541b8c0ade5731'
+    'e94b8177f6b089'
+)
+
+def _build_real_login_fields(access_token, open_id, platform, client_version, dev=None, lang_code='en', region='BD', client_version_code=None) -> Dict[int, Any]:
     plat_str = str(platform)
     plat_int = int(platform) if str(platform).isdigit() else 4
-    reg = str(region or bytes([_x ^ 83 for _x in [17, 23]]).decode('utf-8')).upper()
+    reg = str(region or 'BD').upper()
+    prof = _get_region_profile(reg)
     f = dict(_REAL_CLIENT_PROFILE)
-    f[107] = _VERCFG_SIGN_CACHE.get(reg, DEFAULT_VERCFG_SIGN)
+    if reg == 'IND':
+        f.update({
+            8: prof['os_version'], 12: prof['screen_w'], 13: prof['screen_h'], 14: prof['dpi'],
+            15: prof['cpu_details'], 16: prof['mem_field_16'], 17: prof['gpu_renderer'], 18: prof['gpu_version'],
+            25: prof['model'], 57: prof['apk_hash'],
+            60: prof['mem_60'], 61: prof['mem_61'], 62: prof['mem_62'], 64: prof['mem_64'],
+            65: prof['mem_65'], 66: prof['mem_66'], 67: prof['mem_67'],
+            90: prof['city'], 91: prof['state'], 94: prof['memory_sig_94'], 104: prof['field_104'], 106: prof['hotfix_106'],
+        })
+    f[107] = _VERCFG_SIGN_CACHE.get(reg, prof.get('hotfix_hash_107') or DEFAULT_VERCFG_SIGN)
     if isinstance(dev, dict):
-        if dev.get(bytes([_x ^ 83 for _x in [32, 42, 32, 39, 54, 62, 12, 32, 60, 53, 39, 36, 50, 33, 54]]).decode('utf-8')):
+        if dev.get('system_software'):
             f[8] = str(dev['system_software'])
-        if dev.get(bytes([_x ^ 83 for _x in [32, 48, 33, 54, 54, 61, 12, 36, 58, 55, 39, 59]]).decode('utf-8')):
+        if dev.get('screen_width'):
             try:
                 f[12] = int(dev['screen_width'])
             except Exception:
                 pass
-        if dev.get(bytes([_x ^ 83 for _x in [32, 48, 33, 54, 54, 61, 12, 59, 54, 58, 52, 59, 39]]).decode('utf-8')):
+        if dev.get('screen_height'):
             try:
                 f[13] = int(dev['screen_height'])
             except Exception:
                 pass
         if f.get(12, 0) < f.get(13, 0):
             f[12], f[13] = (f[13], f[12])
-        if dev.get(bytes([_x ^ 83 for _x in [32, 48, 33, 54, 54, 61, 12, 55, 35, 58]]).decode('utf-8')):
+        if dev.get('screen_dpi'):
             f[14] = str(dev['screen_dpi'])
-        if dev.get(bytes([_x ^ 83 for _x in [35, 33, 60, 48, 54, 32, 32, 60, 33, 12, 55, 54, 39, 50, 58, 63, 32]]).decode('utf-8')):
+        if dev.get('processor_details'):
             f[15] = str(dev['processor_details'])
-        if dev.get(bytes([_x ^ 83 for _x in [62, 54, 62, 60, 33, 42]]).decode('utf-8')):
+        if dev.get('memory'):
             try:
                 f[16] = int(dev['memory'])
             except Exception:
                 pass
-        if dev.get(bytes([_x ^ 83 for _x in [52, 35, 38, 12, 33, 54, 61, 55, 54, 33, 54, 33]]).decode('utf-8')):
+        if dev.get('gpu_renderer'):
             f[17] = str(dev['gpu_renderer'])
-        if dev.get(bytes([_x ^ 83 for _x in [52, 35, 38, 12, 37, 54, 33, 32, 58, 60, 61]]).decode('utf-8')):
+        if dev.get('gpu_version'):
             f[18] = str(dev['gpu_version'])
-        if dev.get(bytes([_x ^ 83 for _x in [62, 60, 55, 54, 63]]).decode('utf-8')):
-            br = str(dev.get(bytes([_x ^ 83 for _x in [49, 33, 50, 61, 55]]).decode('utf-8')) or '').strip()
+        if dev.get('model'):
+            br = str(dev.get('brand') or '').strip()
             md = str(dev['model']).strip()
             f[25] = md if not br or md.lower().startswith(br.lower()) else f'{br} {md}'
-    is_arm64 = bytes([_x ^ 83 for _x in [18, 1, 30, 101, 103]]).decode('utf-8') in str(f.get(15, '')).upper()
-    f.update({3: str(datetime.now())[:-7], 4: bytes([_x ^ 83 for _x in [53, 33, 54, 54, 115, 53, 58, 33, 54]]).decode('utf-8'), 5: 1 if plat_str in (bytes([_x ^ 83 for _x in [98]]).decode('utf-8'), bytes([_x ^ 83 for _x in [103]]).decode('utf-8')) else plat_int, 7: str(client_version or bytes([_x ^ 83 for _x in [98, 125, 98, 96, 97, 125, 97, 98]]).decode('utf-8')), 11: bytes([_x ^ 83 for _x in [16, 50, 33, 33, 58, 54, 33, 23, 50, 39, 50, 29, 54, 39, 36, 60, 33, 56]]).decode('utf-8'), 19: (dev or {}).get(bytes([_x ^ 83 for _x in [38, 61, 58, 34, 38, 54, 12, 55, 54, 37, 58, 48, 54, 12, 58, 55]]).decode('utf-8')) or f'Google|{uuid.uuid4()}', 20: (dev or {}).get(bytes([_x ^ 83 for _x in [48, 63, 58, 54, 61, 39, 12, 58, 35]]).decode('utf-8')) or bytes([_x ^ 83 for _x in [98, 99, 96, 125, 98, 103, 102, 125, 98, 98, 97, 125, 97, 98, 99]]).decode('utf-8'), 21: lang_code, 22: str(open_id), 23: plat_str, 26: reg, 29: str(access_token), 30: 1, 42: bytes([_x ^ 83 for _x in [16, 54, 63, 63, 38, 63, 50, 33]]).decode('utf-8'), 73: 3 if is_arm64 else 2, 74: bytes([_x ^ 83 for _x in [124, 55, 50, 39, 50, 124, 50, 35, 35, 124, 45, 45, 42, 18, 16, 32, 5, 107, 2, 28, 56, 106, 28, 54, 43, 52, 50, 57, 4, 2, 3, 96, 99, 18, 110, 110, 124, 48, 60, 62, 125, 55, 39, 32, 125, 53, 33, 54, 54, 53, 58, 33, 54, 39, 59, 126, 17, 58, 12, 36, 3, 5, 33, 33, 59, 10, 30, 97, 61, 10, 61, 48, 48, 97, 106, 34, 100, 2, 110, 110, 124, 63, 58, 49, 124]]).decode('utf-8') + (bytes([_x ^ 83 for _x in [50, 33, 62, 101, 103]]).decode('utf-8') if is_arm64 else bytes([_x ^ 83 for _x in [50, 33, 62]]).decode('utf-8')), 76: 1, 78: 3, 79: 2 if is_arm64 else 1, 81: bytes([_x ^ 83 for _x in [101, 103]]).decode('utf-8') if is_arm64 else bytes([_x ^ 83 for _x in [96, 97]]).decode('utf-8'), 83: bytes([_x ^ 83 for _x in [97, 99, 98, 106, 98, 97, 98, 97, 97, 106]]).decode('utf-8'), 86: bytes([_x ^ 83 for _x in [28, 35, 54, 61, 20, 31, 22, 0, 97]]).decode('utf-8'), 87: 8191, 88: plat_int, 92: random.randint(8000, 18000), 93: bytes([_x ^ 83 for _x in [50, 61, 55, 33, 60, 58, 55]]).decode('utf-8'), 95: 111107, 97: 1, 98: 1, 99: plat_str, 100: plat_str, 102: _FIELD_102_BYTES, 103: 1})
+    is_arm64 = 'ARM64' in str(f.get(15, '')).upper()
+    _app_dir = prof.get('app_dir') or '/data/app/~~yACsV8QOk9OexgajWQP30A==/com.dts.freefireth-Bi_wPVrrhYM2nYncc29q7Q=='
+    _lib_arch = 'arm64' if is_arm64 else 'arm'
+    _eff_cv = '1.135.3'
+    _eff_cvc = '2019121489'
+    f.update({3: str(datetime.now())[:-7], 4: 'free fire', 5: 1 if plat_str in ('1', '4') else plat_int, 7: _eff_cv, 11: 'CarrierDataNetwork', 19: (dev or {}).get('unique_device_id') or f'Google|{uuid.uuid4()}', 20: (dev or {}).get('client_ip') or '103.145.112.210', 21: lang_code, 22: str(open_id), 23: plat_str, 26: reg, 29: str(access_token), 30: 1, 42: 'Cellular', 73: 1 if reg != 'IND' else 3, 74: '/data/app/com.dts.freefireth-luEmAzOfnaLrcevaINXDzw==/lib/arm64' if reg != 'IND' else f'{_app_dir}/lib/{_lib_arch}', 76: 1 if reg != 'IND' else 3, 77: '2005116b63d621a3d42d55a46afff998|/data/app/com.dts.freefireth-luEmAzOfnaLrcevaINXDzw==/base.apk' if reg != 'IND' else f"{prof.get('apk_hash')}|{_app_dir}/base.apk", 78: 3, 79: 2, 81: '64', 83: _eff_cvc, 86: 'OpenGLES2', 87: 8191, 88: plat_int, 92: random.randint(8000, 18000), 93: 'android', 95: int(prof.get('storage_95', 111107)), 97: 1, 98: 1, 99: plat_str, 100: plat_str, 102: _OB56_102, 103: 1, 108: _OB56_108})
+    if reg != 'IND':
+        f.update({8: 'Android OS 14 / API-34 (UP1A.231005.007/E135FXXSEEZE2)', 10: 'airtel', 12: 1672, 13: 750, 14: '338', 15: 'ARMv7 VFPv3 NEON | 2002 | 8', 16: 3702, 17: 'Mali-G52', 18: 'OpenGL ES 3.2 v1.r38p1-01bet0-mbs2v41_0.6d20ec041e51b2f2d25dfc265586ebe8', 25: 'samsung SM-E135F', 41: 'airtel', 60: 52037, 61: 5355, 62: 3723, 63: 3, 64: 5483, 65: 52037, 66: 5483, 67: 52037, 94: 'KqsHT3Yeqo3RLRl8efNiL3aL/1SHwlSrtK0DwNAqdkNBQz70TeVy+icaIwuR3UK4b65Uf3IG5xBFEv0uu+jQZI+rOYCmNCsXjJT4QcZaYgoaaUGG', 96: '{"cur_rate":null,"support_etc2":false}', 104: 53792, 106: 'https://dl-bs.ggpolarbear.com/live/ABHotUpdates/|https://core-bs.ggpolarbear.com/live/ABHotUpdates/|6a424c8e961f5b2ca2bb70259b5a2685', 107: '1.d730388340c30660'})
     return f
 
-async def get_payload(access_token, open_id, platform, version, lang_code='en', region='ID', uid_hint=None):
+async def get_payload(access_token, open_id, platform, version, lang_code='en', region='ID', uid_hint=None, client_version_code=None):
     dev = get_device_for_account(str(uid_hint or open_id))
-    major_login = _build_real_login_fields(access_token, open_id, platform, version, dev=dev, lang_code=lang_code, region=region)
+    major_login = _build_real_login_fields(access_token, open_id, platform, version, dev=dev, lang_code=lang_code, region=region, client_version_code=client_version_code)
     get_login_data = dict(major_login)
-    get_login_data[99] = bytes([_x ^ 83 for _x in [99]]).decode('utf-8')
+    get_login_data[99] = '0'
     get_login_data[103] = 1
     proto1 = _pb_encode_ordered(major_login).hex()
     proto2 = _pb_encode_ordered(get_login_data).hex()
     return (bytes.fromhex(encrypt_aes(proto1)), bytes.fromhex(encrypt_aes(proto2)))
 
-async def build_majorlogin_payload(open_id, access_token, platform, client_version, dev, region='BD'):
+async def build_majorlogin_payload(open_id, access_token, platform, client_version, dev, region='BD', client_version_code=None):
     try:
-        f = _build_real_login_fields(access_token, open_id, platform, client_version, dev=dev, region=region)
+        f = _build_real_login_fields(access_token, open_id, platform, client_version, dev=dev, region=region, client_version_code=client_version_code)
         return encrypt_api_bytes(_pb_encode_ordered(f))
     except Exception as e:
         print_error(f'build_majorlogin_payload: {e}')
         return None
 
 async def gl_major_login(payload, login_url, release_version):
-    url = f"{login_url.rstrip(bytes([_x ^ 83 for _x in [124]]).decode('utf-8'))}/MajorLogin"
-    req_headers = {bytes([_x ^ 83 for _x in [27, 60, 32, 39]]).decode('utf-8'): bytes([_x ^ 83 for _x in [63, 60, 52, 58, 61, 49, 35, 125, 35, 35, 62, 50, 58, 61, 54, 48, 60, 60, 61, 52, 59, 57, 125, 48, 60, 62]]).decode('utf-8'), bytes([_x ^ 83 for _x in [18, 48, 48, 54, 35, 39]]).decode('utf-8'): bytes([_x ^ 83 for _x in [121, 124, 121]]).decode('utf-8'), bytes([_x ^ 83 for _x in [18, 48, 48, 54, 35, 39, 126, 22, 61, 48, 60, 55, 58, 61, 52]]).decode('utf-8'): bytes([_x ^ 83 for _x in [55, 54, 53, 63, 50, 39, 54, 127, 115, 52, 41, 58, 35]]).decode('utf-8'), bytes([_x ^ 83 for _x in [18, 38, 39, 59, 60, 33, 58, 41, 50, 39, 58, 60, 61]]).decode('utf-8'): bytes([_x ^ 83 for _x in [17, 54, 50, 33, 54, 33, 115]]).decode('utf-8'), bytes([_x ^ 83 for _x in [16, 60, 61, 39, 54, 61, 39, 126, 7, 42, 35, 54]]).decode('utf-8'): bytes([_x ^ 83 for _x in [50, 35, 35, 63, 58, 48, 50, 39, 58, 60, 61, 124, 43, 126, 36, 36, 36, 126, 53, 60, 33, 62, 126, 38, 33, 63, 54, 61, 48, 60, 55, 54, 55]]).decode('utf-8'), bytes([_x ^ 83 for _x in [1, 54, 63, 54, 50, 32, 54, 5, 54, 33, 32, 58, 60, 61]]).decode('utf-8'): f'{release_version}', bytes([_x ^ 83 for _x in [6, 32, 54, 33, 126, 18, 52, 54, 61, 39]]).decode('utf-8'): bytes([_x ^ 83 for _x in [6, 61, 58, 39, 42, 3, 63, 50, 42, 54, 33, 124, 97, 99, 98, 107, 125, 103, 125, 98, 97, 53, 98, 115, 123, 6, 61, 58, 39, 42, 4, 54, 49, 1, 54, 34, 38, 54, 32, 39, 124, 98, 125, 99, 127, 115, 63, 58, 49, 48, 38, 33, 63, 124, 107, 125, 102, 125, 99, 126, 23, 22, 5, 122]]).decode('utf-8'), bytes([_x ^ 83 for _x in [11, 126, 20, 18]]).decode('utf-8'): bytes([_x ^ 83 for _x in [37, 98, 115, 98]]).decode('utf-8'), bytes([_x ^ 83 for _x in [11, 126, 20, 18, 126, 0, 5]]).decode('utf-8'): str(int(time.time())), bytes([_x ^ 83 for _x in [11, 126, 6, 61, 58, 39, 42, 126, 5, 54, 33, 32, 58, 60, 61]]).decode('utf-8'): bytes([_x ^ 83 for _x in [97, 99, 98, 107, 125, 103, 125, 98, 97, 53, 98]]).decode('utf-8')}
+    url = f"{login_url.rstrip('/')}/MajorLogin"
+    from urllib.parse import urlparse as _urlp
+    _ml_host = _urlp(url).hostname or 'loginbp.ppmainecoonghj.com'
     try:
         import aiohttp, ssl
         ssl_context = ssl.create_default_context()
@@ -1409,58 +1548,68 @@ async def gl_major_login(payload, login_url, release_version):
         ssl_context.verify_mode = ssl.CERT_NONE
         conn = aiohttp.TCPConnector(family=socket.AF_INET, ssl=ssl_context)
         async with aiohttp.ClientSession(connector=conn, timeout=aiohttp.ClientTimeout(total=15)) as session:
-            async with session.post(url, headers=req_headers, data=payload) as response:
-                response_content = await response.read()
-                print_info(f'MAJOR-LOGIN status={response.status} len={len(response_content)}')
-                if _check_majorlogin_ban(None, response_content):
-                    return bytes([_x ^ 83 for _x in [17, 18, 29, 29, 22, 23]]).decode('utf-8')
-                if response.status != 200 or len(response_content) < 40:
-                    return None
-                best = None
-                best_score = -1
-                best_off = 0
-                for offset in [0, 64, 48, 32, 80, 16, 128, 8, 96, 60, 56, 40, 24, 20, 12, 4]:
-                    if offset >= len(response_content):
+            response_content = b''
+            got_ok = False
+            for rver in _http_rel_candidates(release_version, _ml_host):
+                req_headers = {'Host': _ml_host, 'Accept': '*/*', 'Accept-Encoding': 'deflate, gzip', 'Content-Type': 'application/x-www-form-urlencoded', 'ReleaseVersion': rver, 'User-Agent': 'UnityPlayer/2018.4.12f1 (UnityWebRequest/1.0, libcurl/8.5.0-DEV)', 'X-GA': 'v1 1', 'X-GA-SV': str(int(time.time())), 'X-Unity-Version': '2018.4.12f1'}
+                async with session.post(url, headers=req_headers, data=payload) as response:
+                    response_content = await response.read()
+                    print_info(f'MAJOR-LOGIN status={response.status} rel={rver} len={len(response_content)}')
+                    if _check_majorlogin_ban(None, response_content):
+                        return 'BANNED'
+                    if response.status in (401, 500):
                         continue
-                    cb = response_content[offset:]
+                    if response.status != 200 or len(response_content) < 40:
+                        return None
+                    _HTTP_REL_OVERRIDE[_ml_host] = rver
+                    got_ok = True
+                    break
+            if not got_ok:
+                return None
+            best = None
+            best_score = -1
+            best_off = 0
+            for offset in [0, 64, 48, 32, 80, 16, 128, 8, 96, 60, 56, 40, 24, 20, 12, 4]:
+                if offset >= len(response_content):
+                    continue
+                cb = response_content[offset:]
+                cand = None
+                try:
+                    cand = decode_protobuf_dict(cb)
+                except Exception:
                     cand = None
+                if not cand:
                     try:
-                        cand = decode_protobuf_dict(cb)
+                        c2 = decode_protobuf_2(cb)
+                        if c2:
+                            cand = {str(k): {'data': v} for k, v in c2.items()}
                     except Exception:
                         cand = None
-                    if not cand:
-                        try:
-                            c2 = decode_protobuf_2(cb)
-                            if c2:
-                                cand = {str(k): {bytes([_x ^ 83 for _x in [55, 50, 39, 50]]).decode('utf-8'): v} for k, v in c2.items()}
-                        except Exception:
-                            cand = None
-                    if not cand:
-                        continue
-                    keys = set(cand.keys())
-                    has_jwt = bytes([_x ^ 83 for _x in [107]]).decode('utf-8') in keys or 8 in keys
-                    has_url = bytes([_x ^ 83 for _x in [98, 99]]).decode('utf-8') in keys or 10 in keys
-                    score = len(cand) + (100 if has_jwt else 0) + (50 if has_url else 0)
-                    if score > best_score:
-                        best = cand
-                        best_score = score
-                        best_off = offset
-                    if has_jwt and has_url:
-                        break
-                if not best or (bytes([_x ^ 83 for _x in [107]]).decode('utf-8') not in best and 8 not in best):
-                    version_config_invalidate()
-                    return None
-                best['__RAW_HEX__'] = response_content.hex()
-                best['__OFFSET__'] = best_off
-                return best
+                if not cand:
+                    continue
+                keys = set(cand.keys())
+                has_jwt = '8' in keys or 8 in keys
+                has_url = '10' in keys or 10 in keys
+                score = len(cand) + (100 if has_jwt else 0) + (50 if has_url else 0)
+                if score > best_score:
+                    best = cand
+                    best_score = score
+                    best_off = offset
+                if has_jwt and has_url:
+                    break
+            if not best or ('8' not in best and 8 not in best):
+                version_config_invalidate()
+                return None
+            best['__RAW_HEX__'] = response_content.hex()
+            best['__OFFSET__'] = best_off
+            return best
     except Exception as e:
         print_error(f'MAJOR-LOGIN {e}')
         return None
 
 async def gl_get_login_data(payload, jwt_token, server_url, release_version):
-    url = f"{server_url.rstrip(bytes([_x ^ 83 for _x in [124]]).decode('utf-8'))}/GetLoginData"
-    _host = server_url.replace(bytes([_x ^ 83 for _x in [59, 39, 39, 35, 32, 105, 124, 124]]).decode('utf-8'), '').replace(bytes([_x ^ 83 for _x in [59, 39, 39, 35, 105, 124, 124]]).decode('utf-8'), '').split(bytes([_x ^ 83 for _x in [124]]).decode('utf-8'))[0] or bytes([_x ^ 83 for _x in [48, 63, 58, 54, 61, 39, 49, 35, 125, 35, 35, 62, 50, 58, 61, 54, 48, 60, 60, 61, 52, 59, 57, 125, 48, 60, 62]]).decode('utf-8')
-    hdrs = {bytes([_x ^ 83 for _x in [27, 60, 32, 39]]).decode('utf-8'): _host, bytes([_x ^ 83 for _x in [18, 48, 48, 54, 35, 39]]).decode('utf-8'): bytes([_x ^ 83 for _x in [121, 124, 121]]).decode('utf-8'), bytes([_x ^ 83 for _x in [18, 48, 48, 54, 35, 39, 126, 22, 61, 48, 60, 55, 58, 61, 52]]).decode('utf-8'): bytes([_x ^ 83 for _x in [55, 54, 53, 63, 50, 39, 54, 127, 115, 52, 41, 58, 35]]).decode('utf-8'), bytes([_x ^ 83 for _x in [18, 38, 39, 59, 60, 33, 58, 41, 50, 39, 58, 60, 61]]).decode('utf-8'): f'Bearer {jwt_token}', bytes([_x ^ 83 for _x in [16, 60, 61, 39, 54, 61, 39, 126, 7, 42, 35, 54]]).decode('utf-8'): bytes([_x ^ 83 for _x in [50, 35, 35, 63, 58, 48, 50, 39, 58, 60, 61, 124, 43, 126, 36, 36, 36, 126, 53, 60, 33, 62, 126, 38, 33, 63, 54, 61, 48, 60, 55, 54, 55]]).decode('utf-8'), bytes([_x ^ 83 for _x in [1, 54, 63, 54, 50, 32, 54, 5, 54, 33, 32, 58, 60, 61]]).decode('utf-8'): f'{release_version}', bytes([_x ^ 83 for _x in [6, 32, 54, 33, 126, 18, 52, 54, 61, 39]]).decode('utf-8'): bytes([_x ^ 83 for _x in [6, 61, 58, 39, 42, 3, 63, 50, 42, 54, 33, 124, 97, 99, 98, 107, 125, 103, 125, 98, 97, 53, 98, 115, 123, 6, 61, 58, 39, 42, 4, 54, 49, 1, 54, 34, 38, 54, 32, 39, 124, 98, 125, 99, 127, 115, 63, 58, 49, 48, 38, 33, 63, 124, 107, 125, 102, 125, 99, 126, 23, 22, 5, 122]]).decode('utf-8'), bytes([_x ^ 83 for _x in [11, 126, 20, 18]]).decode('utf-8'): bytes([_x ^ 83 for _x in [37, 98, 115, 98]]).decode('utf-8'), bytes([_x ^ 83 for _x in [11, 126, 20, 18, 126, 0, 5]]).decode('utf-8'): str(int(time.time())), bytes([_x ^ 83 for _x in [11, 126, 6, 61, 58, 39, 42, 126, 5, 54, 33, 32, 58, 60, 61]]).decode('utf-8'): bytes([_x ^ 83 for _x in [97, 99, 98, 107, 125, 103, 125, 98, 97, 53, 98]]).decode('utf-8')}
+    url = f"{server_url.rstrip('/')}/GetLoginData"
+    _host = server_url.replace('https://', '').replace('http://', '').split('/')[0] or 'clientbp.ppmainecoonghj.com'
     try:
         import aiohttp, ssl
         ssl_ctx = ssl.create_default_context()
@@ -1468,53 +1617,68 @@ async def gl_get_login_data(payload, jwt_token, server_url, release_version):
         ssl_ctx.verify_mode = ssl.CERT_NONE
         conn = aiohttp.TCPConnector(family=socket.AF_INET, ssl=ssl_ctx)
         async with aiohttp.ClientSession(connector=conn, timeout=aiohttp.ClientTimeout(total=10)) as s:
-            async with s.post(url, headers=hdrs, data=payload) as r:
-                if r.status != 200:
-                    return None
-                content = await r.read()
-                for off in [0, 64, 48, 32, 80, 16, 128, 8, 96]:
-                    if off >= len(content):
+            for rver in _http_rel_candidates(release_version, _host):
+                hdrs = {'Host': _host, 'Accept': '*/*', 'Accept-Encoding': 'deflate, gzip', 'Authorization': f'Bearer {jwt_token}', 'Content-Type': 'application/x-www-form-urlencoded', 'ReleaseVersion': rver, 'User-Agent': 'UnityPlayer/2018.4.12f1 (UnityWebRequest/1.0, libcurl/8.5.0-DEV)', 'X-GA': 'v1 1', 'X-GA-SV': str(int(time.time())), 'X-Unity-Version': '2018.4.12f1'}
+                async with s.post(url, headers=hdrs, data=payload) as r:
+                    if r.status in (401, 500):
                         continue
-                    try:
-                        from protobuf_decoder.protobuf_decoder import Parser
-                        c = {str(f.id): f for f in Parser().parse(content[off:])}
-                        if c and len(c) >= 3:
-                            return c
-                    except Exception:
-                        pass
+                    if r.status != 200:
+                        return None
+                    _HTTP_REL_OVERRIDE[_host] = rver
+                    content = await r.read()
+                    for off in [0, 64, 48, 32, 80, 16, 128, 8, 96]:
+                        if off >= len(content):
+                            continue
+                        try:
+                            from protobuf_decoder.protobuf_decoder import Parser
+                            c = {str(f.id): f for f in Parser().parse(content[off:])}
+                            if c and len(c) >= 3:
+                                return c
+                        except Exception:
+                            pass
+                    return None
         return None
     except Exception:
         return None
 
 def _check_majorlogin_ban(proto, raw_bytes: bytes=b'') -> bool:
     _BAN_STATUS = {2, 3, 8, 9, 10, 14, 15}
-    status = getattr(proto, bytes([_x ^ 83 for _x in [32, 39, 50, 39, 38, 32]]).decode('utf-8'), None) or getattr(proto, bytes([_x ^ 83 for _x in [54, 33, 33, 60, 33, 12, 48, 60, 55, 54]]).decode('utf-8'), None)
+    status = getattr(proto, 'status', None) or getattr(proto, 'error_code', None)
     if status in _BAN_STATUS:
         return True
-    _BAN_WORDS = (bytes([_x ^ 83 for _x in [35, 33, 60, 39, 54, 48, 39, 58, 60, 61, 115, 49, 42, 35, 50, 32, 32]]).decode('utf-8'), bytes([_x ^ 83 for _x in [49, 50, 61]]).decode('utf-8'), bytes([_x ^ 83 for _x in [32, 38, 32, 35, 54, 61, 55]]).decode('utf-8'), bytes([_x ^ 83 for _x in [53, 33, 60, 41, 54, 61]]).decode('utf-8'), bytes([_x ^ 83 for _x in [39, 54, 33, 62, 58, 61, 50, 39]]).decode('utf-8'), bytes([_x ^ 83 for _x in [49, 63, 60, 48, 56]]).decode('utf-8'), bytes([_x ^ 83 for _x in [55, 58, 32, 50, 49, 63, 54, 55]]).decode('utf-8'), bytes([_x ^ 83 for _x in [33, 54, 32, 39, 33, 58, 48, 39, 54, 55]]).decode('utf-8'))
-    msg = str(getattr(proto, bytes([_x ^ 83 for _x in [54, 33, 33, 60, 33, 12, 62, 32, 52]]).decode('utf-8'), '') or getattr(proto, bytes([_x ^ 83 for _x in [62, 32, 52]]).decode('utf-8'), '') or '').lower()
+    _BAN_WORDS = ('protection bypass', 'ban', 'suspend', 'frozen', 'terminat', 'block', 'disabled', 'restricted', 'abnormal data', 'abnormal_game_client')
+    msg = str(getattr(proto, 'error_msg', '') or getattr(proto, 'msg', '') or '').lower()
     if any((w in msg for w in _BAN_WORDS)):
         return True
     if raw_bytes:
-        low_raw = raw_bytes.decode(bytes([_x ^ 83 for _x in [63, 50, 39, 58, 61, 98]]).decode('utf-8'), errors=bytes([_x ^ 83 for _x in [58, 52, 61, 60, 33, 54]]).decode('utf-8')).lower()
-        if any((w in low_raw for w in (bytes([_x ^ 83 for _x in [35, 33, 60, 39, 54, 48, 39, 58, 60, 61, 115, 49, 42, 35, 50, 32, 32]]).decode('utf-8'), bytes([_x ^ 83 for _x in [32, 38, 32, 35, 54, 61, 55, 54, 55]]).decode('utf-8'), bytes([_x ^ 83 for _x in [50, 48, 48, 60, 38, 61, 39, 115, 49, 50, 61, 61, 54, 55]]).decode('utf-8'), bytes([_x ^ 83 for _x in [53, 33, 60, 41, 54, 61]]).decode('utf-8')))):
+        low_raw = raw_bytes.decode('latin1', errors='ignore').lower()
+        if any((w in low_raw for w in ('protection bypass', 'suspended', 'account banned', 'frozen', 'abnormal data', 'abnormal_game_client'))):
             return True
     return False
 
 async def send_majorlogin(data, release_version, server_url):
     try:
-        url = f'{server_url}MajorLogin' if server_url.endswith(bytes([_x ^ 83 for _x in [124]]).decode('utf-8')) else f'{server_url}/MajorLogin'
-        hdrs = headers.copy()
-        hdrs['ReleaseVersion'] = str(release_version)
-        hdrs['X-GA-SV'] = str(int(time.time()))
-        hdrs['Host'] = bytes([_x ^ 83 for _x in [63, 60, 52, 58, 61, 49, 35, 125, 35, 35, 62, 50, 58, 61, 54, 48, 60, 60, 61, 52, 59, 57, 125, 48, 60, 62]]).decode('utf-8')
-        r = await client.post(url, headers=hdrs, data=data)
-        if r.status_code != 200:
-            print_error(f'[MAJORLOGIN] HTTP {r.status_code}')
+        url = f'{server_url}MajorLogin' if server_url.endswith('/') else f'{server_url}/MajorLogin'
+        from urllib.parse import urlparse as _urlp
+        _ml_host = _urlp(url).hostname or 'loginbp.ppmainecoonghj.com'
+        r = None
+        for rver in _http_rel_candidates(release_version, _ml_host):
+            hdrs = headers.copy()
+            hdrs['ReleaseVersion'] = rver
+            hdrs['X-GA-SV'] = str(int(time.time()))
+            hdrs['Host'] = _ml_host
+            r = await client.post(url, headers=hdrs, data=data)
+            if r.status_code == 200:
+                _HTTP_REL_OVERRIDE[_ml_host] = rver
+                break
+            if r.status_code not in (401, 500) and 'PROTOCOL_NOT_AVAILABLE' not in (r.text or ''):
+                break
+        if r is None or r.status_code != 200:
+            print_error(f"[MAJORLOGIN] HTTP {getattr(r, 'status_code', '?')}")
             return None
         c = r.content
         if _check_majorlogin_ban(None, c):
-            return bytes([_x ^ 83 for _x in [17, 18, 29, 29, 22, 23]]).decode('utf-8')
+            return 'BANNED'
         if len(c) < 40:
             return None
         for off in [0, 64] + list(range(128)):
@@ -1522,7 +1686,7 @@ async def send_majorlogin(data, release_version, server_url):
                 m = thunderFF_pb2.MajorLoginRes()
                 m.ParseFromString(c[off:])
                 if _check_majorlogin_ban(m, c):
-                    return bytes([_x ^ 83 for _x in [17, 18, 29, 29, 22, 23]]).decode('utf-8')
+                    return 'BANNED'
                 if m.region and m.token:
                     return m
             except Exception:
@@ -1531,24 +1695,32 @@ async def send_majorlogin(data, release_version, server_url):
         return None
     except Exception as e:
         print_error(f'[MAJORLOGIN] {e}')
-        if bytes([_x ^ 83 for _x in [23, 54, 48, 60, 55, 54, 22, 33, 33, 60, 33]]).decode('utf-8') in repr(e):
+        if 'DecodeError' in repr(e):
             version_config_invalidate()
         return None
 
 async def send_getlogin(data, base_url, token, release_version):
     try:
-        url = f"{base_url.rstrip(bytes([_x ^ 83 for _x in [124]]).decode('utf-8'))}/GetLoginData"
-        hdrs = headers.copy()
-        hdrs['ReleaseVersion'] = release_version
-        hdrs['X-GA-SV'] = str(int(time.time()))
-        hdrs['Authorization'] = f'Bearer {token}'
+        url = f"{base_url.rstrip('/')}/GetLoginData"
         try:
             from urllib.parse import urlparse as _urlp
-            hdrs['Host'] = _urlp(base_url).hostname or bytes([_x ^ 83 for _x in [48, 63, 58, 54, 61, 39, 49, 35, 125, 35, 35, 62, 50, 58, 61, 54, 48, 60, 60, 61, 52, 59, 57, 125, 48, 60, 62]]).decode('utf-8')
+            _gl_host = _urlp(base_url).hostname or 'clientbp.ppmainecoonghj.com'
         except Exception:
-            hdrs['Host'] = bytes([_x ^ 83 for _x in [48, 63, 58, 54, 61, 39, 49, 35, 125, 35, 35, 62, 50, 58, 61, 54, 48, 60, 60, 61, 52, 59, 57, 125, 48, 60, 62]]).decode('utf-8')
-        r = await client.post(url, headers=hdrs, data=data)
-        if r.status_code != 200:
+            _gl_host = 'clientbp.ppmainecoonghj.com'
+        r = None
+        for rver in _http_rel_candidates(release_version, _gl_host):
+            hdrs = headers.copy()
+            hdrs['ReleaseVersion'] = rver
+            hdrs['X-GA-SV'] = str(int(time.time()))
+            hdrs['Authorization'] = f'Bearer {token}'
+            hdrs['Host'] = _gl_host
+            r = await client.post(url, headers=hdrs, data=data)
+            if r.status_code == 200:
+                _HTTP_REL_OVERRIDE[_gl_host] = rver
+                break
+            if r.status_code not in (401, 500) and 'PROTOCOL_NOT_AVAILABLE' not in (r.text or ''):
+                break
+        if r is None or r.status_code != 200:
             return None
         c = r.content
         rp = thunderFF_pb2.GetLoginDataRes()
@@ -1573,7 +1745,7 @@ async def send_getlogin(data, base_url, token, release_version):
         try:
             man = _decode_proto_manual(c)
             if man:
-                dd = {str(k): {bytes([_x ^ 83 for _x in [55, 50, 39, 50]]).decode('utf-8'): v} for k, v in man.items()}
+                dd = {str(k): {'data': v} for k, v in man.items()}
             else:
                 parsed = Parser().parse(c.hex())
                 dd = await parse_results(parsed)
@@ -1590,11 +1762,19 @@ async def send_ping(account_id, token, release_version, ping_url=None):
         except Exception:
             acc = 0
         now_ms = int(time.time() * 1000)
-        payload = struct.pack(bytes([_x ^ 83 for _x in [111, 2]]).decode('utf-8'), acc & 18446744073709551615) + struct.pack(bytes([_x ^ 83 for _x in [111, 2]]).decode('utf-8'), now_ms & 18446744073709551615)
+        payload = struct.pack('<Q', acc & 18446744073709551615) + struct.pack('<Q', now_ms & 18446744073709551615)
         req_id = secrets.token_urlsafe(18)[:22]
-        hdrs = {bytes([_x ^ 83 for _x in [50, 48, 48, 54, 35, 39]]).decode('utf-8'): bytes([_x ^ 83 for _x in [121, 124, 121]]).decode('utf-8'), bytes([_x ^ 83 for _x in [50, 48, 48, 54, 35, 39, 126, 54, 61, 48, 60, 55, 58, 61, 52]]).decode('utf-8'): bytes([_x ^ 83 for _x in [55, 54, 53, 63, 50, 39, 54, 127, 115, 52, 41, 58, 35]]).decode('utf-8'), bytes([_x ^ 83 for _x in [50, 38, 39, 59, 60, 33, 58, 41, 50, 39, 58, 60, 61]]).decode('utf-8'): f'Bearer {token}', bytes([_x ^ 83 for _x in [48, 60, 61, 39, 54, 61, 39, 126, 39, 42, 35, 54]]).decode('utf-8'): bytes([_x ^ 83 for _x in [50, 35, 35, 63, 58, 48, 50, 39, 58, 60, 61, 124, 43, 126, 36, 36, 36, 126, 53, 60, 33, 62, 126, 38, 33, 63, 54, 61, 48, 60, 55, 54, 55]]).decode('utf-8'), bytes([_x ^ 83 for _x in [33, 54, 63, 54, 50, 32, 54, 37, 54, 33, 32, 58, 60, 61]]).decode('utf-8'): release_version, bytes([_x ^ 83 for _x in [38, 32, 54, 33, 126, 50, 52, 54, 61, 39]]).decode('utf-8'): bytes([_x ^ 83 for _x in [6, 61, 58, 39, 42, 3, 63, 50, 42, 54, 33, 124, 97, 99, 98, 107, 125, 103, 125, 98, 97, 53, 98, 115, 123, 6, 61, 58, 39, 42, 4, 54, 49, 1, 54, 34, 38, 54, 32, 39, 124, 98, 125, 99, 127, 115, 63, 58, 49, 48, 38, 33, 63, 124, 107, 125, 102, 125, 99, 126, 23, 22, 5, 122]]).decode('utf-8'), bytes([_x ^ 83 for _x in [43, 126, 52, 50]]).decode('utf-8'): bytes([_x ^ 83 for _x in [37, 98, 115, 98]]).decode('utf-8'), bytes([_x ^ 83 for _x in [43, 126, 38, 61, 58, 39, 42, 126, 37, 54, 33, 32, 58, 60, 61]]).decode('utf-8'): bytes([_x ^ 83 for _x in [97, 99, 98, 107, 125, 103, 125, 98, 97, 53, 98]]).decode('utf-8')}
-        r = await client.post(str(ping_url or PING_URL), headers=hdrs, content=payload, timeout=PING_TIMEOUT)
-        return r.status_code == 200
+        _p_url = str(ping_url or PING_URL)
+        _p_host = _p_url.replace('https://', '').replace('http://', '').split('/')[0]
+        for rver in _http_rel_candidates(release_version, _p_host):
+            hdrs = {'accept': '*/*', 'accept-encoding': 'deflate, gzip', 'authorization': f'Bearer {token}', 'content-type': 'application/x-www-form-urlencoded', 'releaseversion': rver, 'user-agent': 'UnityPlayer/2018.4.12f1 (UnityWebRequest/1.0, libcurl/8.5.0-DEV)', 'x-ga': 'v1 1', 'x-unity-version': '2018.4.12f1'}
+            r = await client.post(_p_url, headers=hdrs, content=payload, timeout=PING_TIMEOUT)
+            if r.status_code == 200:
+                _HTTP_REL_OVERRIDE[_p_host] = rver
+                return True
+            if r.status_code not in (401, 500):
+                return False
+        return False
     except Exception:
         return False
 
@@ -1631,7 +1811,7 @@ async def build_tcp_startup_packet(account_id, token, server_time, key, iv, regi
             key = bytes.fromhex(key)
         except Exception:
             key = AES_KEY
-    elif isinstance(key, dict) and bytes([_x ^ 83 for _x in [12, 12, 49, 42, 39, 54, 32, 12, 59, 54, 43, 12, 12]]).decode('utf-8') in key:
+    elif isinstance(key, dict) and '__bytes_hex__' in key:
         try:
             key = bytes.fromhex(key['__bytes_hex__'])
         except Exception:
@@ -1643,7 +1823,7 @@ async def build_tcp_startup_packet(account_id, token, server_time, key, iv, regi
             iv = bytes.fromhex(iv)
         except Exception:
             iv = AES_IV
-    elif isinstance(iv, dict) and bytes([_x ^ 83 for _x in [12, 12, 49, 42, 39, 54, 32, 12, 59, 54, 43, 12, 12]]).decode('utf-8') in iv:
+    elif isinstance(iv, dict) and '__bytes_hex__' in iv:
         try:
             iv = bytes.fromhex(iv['__bytes_hex__'])
         except Exception:
@@ -1654,31 +1834,31 @@ async def build_tcp_startup_packet(account_id, token, server_time, key, iv, regi
     ts_hex = f'{int(server_time):08x}'
     enc = (await aes_encrypt(token.encode(), key, iv)).hex()
     enc_len = f'{len(enc) // 2:08x}'
-    reg = str(region).upper() if region else bytes([_x ^ 83 for _x in [17, 23]]).decode('utf-8')
-    if typ == bytes([_x ^ 83 for _x in [28, 61, 31, 58, 61, 54]]).decode('utf-8'):
-        pfx = bytes([_x ^ 83 for _x in [100, 97, 98, 106]]).decode('utf-8') if reg in (bytes([_x ^ 83 for _x in [26, 23]]).decode('utf-8'), bytes([_x ^ 83 for _x in [17, 23]]).decode('utf-8')) else bytes([_x ^ 83 for _x in [100, 97, 98, 103]]).decode('utf-8') if reg == bytes([_x ^ 83 for _x in [26, 29, 23]]).decode('utf-8') else bytes([_x ^ 83 for _x in [100, 97, 98, 102]]).decode('utf-8')
-        return f'{pfx}{uid_hex}{ts_hex}00000000{enc_len}{enc}'
-    pfx = bytes([_x ^ 83 for _x in [106, 97, 98, 106]]).decode('utf-8') if reg in (bytes([_x ^ 83 for _x in [26, 23]]).decode('utf-8'), bytes([_x ^ 83 for _x in [17, 23]]).decode('utf-8')) else bytes([_x ^ 83 for _x in [106, 97, 98, 103]]).decode('utf-8') if reg == bytes([_x ^ 83 for _x in [26, 29, 23]]).decode('utf-8') else bytes([_x ^ 83 for _x in [106, 97, 98, 102]]).decode('utf-8')
+    reg = str(region).upper() if region else 'BD'
+    if typ == 'OnLine':
+        pfx = '7319' if reg in ('ID', 'BD') else '7314' if reg == 'IND' else '7315'
+        return f'{pfx}{uid_hex}{ts_hex}00000000{ts_hex}{enc_len}{enc}'
+    pfx = '9219' if reg in ('ID', 'BD') else '9214' if reg == 'IND' else '9215'
     return f'{pfx}{uid_hex}{ts_hex}{enc_len}{enc}'
 
 async def send_keep_alive(region='BD'):
     try:
-        reg = str(region).upper() if region else bytes([_x ^ 83 for _x in [17, 23]]).decode('utf-8')
-        return bytes.fromhex(bytes([_x ^ 83 for _x in [99, 97, 98, 106]]).decode('utf-8') if reg in (bytes([_x ^ 83 for _x in [26, 23]]).decode('utf-8'), bytes([_x ^ 83 for _x in [17, 23]]).decode('utf-8')) else bytes([_x ^ 83 for _x in [99, 97, 98, 103]]).decode('utf-8') if reg == bytes([_x ^ 83 for _x in [26, 29, 23]]).decode('utf-8') else bytes([_x ^ 83 for _x in [99, 97, 98, 102]]).decode('utf-8'))
+        reg = str(region).upper() if region else 'BD'
+        return bytes.fromhex('0219' if reg in ('ID', 'BD') else '0214' if reg == 'IND' else '0215')
     except Exception:
-        return bytes.fromhex(bytes([_x ^ 83 for _x in [99, 97, 98, 106]]).decode('utf-8'))
-BR_HEX = '080112800a0a010110013a110a044944433110aa011a064555524f50453a100a044944433210311a064555524f504540014a0801090a0b1219202758016291090a8001303838463832424630324139363736373032303130313030303030303030303030303031363030303130303135303030323232463937454545304630303030303034363736323531343030303030303030303030303030303030303030303030303030303030303030303030303066663030303030303030636163666131366410241afb02735d5e571400024a775d45414d1a041b1c001f11010449715f4243481a001e1d071c1703004b1a4066785c524570735c51486775421b5c5a4c07504042685a63610816054e19025e75196001477c015165406370195f5547404e4550640103020f1304064863754268676c755f65576e40467e5f0a417a4701026d675d6e73670b1108495a4c6a0b78470b740065645e525a057258425f584a447d4e6759440c11044e7c596d7f4b625f7d04055a47505c4e1d6b5b4107447d7201057d7f0f14084e430457674f7e517d72015172415d027473577c4d615f79535256780911030f4d5e027a797f614165067806505d53777750475e75064257076500460817014e741e7e5078487e7a7c465e7669767153497064605a7376677773550d160148037e18675966787f4c42607a645f577e7b441b460776026b18685d0b110205490060020f70676175654674706671797f41067346677c4e06585e780f15074c57047b40517075415f6364027259674b5b0166407f7340600407770a22047a5d5c52300b3a0a167305067162727516134208312e3133302e3232480350015ae90403626253513635686e556f4e36416456324b796f566c636f477776484f624e56526c4d727073504b4f43654177616848494176795556497273743752737149734a7a786b3247525268377a2f637664626d504f6a73552f79626d38547a4c69586d2f474351696d494b53486833447955726f39515152756c34545350626d6d624b7949565937545671577059455372323646572f59624578507338514f706d317372785455736c30796a434144444d4f34616a654b615753366361496c554b4963797a494e396d52516f715277687939797257476d337a644345337a6a61436f492f5a585233656f65365a42647a64677654636b6b665733356e4d4c6a6a565072564b6433523172756174394e50514150724a5546627859696c4c5a3859707336654d5447666b6649793574666a526c314d4648706b51774c6373374439656378566c41636f374e664f6d2b30654756466c4434744478706771385533595973587645384842502f70666c767a737138316a32524f4d7857437556445442492f684735625462773166456e4249725162762b636144775147696f74554e316d4c4b77734379456f4766706746614251457645672b736a764c4c78704743334c304a5344532f74526169504354553344374e6249306547516651622f5a466f4c36455630775a324d6f583932414c572f5049752f56634663584e70596b356f7966326151416a536971486a2f363276354843644f525551303578754e6171795251625653704654303137655237675255636b4966366c6f447476342b514e4a4670766d74757077707774396a5a5974437a4b56743657726d6e36785837706658456251555434684f3758a201050803108703a201050804108103a20105080510c001a20105081d10cc01a2010408161078a20105080e10af01a201020815'
+        return bytes.fromhex('0219')
+BR_HEX = '12ff093a111a064555524f50450a044944433110aa013a101a064555524f50450a044944433210316290094207312e3133352e320a8001303838463832424630324139363736373032303130313030303030303030303030303031363030303130303135303030323232463937454545304630303030303034363736323531343030303030303030303030303030303030303030303030303030303030303030303030303066663030303030303030636163666131366410241afb02735d5e571400024a775d45414d1a041b1c001f11010449715f4243481a001e1d071c1703004b1a4066785c524570735c51486775421b5c5a4c07504042685a63610816054e19025e75196001477c015165406370195f5547404e4550640103020f1304064863754268676c755f65576e40467e5f0a417a4701026d675d6e73670b1108495a4c6a0b78470b740065645e525a057258425f584a447d4e6759440c11044e7c596d7f4b625f7d04055a47505c4e1d6b5b4107447d7201057d7f0f14084e430457674f7e517d72015172415d027473577c4d615f79535256780911030f4d5e027a797f614165067806505d53777750475e75064257076500460817014e741e7e5078487e7a7c465e7669767153497064605a7376677773550d160148037e18675966787f4c42607a645f577e7b441b460776026b18685d0b110205490060020f70676175654674706671797f41067346677c4e06585e780f15074c57047b40517075415f6364027259674b5b0166407f7340600407770a22047a5d5c52300b3a0a16730506716272751613480350015ae90403626253513635686e556f4e36416456324b796f566c636f477776484f624e56526c4d727073504b4f43654177616848494176795556497273743752737149734a7a786b3247525268377a2f637664626d504f6a73552f79626d38547a4c69586d2f474351696d494b53486833447955726f39515152756c34545350626d6d624b7949565937545671577059455372323646572f59624578507338514f706d317372785455736c30796a434144444d4f34616a654b615753366361496c554b4963797a494e396d52516f715277687939797257476d337a644345337a6a61436f492f5a585233656f65365a42647a64677654636b6b665733356e4d4c6a6a565072564b6433523172756174394e50514150724a5546627859696c4c5a3859707336654d5447666b6649793574666a526c314d4648706b51774c6373374439656378566c41636f374e664f6d2b30654756466c4434744478706771385533595973587645384842502f70666c767a737138316a32524f4d7857437556445442492f684735625462773166456e4249725162762b636144775147696f74554e316d4c4b77734379456f4766706746614251457645672b736a764c4c78704743334c304a5344532f74526169504354553344374e6249306547516651622f5a466f4c36455630775a324d6f583932414c572f5049752f56634663584e70596b356f7966326151416a536971486a2f363276354843644f525551303578754e6171795251625653704654303137655237675255636b4966366c6f447476342b514e4a4670766d74757077707774396a5a5974437a4b56743657726d6e36785837706658456251555434684f37580a0101100140014a0801090a0b121920275801a201050803108b03a201050804108803a20105080510c001a20105081d10cc01a2010408161078a20105080e10af01a2010208150801'
 
 async def start_game_battle_royale(region, client_version, writer, key, iv):
     packet = bytes.fromhex(BR_HEX)
     try:
         proto = CGU_X.StartMatch()
         proto.ParseFromString(packet)
-        if hasattr(proto.main, bytes([_x ^ 83 for _x in [33, 54, 52, 58, 60, 61, 12, 63, 58, 32, 39]]).decode('utf-8')) and len(proto.main.region_list) > 0:
+        if hasattr(proto.main, 'region_list') and len(proto.main.region_list) > 0:
             proto.main.region_list[0].region = region
             if len(proto.main.region_list) > 1:
                 proto.main.region_list[1].region = region
-        if hasattr(proto.main, bytes([_x ^ 83 for _x in [48, 63, 58, 54, 61, 39, 12, 37, 54, 33, 32, 58, 60, 61]]).decode('utf-8')):
+        if hasattr(proto.main, 'client_version'):
             proto.main.client_version.remote_version = client_version
         packet = proto.SerializeToString()
     except Exception:
@@ -1686,25 +1866,25 @@ async def start_game_battle_royale(region, client_version, writer, key, iv):
     enc = (await aes_encrypt(packet, key, iv)).hex()
     plen = len(enc) // 2
     hl = hex(plen)[2:]
-    hl = hl if len(hl) > 1 else bytes([_x ^ 83 for _x in [99]]).decode('utf-8') + hl
-    reg = str(region).upper() if region else bytes([_x ^ 83 for _x in [17, 23]]).decode('utf-8')
-    pfx = bytes([_x ^ 83 for _x in [99, 96, 98, 106, 99, 99]]).decode('utf-8') if reg in (bytes([_x ^ 83 for _x in [17, 23]]).decode('utf-8'), bytes([_x ^ 83 for _x in [26, 23]]).decode('utf-8')) else bytes([_x ^ 83 for _x in [99, 96, 98, 103, 99, 99]]).decode('utf-8') if reg == bytes([_x ^ 83 for _x in [26, 29, 23]]).decode('utf-8') else bytes([_x ^ 83 for _x in [99, 96, 98, 102, 99, 99]]).decode('utf-8')
-    final = pfx + bytes([_x ^ 83 for _x in [99]]).decode('utf-8') * (6 - len(hl)) + hl + enc
+    hl = hl if len(hl) > 1 else '0' + hl
+    reg = str(region).upper() if region else 'BD'
+    pfx = '031900' if reg in ('BD', 'ID') else '031400' if reg == 'IND' else '031500'
+    final = pfx + '0' * (6 - len(hl)) + hl + enc
     writer.write(bytes.fromhex(final))
     await writer.drain()
     print_info(f'[BR] search sent ({plen}B) R={reg}')
 
 def _udp_send(loop, sock_or_transport, data: bytes, addr):
-    if hasattr(sock_or_transport, bytes([_x ^ 83 for _x in [32, 54, 61, 55, 39, 60]]).decode('utf-8')) and (not isinstance(sock_or_transport, socket.socket)):
+    if hasattr(sock_or_transport, 'sendto') and not isinstance(sock_or_transport, socket.socket):
         sock_or_transport.sendto(data, addr)
         return None
     return loop.sock_sendto(sock_or_transport, data, addr)
 
 def _sync_has_ssan_zig(n):
-    z = n << 1 & 18446744073709551615
+    z = (n << 1) & 18446744073709551615
     out = bytearray()
     while z >= 128:
-        out.append(z & 127 | 128)
+        out.append((z & 127) | 128)
         z >>= 7
     out.append(z)
     return bytes(out)
@@ -1723,7 +1903,8 @@ def _uleb_raw(n):
             out.append(b)
             break
     return bytes(out)
-_ULEB_SMALL = tuple((_uleb_raw(i) for i in range(4096)))
+
+_ULEB_SMALL = tuple(_uleb_raw(i) for i in range(4096))
 
 def _sync_uleb_encode(n):
     if 0 <= n < 4096:
@@ -1738,7 +1919,7 @@ def _sync_zigzag_encode_signed(n):
         n = int(n)
     except Exception:
         n = 0
-    zz = n << 1 ^ n >> 63
+    zz = (n << 1) ^ (n >> 63)
     if zz < 0:
         zz = -zz
     out = bytearray()
@@ -1759,9 +1940,9 @@ def _sync_tea_enc(v0, v1, k0, k1, k2, k3):
     s = 0
     delta = _DELTA
     for _ in range(_ROUNDS):
-        s = s + delta & 4294967295
-        v0 = v0 + ((v1 << 4 & 4294967295) + k0 & 4294967295 ^ v1 + s & 4294967295 ^ (v1 >> 5) + k1 & 4294967295) & 4294967295
-        v1 = v1 + ((v0 << 4 & 4294967295) + k2 & 4294967295 ^ v0 + s & 4294967295 ^ (v0 >> 5) + k3 & 4294967295) & 4294967295
+        s = (s + delta) & 4294967295
+        v0 = (v0 + ((((v1 << 4) & 4294967295) + k0) & 4294967295 ^ (v1 + s) & 4294967295 ^ ((v1 >> 5) + k1) & 4294967295)) & 4294967295
+        v1 = (v1 + ((((v0 << 4) & 4294967295) + k2) & 4294967295 ^ (v0 + s) & 4294967295 ^ ((v0 >> 5) + k3) & 4294967295)) & 4294967295
     return (v0, v1)
 
 async def tea_enc(v0, v1, k0, k1, k2, k3):
@@ -1769,18 +1950,18 @@ async def tea_enc(v0, v1, k0, k1, k2, k3):
 
 def _sync_tea_dec(v0, v1, k0, k1, k2, k3):
     delta = _DELTA
-    s = delta * _ROUNDS & 4294967295
+    s = (delta * _ROUNDS) & 4294967295
     for _ in range(_ROUNDS):
-        v1 = v1 - ((v0 << 4 & 4294967295) + k2 & 4294967295 ^ v0 + s & 4294967295 ^ (v0 >> 5) + k3 & 4294967295) & 4294967295
-        v0 = v0 - ((v1 << 4 & 4294967295) + k0 & 4294967295 ^ v1 + s & 4294967295 ^ (v1 >> 5) + k1 & 4294967295) & 4294967295
-        s = s - delta & 4294967295
+        v1 = (v1 - ((((v0 << 4) & 4294967295) + k2) & 4294967295 ^ (v0 + s) & 4294967295 ^ ((v0 >> 5) + k3) & 4294967295)) & 4294967295
+        v0 = (v0 - ((((v1 << 4) & 4294967295) + k0) & 4294967295 ^ (v1 + s) & 4294967295 ^ ((v1 >> 5) + k1) & 4294967295)) & 4294967295
+        s = (s - delta) & 4294967295
     return (v0, v1)
 
 async def tea_dec(v0, v1, k0, k1, k2, k3):
     return _sync_tea_dec(v0, v1, k0, k1, k2, k3)
 
 def _sync_tea_cbc_encrypt(padded, key_bytes):
-    k0, k1, k2, k3 = struct.unpack_from(bytes([_x ^ 83 for _x in [111, 103, 26]]).decode('utf-8'), key_bytes, 0)
+    k0, k1, k2, k3 = struct.unpack_from('<4I', key_bytes, 0)
     n = len(padded)
     out = bytearray(n)
     unpack_2I = struct.unpack_from
@@ -1791,27 +1972,27 @@ def _sync_tea_cbc_encrypt(padded, key_bytes):
     rounds = _ROUNDS
     M = 4294967295
     for i in range(0, n, 8):
-        p0, p1 = unpack_2I(bytes([_x ^ 83 for _x in [111, 97, 26]]).decode('utf-8'), padded, i)
+        p0, p1 = unpack_2I('<2I', padded, i)
         x0 = p0 ^ pc0
         x1 = p1 ^ pc1
-        v0, v1 = (x0, x1)
+        v0, v1 = x0, x1
         s = 0
         for _ in range(rounds):
-            s = s + delta & M
-            v0 = v0 + ((v1 << 4 & M) + k0 & M ^ v1 + s & M ^ (v1 >> 5) + k1 & M) & M
-            v1 = v1 + ((v0 << 4 & M) + k2 & M ^ v0 + s & M ^ (v0 >> 5) + k3 & M) & M
+            s = (s + delta) & M
+            v0 = (v0 + ((((v1 << 4) & M) + k0) & M ^ (v1 + s) & M ^ ((v1 >> 5) + k1) & M)) & M
+            v1 = (v1 + ((((v0 << 4) & M) + k2) & M ^ (v0 + s) & M ^ ((v0 >> 5) + k3) & M)) & M
         o0 = v0 ^ pi0
         o1 = v1 ^ pi1
-        pack_2I(bytes([_x ^ 83 for _x in [111, 97, 26]]).decode('utf-8'), out, i, o0, o1)
-        pc0, pc1 = (o0, o1)
-        pi0, pi1 = (x0, x1)
+        pack_2I('<2I', out, i, o0, o1)
+        pc0, pc1 = o0, o1
+        pi0, pi1 = x0, x1
     return bytes(out)
 
 async def tea_cbc_encrypt(padded, key_bytes):
     return _sync_tea_cbc_encrypt(padded, key_bytes)
 
 def _sync_tea_cbc_decrypt(body, key_bytes):
-    k0, k1, k2, k3 = struct.unpack_from(bytes([_x ^ 83 for _x in [111, 103, 26]]).decode('utf-8'), key_bytes, 0)
+    k0, k1, k2, k3 = struct.unpack_from('<4I', key_bytes, 0)
     n = len(body)
     out = bytearray(n)
     unpack_2I = struct.unpack_from
@@ -1821,19 +2002,19 @@ def _sync_tea_cbc_decrypt(body, key_bytes):
     delta = _DELTA
     rounds = _ROUNDS
     M = 4294967295
-    s_init = delta * rounds & M
+    s_init = (delta * rounds) & M
     for i in range(0, n, 8):
-        b0, b1 = unpack_2I(bytes([_x ^ 83 for _x in [111, 97, 26]]).decode('utf-8'), body, i)
+        b0, b1 = unpack_2I('<2I', body, i)
         v0 = b0 ^ pi0
         v1 = b1 ^ pi1
         s = s_init
         for _ in range(rounds):
-            v1 = v1 - ((v0 << 4 & M) + k2 & M ^ v0 + s & M ^ (v0 >> 5) + k3 & M) & M
-            v0 = v0 - ((v1 << 4 & M) + k0 & M ^ v1 + s & M ^ (v1 >> 5) + k1 & M) & M
-            s = s - delta & M
-        pack_2I(bytes([_x ^ 83 for _x in [111, 97, 26]]).decode('utf-8'), out, i, v0 ^ pc0, v1 ^ pc1)
-        pc0, pc1 = (b0, b1)
-        pi0, pi1 = (v0, v1)
+            v1 = (v1 - ((((v0 << 4) & M) + k2) & M ^ (v0 + s) & M ^ ((v0 >> 5) + k3) & M)) & M
+            v0 = (v0 - ((((v1 << 4) & M) + k0) & M ^ (v1 + s) & M ^ ((v1 >> 5) + k1) & M)) & M
+            s = (s - delta) & M
+        pack_2I('<2I', out, i, v0 ^ pc0, v1 ^ pc1)
+        pc0, pc1 = b0, b1
+        pi0, pi1 = v0, v1
     return bytes(out)
 
 async def tea_cbc_decrypt(body, key_bytes):
@@ -1860,11 +2041,11 @@ def _sync_encode_header(layout, so, cmd, oid, flags, length, k, v80):
         else:
             val = length
         if _FIELD_SIZES[code] == 1:
-            out.append(val & 255 ^ k)
+            out.append((val & 255) ^ k)
         else:
-            v = (val & 65535 ^ v80) & 65535
+            v = ((val & 65535) ^ v80) & 65535
             out.append(v & 255)
-            out.append(v >> 8 & 255)
+            out.append((v >> 8) & 255)
     return bytes(out)
 
 async def encode_header(layout, so, cmd, oid, flags, length, k, v80):
@@ -1874,7 +2055,7 @@ def _sync_crc7_buff(crc, buf):
     c = crc & 127
     tbl = CRC7_TABLE
     for b in buf:
-        c = tbl[(c << 1 ^ b) & 255]
+        c = tbl[((c << 1) ^ b) & 255]
     return c & 127
 
 async def crc7_buff(crc, buf):
@@ -1909,6 +2090,7 @@ def _sync_build_packet(msg_key, layout, so, cmd, oid, flags, content, key, encry
 
 async def build_packet(msg_key, layout, so, cmd, oid, flags, content, key, encrypted=True):
     return _sync_build_packet(msg_key, layout, so, cmd, oid, flags, content, key, encrypted=encrypted)
+
 _LAYOUT_CACHE: Dict[str, Tuple[list, list]] = {}
 
 def _sync_layouts_from_mask(mask):
@@ -1927,9 +2109,9 @@ async def layouts_from_mask(mask):
     return _sync_layouts_from_mask(mask)
 
 def _sync_build_hello_packet(text, key, layout):
-    data = text.encode(bytes([_x ^ 83 for _x in [38, 39, 53, 126, 107]]).decode('utf-8'))
+    data = text.encode('utf-8')
     if len(data) > 25:
-        raise ValueError(bytes([_x ^ 83 for _x in [39, 60, 60, 115, 63, 60, 61, 52]]).decode('utf-8'))
+        raise ValueError('too long')
     content = b'\x10\x00\x00\x00' + data + b'\x00' * (29 - 4 - len(data))
     k = key[0] if key else 10
     v80 = (k << 8 | k) & 65535
@@ -1950,19 +2132,19 @@ async def build_hello_packet(text, key, layout):
 def _sync_classify(frame):
     cmd = frame['cmd']
     name = MESSAGE_ID_TO_NAME.get(cmd, f'UNKNOWN_{cmd}')
-    if name == bytes([_x ^ 83 for _x in [6, 23, 3, 12, 27, 22, 31, 31, 28]]).decode('utf-8'):
-        return bytes([_x ^ 83 for _x in [27, 22, 31, 31, 28]]).decode('utf-8')
-    if name == bytes([_x ^ 83 for _x in [6, 23, 3, 12, 18, 16, 24]]).decode('utf-8'):
-        return bytes([_x ^ 83 for _x in [18, 16, 24]]).decode('utf-8')
-    if name == bytes([_x ^ 83 for _x in [6, 23, 3, 12, 3, 26, 29, 20]]).decode('utf-8'):
-        return bytes([_x ^ 83 for _x in [3, 26, 29, 20]]).decode('utf-8')
-    if name == bytes([_x ^ 83 for _x in [1, 6, 23, 3, 12, 25, 28, 26, 29, 12, 30, 18, 7, 16, 27]]).decode('utf-8'):
-        return bytes([_x ^ 83 for _x in [25, 28, 26, 29, 12, 30, 18, 7, 16, 27]]).decode('utf-8')
-    if name.startswith(bytes([_x ^ 83 for _x in [1, 6, 23, 3, 12]]).decode('utf-8')):
+    if name == 'UDP_HELLO':
+        return 'HELLO'
+    if name == 'UDP_ACK':
+        return 'ACK'
+    if name == 'UDP_PING':
+        return 'PING'
+    if name == 'RUDP_JOIN_MATCH':
+        return 'JOIN_MATCH'
+    if name.startswith('RUDP_'):
         return name
-    if name.startswith(bytes([_x ^ 83 for _x in [6, 23, 3, 12]]).decode('utf-8')):
+    if name.startswith('UDP_'):
         return name
-    return bytes([_x ^ 83 for _x in [23, 18, 7, 18]]).decode('utf-8')
+    return 'DATA'
 
 async def classify(frame):
     return _sync_classify(frame)
@@ -1970,24 +2152,26 @@ async def classify(frame):
 def _sync_reply_for(frame, key, mask, ack_key=104, ping_key=109, hello_key=91, ack_style='short'):
     _, nr = _sync_layouts_from_mask(mask)
     typ = _sync_classify(frame)
-    if typ == bytes([_x ^ 83 for _x in [27, 22, 31, 31, 28]]).decode('utf-8'):
-        if ack_style == bytes([_x ^ 83 for _x in [54, 48, 59, 60]]).decode('utf-8'):
+    if typ == 'HELLO':
+        if ack_style == 'echo':
             content = frame['content'] if frame['content'] else b'\x10\x00\x00\x00'
             return (typ, _sync_build_packet(hello_key, nr, 1, 1, None, 1, content, key))
         return (typ, _sync_build_packet(ack_key, nr, 0, 2, None, 1, b'\x01\x00', key))
-    if typ == bytes([_x ^ 83 for _x in [18, 16, 24]]).decode('utf-8'):
-        content = frame['content'] if frame['content'] else b'\x01\x00'
-        return (typ, _sync_build_packet(ack_key, nr, 0, 2, None, 1, content, key))
-    if typ == bytes([_x ^ 83 for _x in [3, 26, 29, 20]]).decode('utf-8'):
+    if typ == 'ACK':
+        return (typ, None)
+    if typ == 'PING':
         c = frame['content']
         counter = c[:4] if len(c) >= 4 else c
         return (typ, _sync_build_packet(ping_key, nr, 0, 3, None, 0, counter + b'\x00\x00\x00', key, encrypted=False))
-    if typ == bytes([_x ^ 83 for _x in [25, 28, 26, 29, 12, 30, 18, 7, 16, 27]]).decode('utf-8'):
-        return (typ, _sync_build_packet(ack_key, nr, 0, 2, None, 1, b'\x02\x00', key))
+    if typ == 'JOIN_MATCH':
+        oid = frame.get('orderId')
+        ack_val = ((int(oid) + 1) & 0xFFFF) if oid is not None else 2
+        return (typ, _sync_build_packet(ack_key, nr, 0, 2, None, 1, struct.pack('<H', ack_val), key))
     return (typ, None)
 
 async def reply_for(frame, key, mask, ack_key=104, ping_key=109, hello_key=91, ack_style='short'):
     return _sync_reply_for(frame, key, mask, ack_key=ack_key, ping_key=ping_key, hello_key=hello_key, ack_style=ack_style)
+
 _PROC_T0 = time.monotonic()
 
 async def keepalive_ping(sock, ip, port, key_bytes, mask, stop_event):
@@ -1997,8 +2181,8 @@ async def keepalive_ping(sock, ip, port, key_bytes, mask, stop_event):
     i = 0
     while not stop_event.is_set():
         pk = ping_keys[i % len(ping_keys)]
-        counter = int((time.monotonic() - _PROC_T0) * 1000) + 120000 & 4294967295
-        pkt = _sync_build_packet(pk, nr, 0, 3, None, 0, struct.pack(bytes([_x ^ 83 for _x in [111, 26]]).decode('utf-8'), counter) + b'\x00\x00', key_bytes, encrypted=False)
+        counter = (int((time.monotonic() - _PROC_T0) * 1000) + 120000) & 4294967295
+        pkt = _sync_build_packet(pk, nr, 0, 3, None, 0, struct.pack('<I', counter) + b'\x00\x00', key_bytes, encrypted=False)
         try:
             res = _udp_send(loop, sock, pkt, (ip, port))
             if res is not None:
@@ -2007,7 +2191,7 @@ async def keepalive_ping(sock, ip, port, key_bytes, mask, stop_event):
             pass
         i += 1
         try:
-            await asyncio.wait_for(stop_event.wait(), timeout=bypass_packet_jitter(3.0, 0.4))
+            await asyncio.wait_for(stop_event.wait(), timeout=bypass_packet_jitter(_adaptive_ping_interval(), 0.3))
         except asyncio.TimeoutError:
             pass
 
@@ -2019,7 +2203,7 @@ def _sync_try_header(buf, layout, k, v80):
         size = _FIELD_SIZES[code]
         if off + size > n:
             return None
-        out[_FIELD_NAMES[code]] = buf[off] ^ k if size == 1 else ((buf[off] | buf[off + 1] << 8) ^ v80) & 65535
+        out[_FIELD_NAMES[code]] = (buf[off] ^ k) if size == 1 else (((buf[off] | (buf[off + 1] << 8)) ^ v80) & 65535)
         off += size
     out['headerLen'] = off
     return out
@@ -2051,15 +2235,15 @@ def _sync_decode_packet(packet, key, mask=None, needed_cmds=None):
     candidates = []
     if mask:
         ru, nr = _sync_layouts_from_mask(mask)
-        layouts = ((bytes([_x ^ 83 for _x in [1, 6, 23, 3]]).decode('utf-8'), ru), (bytes([_x ^ 83 for _x in [61, 60, 61, 1, 6, 23, 3]]).decode('utf-8'), nr))
+        layouts = (('RUDP', ru), ('nonRUDP', nr))
     else:
-        layouts = [(bytes([_x ^ 83 for _x in [1, 6, 23, 3]]).decode('utf-8'), list(p)) for p in itertools.permutations([0, 1, 2, 3, 4])]
-        layouts += [(bytes([_x ^ 83 for _x in [61, 60, 61, 1, 6, 23, 3]]).decode('utf-8'), list(p)) for p in itertools.permutations([0, 1, 3, 4])]
+        layouts = [('RUDP', list(p)) for p in itertools.permutations([0, 1, 2, 3, 4])]
+        layouts += [('nonRUDP', list(p)) for p in itertools.permutations([0, 1, 3, 4])]
     for kind, layout in layouts:
         f = _sync_try_header(data, layout, k, v80)
         if not f:
             continue
-        if f['flags'] > 7 or f['sendOption'] > 7:
+        if f['flags'] > 31 or f['sendOption'] > 7:
             continue
         if f['flags'] & 4:
             if f['headerLen'] + 3 > n:
@@ -2073,13 +2257,18 @@ def _sync_decode_packet(packet, key, mask=None, needed_cmds=None):
         cmd = f['cmd']
         if needed_cmds is not None:
             if cmd not in needed_cmds:
-                return {bytes([_x ^ 83 for _x in [56, 58, 61, 55]]).decode('utf-8'): kind, bytes([_x ^ 83 for _x in [63, 50, 42, 60, 38, 39]]).decode('utf-8'): layout, bytes([_x ^ 83 for _x in [59, 54, 50, 55, 54, 33, 31, 54, 61]]).decode('utf-8'): hdr_len, bytes([_x ^ 83 for _x in [62, 32, 52, 24, 54, 42]]).decode('utf-8'): data[0], bytes([_x ^ 83 for _x in [48, 62, 55]]).decode('utf-8'): cmd, bytes([_x ^ 83 for _x in [53, 63, 50, 52, 32]]).decode('utf-8'): f['flags'], bytes([_x ^ 83 for _x in [32, 54, 61, 55, 28, 35, 39, 58, 60, 61]]).decode('utf-8'): f['sendOption'], bytes([_x ^ 83 for _x in [60, 33, 55, 54, 33, 26, 55]]).decode('utf-8'): f.get(bytes([_x ^ 83 for _x in [60, 33, 55, 54, 33, 26, 55]]).decode('utf-8')), bytes([_x ^ 83 for _x in [63, 54, 61, 52, 39, 59]]).decode('utf-8'): f['length'], bytes([_x ^ 83 for _x in [48, 60, 61, 39, 54, 61, 39]]).decode('utf-8'): b'', bytes([_x ^ 83 for _x in [48, 33, 48, 28, 56]]).decode('utf-8'): True, bytes([_x ^ 83 for _x in [32, 48, 60, 33, 54]]).decode('utf-8'): 2, bytes([_x ^ 83 for _x in [39, 60, 39, 50, 63]]).decode('utf-8'): n}
-            if cmd == MSG_PLAYER_STATE_SYNC and (not f['flags'] & 1):
+                if cmd in (4, 5, 103, 407, 3500):
+                    if crc_ok is None:
+                        crc_ok = (data[1] & 127) == _sync_crc7_buff(0, memoryview(data)[2:])
+                    if not crc_ok:
+                        continue
+                return {'kind': kind, 'layout': layout, 'headerLen': hdr_len, 'msgKey': data[0], 'cmd': cmd, 'flags': f['flags'], 'sendOption': f['sendOption'], 'orderId': f.get('orderId'), 'length': f['length'], 'content': b'', 'crcOk': True if crc_ok is None else crc_ok, 'score': 2, 'total': n}
+            if cmd in (MSG_PLAYER_STATE_SYNC, 2001, 20001) and not (f['flags'] & 17):
                 flen = f['length']
                 if flen < 16 or data[hdr_len] != 0 or data[hdr_len + 1] != 2:
-                    return {bytes([_x ^ 83 for _x in [56, 58, 61, 55]]).decode('utf-8'): kind, bytes([_x ^ 83 for _x in [63, 50, 42, 60, 38, 39]]).decode('utf-8'): layout, bytes([_x ^ 83 for _x in [59, 54, 50, 55, 54, 33, 31, 54, 61]]).decode('utf-8'): hdr_len, bytes([_x ^ 83 for _x in [62, 32, 52, 24, 54, 42]]).decode('utf-8'): data[0], bytes([_x ^ 83 for _x in [48, 62, 55]]).decode('utf-8'): cmd, bytes([_x ^ 83 for _x in [53, 63, 50, 52, 32]]).decode('utf-8'): f['flags'], bytes([_x ^ 83 for _x in [32, 54, 61, 55, 28, 35, 39, 58, 60, 61]]).decode('utf-8'): f['sendOption'], bytes([_x ^ 83 for _x in [60, 33, 55, 54, 33, 26, 55]]).decode('utf-8'): f.get(bytes([_x ^ 83 for _x in [60, 33, 55, 54, 33, 26, 55]]).decode('utf-8')), bytes([_x ^ 83 for _x in [63, 54, 61, 52, 39, 59]]).decode('utf-8'): flen, bytes([_x ^ 83 for _x in [48, 60, 61, 39, 54, 61, 39]]).decode('utf-8'): b'', bytes([_x ^ 83 for _x in [48, 33, 48, 28, 56]]).decode('utf-8'): True, bytes([_x ^ 83 for _x in [32, 48, 60, 33, 54]]).decode('utf-8'): 2, bytes([_x ^ 83 for _x in [39, 60, 39, 50, 63]]).decode('utf-8'): n}
+                    return {'kind': kind, 'layout': layout, 'headerLen': hdr_len, 'msgKey': data[0], 'cmd': cmd, 'flags': f['flags'], 'sendOption': f['sendOption'], 'orderId': f.get('orderId'), 'length': flen, 'content': b'', 'crcOk': True, 'score': 2, 'total': n}
         if crc_ok is None:
-            crc_ok = data[1] & 127 == _sync_crc7_buff(0, memoryview(data)[2:])
+            crc_ok = (data[1] & 127) == _sync_crc7_buff(0, memoryview(data)[2:])
         body = data[hdr_len:hdr_len + f['length']]
         if f['flags'] & 1:
             if needed_cmds is not None and cmd not in needed_cmds:
@@ -2094,7 +2283,7 @@ def _sync_decode_packet(packet, key, mask=None, needed_cmds=None):
         else:
             content = body
         score = (1 if crc_ok else 0) + (1 if content is not None else 0)
-        cand = {bytes([_x ^ 83 for _x in [56, 58, 61, 55]]).decode('utf-8'): kind, bytes([_x ^ 83 for _x in [63, 50, 42, 60, 38, 39]]).decode('utf-8'): layout, bytes([_x ^ 83 for _x in [59, 54, 50, 55, 54, 33, 31, 54, 61]]).decode('utf-8'): hdr_len, bytes([_x ^ 83 for _x in [62, 32, 52, 24, 54, 42]]).decode('utf-8'): data[0], bytes([_x ^ 83 for _x in [48, 62, 55]]).decode('utf-8'): cmd, bytes([_x ^ 83 for _x in [53, 63, 50, 52, 32]]).decode('utf-8'): f['flags'], bytes([_x ^ 83 for _x in [32, 54, 61, 55, 28, 35, 39, 58, 60, 61]]).decode('utf-8'): f['sendOption'], bytes([_x ^ 83 for _x in [60, 33, 55, 54, 33, 26, 55]]).decode('utf-8'): f.get(bytes([_x ^ 83 for _x in [60, 33, 55, 54, 33, 26, 55]]).decode('utf-8')), bytes([_x ^ 83 for _x in [63, 54, 61, 52, 39, 59]]).decode('utf-8'): f['length'], bytes([_x ^ 83 for _x in [48, 60, 61, 39, 54, 61, 39]]).decode('utf-8'): content, bytes([_x ^ 83 for _x in [48, 33, 48, 28, 56]]).decode('utf-8'): crc_ok, bytes([_x ^ 83 for _x in [32, 48, 60, 33, 54]]).decode('utf-8'): score, bytes([_x ^ 83 for _x in [39, 60, 39, 50, 63]]).decode('utf-8'): n}
+        cand = {'kind': kind, 'layout': layout, 'headerLen': hdr_len, 'msgKey': data[0], 'cmd': cmd, 'flags': f['flags'], 'sendOption': f['sendOption'], 'orderId': f.get('orderId'), 'length': f['length'], 'content': content, 'crcOk': crc_ok, 'score': score, 'total': n}
         if mask and crc_ok:
             return cand
         candidates.append(cand)
@@ -2107,37 +2296,60 @@ def _sync_decode_packet(packet, key, mask=None, needed_cmds=None):
 async def decode_packet(packet, key, mask=None):
     return _sync_decode_packet(packet, key, mask=mask)
 
-async def build_match_startup_packets(token, udp_key, match_code, account_id, block_val, server_ip='', region='ID', client_version='1.132.21', client_version_code='2019121229', access_token='', mode_id=BR_MODE_ID, map_id=BR_MAP_ID, client_launch_ticks=None):
+_OB56_JOIN_PREPARE_EXT_HEX = (
+    '00800161313166373466306437643664333662336337306532333632346165663439323538333832346133333430353566666139613638393061353263303637313461f005'
+    '21deff2ef63d2f50cee5572bedf6bee09ab931086cfa78683cc9f1846c5fca65e80f42688484edf8e38eb4f66a1867c2cff711cb67dddf83305e1d9e30c41bee6bd4a651'
+    'a82261e54c182a456c88e4feffeb2d262310b654b1a952fb91310d81eac5d8f1dda266806c06d090f9e0a00223356666da52cbf74bb5931f3b4397da632155108224764468'
+    'ff8976337ac498588aa3f3a0eb39b5709ab985b9fb0254894ea898d24cc3f387edccbe2b6c5a3493b6727aa8fca8d4b629c0f9893a68ecf26a9dc259c11fa66c54db7a5c74'
+    '491845452adac03bdf50f7543b1df60a6258e65e975f195c0a71a5a4946f3d678a443df88069774e006328ffd132bc5c1a0ab1cfe7ca5f75d0081bd1222949117dd6cda0fd23'
+    'f6bb2b5e93c8a63e9a74e4d78f1b1c70fd079f682331e064332b05bebe14723045c7101941b6c963e96f16348ae1f7a947d567c0bf2ce952fd8ad9f2d431e8e02c68edec5ac3'
+    '914c29d6f570d2bc85f8c8f2be12b905b9e7c7f44b2bfc6a7f54748cbe69'
+)
+
+async def build_match_startup_packets(token, udp_key, match_code, account_id, block_val, server_ip='', region='ID', client_version='1.135.3', client_version_code='2019121489', access_token='', mode_id=BR_MODE_ID, map_id=BR_MAP_ID, client_launch_ticks=None):
     token = token.strip()
     udp_key = bytes.fromhex(udp_key)
     match_code = [int(ch) for ch in str(match_code).strip()]
-    thunder_jwt = token[:660] if len(token) > 660 else token
-    sharma_jwt = token[660:] if len(token) > 660 else ''
+    _is_ob56 = str(client_version or '').startswith('1.135') or str(client_version_code or '') == '2019121489' or len(token) > 1060
+    _split = 1060 if _is_ob56 else 660
+    _cvc = str(client_version_code or ('2019121489' if _is_ob56 else '2019121229'))
+    if not _is_ob56 and _cvc == '2019121489':
+        _cvc = '2019121229'
+    thunder_jwt = token[:_split] if len(token) > _split else token
+    sharma_jwt = token[_split:] if len(token) > _split else ''
     eth = thunder_jwt.encode() if isinstance(thunder_jwt, str) else thunder_jwt
     esh = sharma_jwt.encode() if isinstance(sharma_jwt, str) else sharma_jwt
-    garena420 = _sync_has_ssan_zig(len(eth)) + eth
-    reg = str(region).upper() if region else bytes([_x ^ 83 for _x in [26, 23]]).decode('utf-8')
+    garena420 = _sync_has_ssan_zig(len(eth)) + eth + (b'\x00\x00' if _is_ob56 else b'')
+    reg = str(region).upper() if region else 'ID'
     if client_launch_ticks is None:
         client_launch_ticks = int((time.time() - random.uniform(25.0, 90.0)) * 10000000) + 621355968000000000
-    csoversea_block = bytes.fromhex('ca0163736f7665727365612e7374726f6e67686f6c642e66726565666972656d6f62696c652e636f6d3b302e302e302e303b33342e3132362e37362e34353b33342e38372e3137372e31343b33342e38372e3137302e3233303b33352e3138352e3138332e3537000000000000010000000000000000000000000100000000000100000000030200') + _sync_has_ssan_zig(int(client_launch_ticks)) + b'\x02\x00'
-    mid = bytes.fromhex(bytes([_x ^ 83 for _x in [99, 99, 99, 99, 99, 99, 99, 99, 99, 98, 99, 98, 99, 98, 99, 98, 99, 96, 99, 98, 99, 98]]).decode('utf-8')) + _sync_has_ssan_zig(len(reg)) + reg.encode()
-    mid += bytes.fromhex(bytes([_x ^ 83 for _x in [99, 99, 99, 98, 99, 96, 99, 99, 99, 98, 99, 99, 99, 99, 99, 103]]).decode('utf-8'))
+    if _is_ob56:
+        csoversea_block = bytes.fromhex('ca0163736f7665727365612e7374726f6e67686f6c642e66726565666972656d6f62696c652e636f6d3b302e302e302e303b33342e3132362e37362e34353b33342e38372e3137372e31343b33342e38372e3137302e3233303b33352e3138352e3138332e353700000000000001000000000000000000000000010000ae0600000000020000030200') + _sync_has_ssan_zig(int(client_launch_ticks)) + b'\x02\x00'
+        mid = bytes.fromhex('0000000001010102030101') + _sync_has_ssan_zig(len(reg)) + reg.encode()
+    else:
+        csoversea_block = bytes.fromhex('ca0163736f7665727365612e7374726f6e67686f6c642e66726565666972656d6f62696c652e636f6d3b302e302e302e303b33342e3132362e37362e34353b33342e38372e3137372e31343b33342e38372e3137302e3233303b33352e3138352e3138332e3537000000000000010000000000000000000000000100000000000100000000030200') + _sync_has_ssan_zig(int(client_launch_ticks)) + b'\x02\x00'
+        mid = bytes.fromhex('0000000001010101030101') + _sync_has_ssan_zig(len(reg)) + reg.encode()
+    mid += bytes.fromhex('0001030001000004')
     mid += _sync_has_ssan_zig(len(client_version)) + client_version.encode()
-    mid += _sync_has_ssan_zig(len(client_version_code)) + client_version_code.encode()
+    mid += _sync_has_ssan_zig(len(_cvc)) + _cvc.encode()
     mid += csoversea_block
-    clean_ip = server_ip.split(bytes([_x ^ 83 for _x in [105]]).decode('utf-8'))[0] if server_ip else bytes([_x ^ 83 for _x in [99, 125, 99, 125, 99, 125, 99]]).decode('utf-8')
+    clean_ip = server_ip.split(':')[0] if server_ip else '0.0.0.0'
     mid += _sync_has_ssan_zig(len(clean_ip)) + clean_ip.encode()
-    if access_token:
+    if access_token and not _is_ob56:
         clean_acc = access_token.strip()
         mid += _sync_has_ssan_zig(len(clean_acc)) + clean_acc.encode()
     mid += _sync_has_ssan_zig(len(esh)) + esh
     tg = _sync_uleb_encode(int(account_id)) + _sync_uleb_encode(int(block_val)) + _sync_uleb_encode(1) + _sync_uleb_encode(int(mode_id)) + _sync_uleb_encode(int(block_val)) + _sync_uleb_encode(int(map_id)) + mid
     process = _sync_sv_frame(94, match_code, 2, 447, 0, 1, garena420, udp_key)
+    if _is_ob56:
+        process_ext = _sync_sv_frame(95, match_code, 2, 447, 1, 1, bytes.fromhex(_OB56_JOIN_PREPARE_EXT_HEX), udp_key)
+        loading = _sync_sv_frame(90, match_code, 2, 448, 2, 1, tg, udp_key)
+        return (f'{process.hex()}|{process_ext.hex()}', loading.hex())
     loading = _sync_sv_frame(90, match_code, 2, 448, 1, 1, tg, udp_key)
     return (process.hex(), loading.hex())
 
 async def build_movement_packet_2001(key_bytes, msg_key, player_state, x, y, z, tick, counter, move_state, account_uid, room_code, phase='arena'):
-    if phase == bytes([_x ^ 83 for _x in [52, 50, 62, 54]]).decode('utf-8'):
+    if phase == 'game':
         TAIL = b'\x00' * 7 + b'\x93\xca\xd5\xf9\x0b' + b'\x8e\xfe\xfc\xf7\x0b' + b'\xf4\xe0\xfe\xf7\x03' + b'\x00\x00'
     else:
         TAIL = b'\x00' * 7 + b'\xbd\xb6\xe1\xf3\x03' + b'\x00' + b'\xc4\xb6\xe1\xfb\x0b' + b'\x00\x00'
@@ -2160,14 +2372,14 @@ async def build_movement_packet_2001(key_bytes, msg_key, player_state, x, y, z, 
     h.append(msg_key & 255)
     h.append(0)
     h.append(0 ^ k)
-    h += ((2001 ^ v80) & 65535).to_bytes(2, bytes([_x ^ 83 for _x in [63, 58, 39, 39, 63, 54]]).decode('utf-8'))
-    h += ((len(body) ^ v80) & 65535).to_bytes(2, bytes([_x ^ 83 for _x in [63, 58, 39, 39, 63, 54]]).decode('utf-8'))
+    h += ((2001 ^ v80) & 65535).to_bytes(2, 'little')
+    h += ((len(body) ^ v80) & 65535).to_bytes(2, 'little')
     h.append(0 ^ k)
     h[1] = await crc7_buff(0, bytes(h[2:]) + body) & 127
     return bytes(h) + body
 
 class MovementTracker:
-    PLAYER_STATE = {bytes([_x ^ 83 for _x in [58, 55, 63, 54]]).decode('utf-8'): 0, bytes([_x ^ 83 for _x in [36, 50, 63, 56]]).decode('utf-8'): 1, bytes([_x ^ 83 for _x in [33, 38, 61]]).decode('utf-8'): 2, bytes([_x ^ 83 for _x in [32, 35, 33, 58, 61, 39]]).decode('utf-8'): 3, bytes([_x ^ 83 for _x in [57, 38, 62, 35]]).decode('utf-8'): 4, bytes([_x ^ 83 for _x in [48, 33, 60, 38, 48, 59]]).decode('utf-8'): 5, bytes([_x ^ 83 for _x in [35, 33, 60, 61, 54]]).decode('utf-8'): 6}
+    PLAYER_STATE = {'idle': 0, 'walk': 1, 'run': 2, 'sprint': 3, 'jump': 4, 'crouch': 5, 'prone': 6}
 
     def __init__(self, pattern='circle', radius=180):
         self.pattern = pattern
@@ -2178,7 +2390,7 @@ class MovementTracker:
         self.speed_multiplier = 1.0
         self.dir_flip = 1
         self._next_speed_roll = time.time()
-        self.state = bytes([_x ^ 83 for _x in [36, 50, 63, 56]]).decode('utf-8')
+        self.state = 'walk'
         self.state_start = time.time()
         self.state_duration = random.uniform(2.0, 4.0)
         self._roll_new_speed()
@@ -2202,25 +2414,25 @@ class MovementTracker:
         cj = cs + MOVEMENT_STATE_JUMP_CHANCE
         cc = cj + MOVEMENT_STATE_CROUCH_CHANCE
         if r < ci:
-            return (bytes([_x ^ 83 for _x in [58, 55, 63, 54]]).decode('utf-8'), random.uniform(0.6, 1.6))
+            return ('idle', random.uniform(0.6, 1.6))
         elif r < cw:
-            return (bytes([_x ^ 83 for _x in [36, 50, 63, 56]]).decode('utf-8'), random.uniform(1.6, 3.0))
+            return ('walk', random.uniform(1.6, 3.0))
         elif r < cr:
-            return (bytes([_x ^ 83 for _x in [33, 38, 61]]).decode('utf-8'), random.uniform(2.0, 4.0))
+            return ('run', random.uniform(2.0, 4.0))
         elif r < cs:
-            return (bytes([_x ^ 83 for _x in [32, 35, 33, 58, 61, 39]]).decode('utf-8'), random.uniform(1.2, 2.5))
+            return ('sprint', random.uniform(1.2, 2.5))
         elif r < cj:
-            return (bytes([_x ^ 83 for _x in [57, 38, 62, 35]]).decode('utf-8'), random.uniform(0.35, 0.65))
+            return ('jump', random.uniform(0.35, 0.65))
         elif r < cc:
-            return (bytes([_x ^ 83 for _x in [48, 33, 60, 38, 48, 59]]).decode('utf-8'), random.uniform(1.2, 2.5))
+            return ('crouch', random.uniform(1.2, 2.5))
         else:
-            return (bytes([_x ^ 83 for _x in [35, 33, 60, 61, 54]]).decode('utf-8'), random.uniform(1.5, 3.5))
+            return ('prone', random.uniform(1.5, 3.5))
 
     def _generate_movement(self):
-        p = (self.pattern or bytes([_x ^ 83 for _x in [48, 58, 33, 48, 63, 54]]).decode('utf-8')).lower()
+        p = (self.pattern or 'circle').lower()
         x = y = z = 0
         ms = 0
-        if p == bytes([_x ^ 83 for _x in [48, 58, 33, 48, 63, 54]]).decode('utf-8'):
+        if p == 'circle':
             self.angle += 0.35 * self.dir_flip
             if self.angle > 6.2832:
                 self.angle -= 6.2832
@@ -2250,7 +2462,7 @@ class MovementTracker:
         self.tick = self.tick + 1 & 4294967295
         self.counter = self.counter + 1 & 4294967295
         ps = self.PLAYER_STATE.get(self.state, 1)
-        if self.state in (bytes([_x ^ 83 for _x in [58, 55, 63, 54]]).decode('utf-8'), bytes([_x ^ 83 for _x in [48, 33, 60, 38, 48, 59]]).decode('utf-8'), bytes([_x ^ 83 for _x in [35, 33, 60, 61, 54]]).decode('utf-8')):
+        if self.state in ('idle', 'crouch', 'prone'):
             x = y = z = 0
             move_state = 0
         else:
@@ -2267,7 +2479,7 @@ async def movement_worker(sock, ip, port, udp_key_bytes, match_code, account_id,
         while not stop_event.is_set():
             try:
                 ps, x, y, z, ms, tick, cnt, sm, st = tracker.next()
-                pkt = await build_movement_packet_2001(udp_key_bytes, 107, ps, x, y, z, tick, cnt, ms, account_id, match_code, phase=bytes([_x ^ 83 for _x in [50, 33, 54, 61, 50]]).decode('utf-8'))
+                pkt = await build_movement_packet_2001(udp_key_bytes, 107, ps, x, y, z, tick, cnt, ms, account_id, match_code, phase='arena')
                 await loop.sock_sendto(sock, pkt, addr)
                 sent += 1
                 if sent % 30 == 0:
@@ -2302,14 +2514,14 @@ async def send_anti_afk_fire(sock, addr, udp_key_bytes, match_code, account_id):
             pid = 0
         ts = int(time.time() * 1000) & 4294967295
         wid = random.choice([101, 102, 103, 201, 202])
-        fire = struct.pack(bytes([_x ^ 83 for _x in [111, 26, 26, 27, 17]]).decode('utf-8'), pid & 4294967295, ts, wid, 1)
+        fire = struct.pack('<IIHB', pid & 4294967295, ts, wid, 1)
         fp = _sync_build_packet(104, nr, 0, 104, None, 0, fire, udp_key_bytes, encrypted=False)
         loop = asyncio.get_running_loop()
         res = _udp_send(loop, sock, fp, addr)
         if res is not None:
             await res
         await asyncio.sleep(bypass_jitter(random.uniform(0.15, 0.3), 0.05))
-        stop = struct.pack(bytes([_x ^ 83 for _x in [111, 26, 26, 27, 17]]).decode('utf-8'), pid & 4294967295, ts + 200, wid, 0)
+        stop = struct.pack('<IIHB', pid & 4294967295, ts + 200, wid, 0)
         sp = _sync_build_packet(104, nr, 0, 105, None, 0, stop, udp_key_bytes, encrypted=False)
         res2 = _udp_send(loop, sock, sp, addr)
         if res2 is not None:
@@ -2348,7 +2560,7 @@ def read_varint(data: bytes, offset: int) -> Tuple[int, int]:
     r, s = (0, 0)
     while True:
         if offset >= len(data):
-            raise IndexError(bytes([_x ^ 83 for _x in [60, 53, 53, 32, 54, 39, 115, 60, 38, 39, 115, 60, 53, 115, 49, 60, 38, 61, 55, 32]]).decode('utf-8'))
+            raise IndexError('offset out of bounds')
         b = data[offset]
         offset += 1
         r |= (b & 127) << s
@@ -2356,13 +2568,15 @@ def read_varint(data: bytes, offset: int) -> Tuple[int, int]:
             break
         s += 7
     return (r, offset)
-MSG_PLAYER_STATE_SYNC = next((mid for mid, name in MESSAGE_ID_TO_NAME.items() if name == bytes([_x ^ 83 for _x in [6, 23, 3, 12, 3, 31, 18, 10, 22, 1, 12, 0, 7, 18, 7, 22, 12, 0, 10, 29, 16]]).decode('utf-8')), 2001)
-_ZIGZAG_SMALL = tuple((_sync_uleb_encode((i << 1 ^ i >> 63) & 18446744073709551615) for i in range(-2048, 2048)))
+MSG_SYNC_SERVER_TIME = 20000
+MSG_PLAYER_STATE_SYNC = 20001
+
+_ZIGZAG_SMALL = tuple(_sync_uleb_encode(((i << 1) ^ (i >> 63)) & 18446744073709551615) for i in range(-2048, 2048))
 
 def _sync_zigzag_encode(n):
     if -2048 <= n < 2048:
         return _ZIGZAG_SMALL[n + 2048]
-    z = (n << 1 ^ n >> 63) & 18446744073709551615
+    z = ((n << 1) ^ (n >> 63)) & 18446744073709551615
     return _sync_uleb_encode(z)
 
 async def zigzag_encode(n):
@@ -2380,7 +2594,7 @@ def read_varints(buf):
     return out
 
 def float_to_u32(f):
-    return struct.unpack(bytes([_x ^ 83 for _x in [111, 26]]).decode('utf-8'), struct.pack(bytes([_x ^ 83 for _x in [111, 53]]).decode('utf-8'), float(f) + 0.0))[0]
+    return struct.unpack('<I', struct.pack('<f', float(f) + 0.0))[0]
 AUTO_MOVE_SPAWN_TIMEOUT = 15.0
 AUTO_MOVE_TICK_INTERVAL = 0.16
 AUTO_MOVE_DEFAULT_RTT = 45
@@ -2406,29 +2620,39 @@ class MoveState:
         self.undecoded = 0
         self.last_2001_head = None
         self.owner_uid = None
+        self.last_parse_at = 0.0
+        self.sync_time_cmd = MSG_SYNC_SERVER_TIME
+        self.sync_move_cmd = MSG_PLAYER_STATE_SYNC
 
     def diagnostics(self):
-        top = bytes([_x ^ 83 for _x in [127, 115]]).decode('utf-8').join((f'{c}x{n}' for c, n in self.cmd_counts.most_common(10))) or bytes([_x ^ 83 for _x in [61, 60, 61, 54]]).decode('utf-8')
+        top = ', '.join((f'{c}x{n}' for c, n in self.cmd_counts.most_common(10))) or 'none'
         return f'cmds[{top}] | undecoded {self.undecoded} | 2001 seq {self.server_update_seq} | slot {self.slot}'
 
     def on_server_frame(self, frame):
         self.cmd_counts[frame['cmd']] += 1
-        if frame.get(bytes([_x ^ 83 for _x in [56, 58, 61, 55]]).decode('utf-8')) == bytes([_x ^ 83 for _x in [1, 6, 23, 3]]).decode('utf-8') and frame.get(bytes([_x ^ 83 for _x in [60, 33, 55, 54, 33, 26, 55]]).decode('utf-8')) is not None:
+        if frame.get('kind') == 'RUDP' and frame.get('orderId') is not None:
             oid = frame['orderId']
-            if self.pending_ack is None or oid - self.pending_ack & 65535 < 32768:
+            if frame['cmd'] == 130 or self.pending_ack is None or (oid - self.pending_ack & 65535 < 32768):
                 self.pending_ack = oid
-        if frame['cmd'] == MSG_PLAYER_STATE_SYNC:
+        if frame['cmd'] in (MSG_PLAYER_STATE_SYNC, 2001, 20001) and not (frame.get('flags', 0) & 17):
             self._on_own_state(frame['content'] or b'')
         elif frame['cmd'] == 3:
             c = frame['content'] or b''
             if len(c) >= 4:
-                sent = self.ping_sent.pop(struct.unpack_from(bytes([_x ^ 83 for _x in [111, 26]]).decode('utf-8'), c, 0)[0], None)
+                sent = self.ping_sent.pop(struct.unpack_from('<I', c, 0)[0], None)
                 if sent is not None:
                     self.rtt_ms = int((time.time() - sent) * 1000)
 
     def _on_own_state(self, content):
-        if not content or len(content) < 16 or content[0] != 0 or (content[1] != 2):
+        if not content or len(content) < 16 or content[0] != 0 or content[1] != 2:
             return
+        if self.slot is not None and self.server_pos is not None:
+            now_p = time.monotonic()
+            if now_p - self.last_parse_at < 1.5:
+                return
+            self.last_parse_at = now_p
+        else:
+            self.last_parse_at = time.monotonic()
         try:
             v = read_varints(content)
         except Exception:
@@ -2442,28 +2666,63 @@ class MoveState:
         self.server_vel_y = zigzag_decode(v[12])
         self.server_physx_state = v[14]
         self.server_update_seq += 1
+
 _LIVE_UDP_GAMES = 0
-_UDP_NEEDED_CMDS = frozenset((1, 2, 3, 100, 101, 103, 107, MSG_PLAYER_STATE_SYNC))
+_GLOBAL_SHARD_LIVE = 0
+_UDP_NEEDED_CMDS = frozenset((1, 2, 3, 100, 101, 130, 1900, 1901, MSG_SYNC_SERVER_TIME, MSG_PLAYER_STATE_SYNC, 20011, 20012, 20038, 2000, 2001, 2012, 2038))
+_UDP_ZONE_CAPTURE_CMDS = _UDP_NEEDED_CMDS | frozenset((117, 330, 790, 877, 1267))
+_UDP_ZONE_INSPECT_CMDS = frozenset((117, 330, 790, 877, 1267))
+CAPTURE_SAFEZONE_PACKETS = False
+_ZONE_CAP_LOGGED = 0
+_UDP_MATCH_END_CMDS = frozenset((4, 5, 103, 407, 3500))
+_UDP_GAME_ACTIVITY_CMDS = frozenset((130, 101, 1900, 1901, MSG_SYNC_SERVER_TIME, MSG_PLAYER_STATE_SYNC, 20011, 20012, 20038, 20003, 20005, 20010, 2001, 2012, 2038, 2003, 2005, 2010))
+
+def _adaptive_live_count() -> int:
+    return max(_LIVE_UDP_GAMES, _GLOBAL_SHARD_LIVE)
+
+def _sync_build_ack_tick(key_bytes, nr_mask, ack_order, tick_val=60, cmd_id=None):
+    body = _sync_uleb_encode(tick_val)
+    k = key_bytes[0]
+    v80 = (k << 8 | k) & 65535
+    hdr = bytearray([random.choice(AUTO_MOVE_MSG_KEYS) & 255, 0])
+    hdr += _sync_encode_header(nr_mask, 0, int(cmd_id or MSG_SYNC_SERVER_TIME), None, 4, len(body), k, v80)
+    a = ((int(ack_order) & 65535) ^ v80) & 65535
+    hdr += bytes([a & 255, a >> 8, k])
+    pkt = bytearray(hdr) + body
+    pkt[1] = _sync_crc7_buff(0, memoryview(pkt)[2:]) & 127
+    return bytes(pkt)
 
 def _adaptive_move_interval() -> float:
-    n = _LIVE_UDP_GAMES
+    n = _adaptive_live_count()
     if _IS_LOW_CORE_ENV:
         if n <= 14:
             return AUTO_MOVE_TICK_INTERVAL
-        return min(0.36, AUTO_MOVE_TICK_INTERVAL + (n - 14) * 0.005)
+        return min(0.90, AUTO_MOVE_TICK_INTERVAL + (n - 14) * 0.0011)
     if n <= 24:
         return AUTO_MOVE_TICK_INTERVAL
-    return min(0.32, AUTO_MOVE_TICK_INTERVAL + (n - 24) * 0.004)
+    return min(0.85, AUTO_MOVE_TICK_INTERVAL + (n - 24) * 0.0010)
 
-def _sync_build_player_state_sync_2001(key_bytes, mask, msg_key, slot, pos, stick, move_input, vel, physx_state, physx_pose, facing, net_tick, counter_ms, ack_order=None):
+def _adaptive_tick_interval() -> float:
+    n = _adaptive_live_count()
+    if n <= 24:
+        return 1.85
+    return min(3.4, 1.85 + (n - 24) * 0.0020)
+
+def _adaptive_ping_interval() -> float:
+    n = _adaptive_live_count()
+    if n <= 24:
+        return 3.0
+    return min(5.8, 3.0 + (n - 24) * 0.0036)
+
+def _sync_build_player_state_sync_2001(key_bytes, mask, msg_key, slot, pos, stick, move_input, vel, physx_state, physx_pose, facing, net_tick, counter_ms, ack_order=None, cmd_id=None):
     body = bytearray()
-    body += _sync_uleb_encode(5 << 24 | int(slot))
+    body += _sync_uleb_encode((5 << 24) | int(slot))
     for value in (*pos, *stick, *move_input, *vel):
         body += _sync_zigzag_encode(int(round(value)))
     body += _sync_uleb_encode(int(physx_state))
     body += _sync_uleb_encode(int(physx_pose))
-    body += struct.pack(bytes([_x ^ 83 for _x in [111, 26]]).decode('utf-8'), float_to_u32(facing[0]))
-    body += struct.pack(bytes([_x ^ 83 for _x in [111, 26]]).decode('utf-8'), float_to_u32(facing[2]))
+    body += struct.pack('<I', float_to_u32(facing[0]))
+    body += struct.pack('<I', float_to_u32(facing[2]))
     body += _sync_uleb_encode(int(net_tick))
     body += b'\x00\x00\x00'
     body += _sync_uleb_encode(int(counter_ms))
@@ -2472,9 +2731,9 @@ def _sync_build_player_state_sync_2001(key_bytes, mask, msg_key, slot, pos, stic
     flags = 4 if ack_order is not None else 0
     nr = _sync_layouts_from_mask(mask)[1]
     hdr = bytearray([msg_key & 255, 0])
-    hdr += _sync_encode_header(nr, 0, MSG_PLAYER_STATE_SYNC, None, flags, len(body), k, v80)
+    hdr += _sync_encode_header(nr, 0, int(cmd_id or MSG_PLAYER_STATE_SYNC), None, flags, len(body), k, v80)
     if ack_order is not None:
-        a = (int(ack_order) & 65535 ^ v80) & 65535
+        a = ((int(ack_order) & 65535) ^ v80) & 65535
         hdr += bytes([a & 255, a >> 8, k])
     packet = bytearray(hdr) + body
     packet[1] = _sync_crc7_buff(0, memoryview(packet)[2:]) & 127
@@ -2504,9 +2763,9 @@ async def phase_tick_2000_worker(sock, ip, port, key_bytes, mask, state, stop_ev
                 k = key_bytes[0]
                 v80 = (k << 8 | k) & 65535
                 hdr = bytearray([random.choice(AUTO_MOVE_MSG_KEYS) & 255, 0])
-                hdr += _sync_encode_header(nr, 0, 2000, None, flags, len(body), k, v80)
+                hdr += _sync_encode_header(nr, 0, int(getattr(state, 'sync_time_cmd', MSG_SYNC_SERVER_TIME)), None, flags, len(body), k, v80)
                 if ack_ord is not None:
-                    a = (int(ack_ord) & 65535 ^ v80) & 65535
+                    a = ((int(ack_ord) & 65535) ^ v80) & 65535
                     hdr += bytes([a & 255, a >> 8, k])
                 pkt = bytearray(hdr) + body
                 pkt[1] = _sync_crc7_buff(0, memoryview(pkt)[2:]) & 127
@@ -2517,7 +2776,7 @@ async def phase_tick_2000_worker(sock, ip, port, key_bytes, mask, state, stop_ev
                 except Exception:
                     pass
             try:
-                await asyncio.wait_for(stop_event.wait(), timeout=bypass_packet_jitter(1.85, 0.15))
+                await asyncio.wait_for(stop_event.wait(), timeout=bypass_packet_jitter(_adaptive_tick_interval(), 0.15))
                 return
             except asyncio.TimeoutError:
                 pass
@@ -2599,7 +2858,7 @@ async def auto_move_loop(sock, ip, port, key_bytes, mask, state, stop_event, lab
         if state.pending_ack is not None:
             ack, state.pending_ack = (state.pending_ack, None)
         try:
-            pkt = _sync_build_player_state_sync_2001(key_bytes, mask, random.choice(AUTO_MOVE_MSG_KEYS), state.slot, pos, stick, move_input, vel, px_state, pose, facing, max(10, min(1000, rtt)), int((now - state.session_start) * 1000), ack_order=ack)
+            pkt = _sync_build_player_state_sync_2001(key_bytes, mask, random.choice(AUTO_MOVE_MSG_KEYS), state.slot, pos, stick, move_input, vel, px_state, pose, facing, max(10, min(1000, rtt)), int((now - state.session_start) * 1000), ack_order=ack, cmd_id=getattr(state, 'sync_move_cmd', MSG_PLAYER_STATE_SYNC))
             res = _udp_send(loop, sock, pkt, (ip, port))
             if res is not None:
                 await res
@@ -2610,7 +2869,6 @@ async def auto_move_loop(sock, ip, port, key_bytes, mask, state, stop_event, lab
             return
 
 class _MatchUDPProtocol(asyncio.DatagramProtocol):
-
     def __init__(self, on_pkt, on_err):
         self.on_pkt = on_pkt
         self.on_err = on_err
@@ -2625,7 +2883,7 @@ class _MatchUDPProtocol(asyncio.DatagramProtocol):
     def error_received(self, exc):
         self.on_err(exc)
 
-async def play_game(server_ip_port, thunder, sharma, udp_key, match_code, account_id, player_region, client_version, key, iv, match_index, on_match_complete=None, bot_uid=None):
+async def play_game(server_ip_port, thunder, sharma, udp_key, match_code, account_id, player_region, client_version, key, iv, match_index, on_match_complete=None, bot_uid=None, sharded_worker=False):
     global _LIVE_UDP_GAMES
     _LIVE_UDP_GAMES += 1
     t0 = time.time()
@@ -2639,42 +2897,78 @@ async def play_game(server_ip_port, thunder, sharma, udp_key, match_code, accoun
     stat_uid = str(bot_uid or account_id)
     move_state = MoveState()
     move_state.owner_uid = uid_str
+    _cv_is_ob56 = str(client_version or '').startswith('1.135')
+    move_state.sync_time_cmd = 20000 if _cv_is_ob56 else 2000
+    move_state.sync_move_cmd = 20001 if _cv_is_ob56 else 2001
     completed = False
     try:
-        ip, port = server_ip_port.split(bytes([_x ^ 83 for _x in [105]]).decode('utf-8'))
+        ip, port = server_ip_port.split(':')
         port = int(port)
         rip = await resolve_host_cloudflare(ip)
         loop = asyncio.get_running_loop()
         udp_key_bytes = bytes.fromhex(udp_key)
         _, nr_mask = _sync_layouts_from_mask(match_code)
-        ack_state = bytes([_x ^ 83 for _x in [36, 50, 58, 39, 58, 61, 52, 12, 53, 60, 33, 12, 59, 54, 63, 63, 60, 12, 33, 54, 35, 63, 42]]).decode('utf-8')
+        ack_state = 'waiting_for_hello_reply'
         thunder_sent = False
+        hello_acked = False
+        hello_acked_at = 0.0
         join_match_rcv = False
+        rudp_highest_oid = -1
         local_closed = False
         send_lock = asyncio.Lock()
         anti_started = False
         last_activity = time.time()
+        last_game_activity = 0.0
+        has_seen_game_sync = False
         consecutive_resets = 0
-        thunder_bytes = bytes.fromhex(thunder)
+        thunder_frames = [bytes.fromhex(x) for x in str(thunder).split('|') if x.strip()]
         sharma_bytes = bytes.fromhex(sharma)
 
         def _on_datagram(resp, saddr):
-            nonlocal last_activity, consecutive_resets, ack_state, join_match_rcv, completed, local_closed
+            nonlocal last_activity, last_game_activity, has_seen_game_sync, consecutive_resets, ack_state, hello_acked, hello_acked_at, join_match_rcv, rudp_highest_oid, completed, local_closed
+            global _ZONE_CAP_LOGGED
             if local_closed or not resp:
                 return
-            last_activity = time.time()
-            consecutive_resets = 0
-            frame = _sync_decode_packet(resp, udp_key_bytes, match_code, needed_cmds=_UDP_NEEDED_CMDS)
+            _want_cmds = _UDP_ZONE_CAPTURE_CMDS if (CAPTURE_SAFEZONE_PACKETS and match_index == 1 and _ZONE_CAP_LOGGED < 12) else _UDP_NEEDED_CMDS
+            frame = _sync_decode_packet(resp, udp_key_bytes, match_code, needed_cmds=_want_cmds)
             if not frame:
                 return
+            now_pkt = time.time()
+            last_activity = now_pkt
+            consecutive_resets = 0
             try:
                 move_state.on_server_frame(frame)
             except Exception:
                 pass
             cmd = frame['cmd']
-            if cmd in (103, 107):
-                print_success(f'[MATCH #{match_index}] END cmd={cmd}')
-                completed = True
+            if cmd in (20000, 20001, 20011, 20038):
+                move_state.sync_time_cmd = 20000
+                move_state.sync_move_cmd = 20001
+            if cmd in _UDP_ZONE_INSPECT_CMDS and CAPTURE_SAFEZONE_PACKETS and _ZONE_CAP_LOGGED < 12:
+                _zbody = frame.get('content') or b''
+                if _zbody:
+                    _ZONE_CAP_LOGGED += 1
+                    _zname = MESSAGE_ID_TO_NAME.get(cmd, str(cmd))
+                    print_info(f'[ZONE-CAP] m#{match_index} cmd={cmd} ({_zname}) pos={move_state.server_pos} hex={_zbody[:120].hex()}')
+            if cmd != 3:
+                last_game_activity = now_pkt
+                if cmd in _UDP_GAME_ACTIVITY_CMDS:
+                    has_seen_game_sync = True
+            if cmd in _UDP_MATCH_END_CMDS:
+                if frame.get('kind') == 'RUDP' and frame.get('orderId') is not None and transport is not None:
+                    try:
+                        end_ack = _sync_build_ack_tick(udp_key_bytes, nr_mask, frame['orderId'], cmd_id=move_state.sync_time_cmd)
+                        transport.sendto(end_ack, saddr)
+                    except Exception:
+                        pass
+                was_in_match = (ack_state == 'thunder_sharma_sent')
+                cname = MESSAGE_ID_TO_NAME.get(cmd, str(cmd))
+                if was_in_match:
+                    print_success(f'[MATCH #{match_index}] END cmd={cmd} ({cname}) at {int(now_pkt - t0)}s')
+                    completed = True
+                else:
+                    print_warning(f'[MATCH #{match_index}] Server closed before start cmd={cmd} ({cname})')
+                    completed = False
                 local_closed = True
                 anti_stop.set()
                 move_stop.set()
@@ -2686,6 +2980,12 @@ async def play_game(server_ip_port, thunder, sharma, udp_key, match_code, accoun
                         pass
                 wake_event.set()
                 return
+            if cmd == 130 and frame.get('kind') == 'RUDP' and frame.get('orderId') is not None and move_state.slot is None and transport is not None:
+                try:
+                    ack130 = _sync_build_ack_tick(udp_key_bytes, nr_mask, frame['orderId'], cmd_id=move_state.sync_time_cmd)
+                    transport.sendto(ack130, saddr)
+                except Exception:
+                    pass
             if cmd == 101:
                 try:
                     a = _sync_build_packet(104, nr_mask, 0, 2, None, 1, b'\x01\x00', udp_key_bytes)
@@ -2695,55 +2995,76 @@ async def play_game(server_ip_port, thunder, sharma, udp_key, match_code, accoun
                     pass
                 return
             pt = _sync_classify(frame)
-            if pt in (bytes([_x ^ 83 for _x in [18, 16, 24]]).decode('utf-8'), bytes([_x ^ 83 for _x in [3, 26, 29, 20]]).decode('utf-8'), bytes([_x ^ 83 for _x in [27, 22, 31, 31, 28]]).decode('utf-8'), bytes([_x ^ 83 for _x in [25, 28, 26, 29, 12, 30, 18, 7, 16, 27]]).decode('utf-8')):
-                if pt == bytes([_x ^ 83 for _x in [27, 22, 31, 31, 28]]).decode('utf-8') and ack_state == bytes([_x ^ 83 for _x in [36, 50, 58, 39, 58, 61, 52, 12, 53, 60, 33, 12, 59, 54, 63, 63, 60, 12, 33, 54, 35, 63, 42]]).decode('utf-8'):
-                    _, r = _sync_reply_for(frame, udp_key_bytes, match_code, ack_style=bytes([_x ^ 83 for _x in [32, 59, 60, 33, 39]]).decode('utf-8'))
-                    if r and transport is not None:
-                        transport.sendto(r, saddr)
-                    ack_state = bytes([_x ^ 83 for _x in [50, 48, 56, 12, 32, 54, 61, 39, 12, 36, 50, 58, 39, 58, 61, 52]]).decode('utf-8')
-                elif pt == bytes([_x ^ 83 for _x in [18, 16, 24]]).decode('utf-8'):
-                    if ack_state == bytes([_x ^ 83 for _x in [36, 50, 58, 39, 58, 61, 52, 12, 53, 60, 33, 12, 59, 54, 63, 63, 60, 12, 33, 54, 35, 63, 42]]).decode('utf-8'):
+            if pt in ('ACK', 'PING', 'HELLO', 'JOIN_MATCH'):
+                if pt == 'HELLO':
+                    if not hello_acked:
+                        _, r = _sync_reply_for(frame, udp_key_bytes, match_code, ack_style='short')
+                        if r and transport is not None:
+                            transport.sendto(r, saddr)
+                        hello_acked = True
+                        hello_acked_at = time.time()
+                    if ack_state == 'waiting_for_hello_reply':
+                        ack_state = 'ack_sent_waiting'
+                        wake_event.set()
+                elif pt == 'ACK':
+                    if ack_state == 'waiting_for_hello_reply':
                         _, r = _sync_reply_for(frame, udp_key_bytes, match_code)
                         if r and transport is not None:
                             transport.sendto(r, saddr)
-                        ack_state = bytes([_x ^ 83 for _x in [33, 54, 50, 55, 42, 12, 39, 60, 12, 32, 54, 61, 55, 12, 39, 59, 38, 61, 55, 54, 33]]).decode('utf-8')
+                        ack_state = 'ready_to_send_thunder'
                         wake_event.set()
-                    elif ack_state == bytes([_x ^ 83 for _x in [50, 48, 56, 12, 32, 54, 61, 39, 12, 36, 50, 58, 39, 58, 61, 52]]).decode('utf-8'):
-                        ack_state = bytes([_x ^ 83 for _x in [33, 54, 50, 55, 42, 12, 39, 60, 12, 32, 54, 61, 55, 12, 39, 59, 38, 61, 55, 54, 33]]).decode('utf-8')
+                    elif ack_state == 'ack_sent_waiting':
+                        ack_state = 'ready_to_send_thunder'
                         wake_event.set()
                     else:
                         _, r = _sync_reply_for(frame, udp_key_bytes, match_code)
                         if r and transport is not None:
                             transport.sendto(r, saddr)
-                elif pt == bytes([_x ^ 83 for _x in [3, 26, 29, 20]]).decode('utf-8'):
-                    _, r = _sync_reply_for(frame, udp_key_bytes, match_code)
-                    if r and transport is not None:
-                        transport.sendto(r, saddr)
-                elif pt == bytes([_x ^ 83 for _x in [25, 28, 26, 29, 12, 30, 18, 7, 16, 27]]).decode('utf-8') and (not join_match_rcv):
-                    _, r = _sync_reply_for(frame, udp_key_bytes, match_code)
-                    if r and transport is not None:
-                        transport.sendto(r, saddr)
+                elif pt == 'PING':
+                    # Server echoed our UDP_PING; keepalive_ping handles periodic pings (do not echo back in a 120Hz loop)
+                    pass
+                elif pt == 'JOIN_MATCH':
+                    oid = frame.get('orderId')
+                    if oid is None or int(oid) >= rudp_highest_oid or (not join_match_rcv):
+                        if oid is not None:
+                            rudp_highest_oid = max(rudp_highest_oid, int(oid))
+                        _, r = _sync_reply_for(frame, udp_key_bytes, match_code)
+                        if r and transport is not None:
+                            transport.sendto(r, saddr)
                         join_match_rcv = True
+            elif frame.get('kind') == 'RUDP' and frame.get('orderId') is not None and move_state.slot is None and transport is not None:
+                try:
+                    oid = int(frame['orderId'])
+                    if oid >= rudp_highest_oid:
+                        rudp_highest_oid = oid
+                    _nr_l = _sync_layouts_from_mask(match_code)[1]
+                    _ack_p = _sync_build_packet(104, _nr_l, 0, 2, None, 1, struct.pack('<H', (rudp_highest_oid + 1) & 0xFFFF), udp_key_bytes)
+                    transport.sendto(_ack_p, saddr)
+                except Exception:
+                    pass
 
         def _on_udp_err(exc):
             nonlocal consecutive_resets
-            is_reset = isinstance(exc, ConnectionResetError) or getattr(exc, bytes([_x ^ 83 for _x in [36, 58, 61, 54, 33, 33, 60, 33]]).decode('utf-8'), 0) in (10054, 10053, 10052) or getattr(exc, bytes([_x ^ 83 for _x in [54, 33, 33, 61, 60]]).decode('utf-8'), 0) in (111, 104)
+            is_reset = isinstance(exc, ConnectionResetError) or getattr(exc, 'winerror', 0) in (10054, 10053, 10052) or getattr(exc, 'errno', 0) in (111, 104)
             if is_reset:
                 consecutive_resets += 1
-                if ack_state == bytes([_x ^ 83 for _x in [39, 59, 38, 61, 55, 54, 33, 12, 32, 59, 50, 33, 62, 50, 12, 32, 54, 61, 39]]).decode('utf-8') and consecutive_resets >= 3 and (time.time() - t0 >= 20.0):
+                if ack_state == 'thunder_sharma_sent' and consecutive_resets >= 5 and (time.time() - t0 >= 45.0):
                     wake_event.set()
-                elif consecutive_resets >= 6 and time.time() - t0 >= 20.0:
+                elif consecutive_resets >= 6 and (time.time() - t0 >= 20.0):
                     wake_event.set()
-        transport, _ = await loop.create_datagram_endpoint(lambda: _MatchUDPProtocol(_on_datagram, _on_udp_err), local_addr=(bytes([_x ^ 83 for _x in [99, 125, 99, 125, 99, 125, 99]]).decode('utf-8'), 0))
-        raw_udp_sock = transport.get_extra_info(bytes([_x ^ 83 for _x in [32, 60, 48, 56, 54, 39]]).decode('utf-8'))
+
+        transport, _ = await loop.create_datagram_endpoint(lambda: _MatchUDPProtocol(_on_datagram, _on_udp_err), local_addr=('0.0.0.0', 0))
+        raw_udp_sock = transport.get_extra_info('socket')
         if raw_udp_sock:
             optimize_udp_socket(raw_udp_sock)
+
         await asyncio.sleep(bypass_hello_delay())
         hello_tag = f'{account_id}_{random.randint(1000, 9999)}'
         hello = _sync_build_hello_packet(hello_tag, udp_key_bytes, match_code)
         transport.sendto(bytes.fromhex(hello), (rip, port))
         ping_task = asyncio.create_task(keepalive_ping(transport, rip, port, udp_key_bytes, match_code, ping_stop))
         last_activity = time.time()
+        last_hello_retry = last_activity
         print_info(f'[MATCH #{match_index}] UDP Handshake -> {server_ip_port}')
 
         async def start_workers():
@@ -2766,54 +3087,79 @@ async def play_game(server_ip_port, thunder, sharma, udp_key, match_code, accoun
                 if thunder_sent:
                     return
                 try:
-                    transport.sendto(thunder_bytes, (rip, port))
+                    for _ti, _tbytes in enumerate(thunder_frames):
+                        transport.sendto(_tbytes, (rip, port))
+                        if _ti + 1 < len(thunder_frames):
+                            await asyncio.sleep(bypass_jitter(0.015, 0.005))
                     thunder_sent = True
                     await asyncio.sleep(bypass_jitter(0.02, 0.01))
                     ack = _sync_build_packet(104, nr_mask, 0, 2, None, 1, b'\x01\x00', udp_key_bytes)
                     transport.sendto(ack, (rip, port))
                     await asyncio.sleep(bypass_jitter(0.04, 0.01))
                     transport.sendto(sharma_bytes, (rip, port))
-                    ack_state = bytes([_x ^ 83 for _x in [39, 59, 38, 61, 55, 54, 33, 12, 32, 59, 50, 33, 62, 50, 12, 32, 54, 61, 39]]).decode('utf-8')
+                    ack_state = 'thunder_sharma_sent'
                     print_success(f'[MATCH #{match_index}] Startup delivered')
                     await start_workers()
                 except Exception as e:
                     print_error(f'[MATCH #{match_index}] startup: {e}')
+
         while not local_closed:
             now = time.time()
-            if now - t0 > MAX_MATCH_DURATION:
+            if now - t0 > 3600 or (now - t0 > MAX_MATCH_DURATION and (last_game_activity == 0.0 or now - last_game_activity > 45.0)):
+                print_warning(f'[MATCH #{match_index}] Safety cap reached at {int(now - t0)}s')
+                if ack_state == 'thunder_sharma_sent' and has_seen_game_sync:
+                    completed = True
                 break
             if bot_state.is_paused(stat_uid):
                 break
-            if ack_state == bytes([_x ^ 83 for _x in [33, 54, 50, 55, 42, 12, 39, 60, 12, 32, 54, 61, 55, 12, 39, 59, 38, 61, 55, 54, 33]]).decode('utf-8') and (not thunder_sent):
+            if ack_state == 'ack_sent_waiting' and (not thunder_sent) and hello_acked and (now - hello_acked_at) >= 0.4:
+                ack_state = 'ready_to_send_thunder'
+            if ack_state == 'ready_to_send_thunder' and (not thunder_sent):
                 await start_startup_safe(send_startup)
-            elif ack_state == bytes([_x ^ 83 for _x in [36, 50, 58, 39, 58, 61, 52, 12, 53, 60, 33, 12, 59, 54, 63, 63, 60, 12, 33, 54, 35, 63, 42]]).decode('utf-8'):
-                if now - last_activity > 5.0:
+            elif ack_state in ('waiting_for_hello_reply', 'ack_sent_waiting'):
+                if not hello_acked and (now - last_hello_retry > 4.0):
                     try:
                         hp = _sync_build_hello_packet(hello_tag, udp_key_bytes, match_code)
                         transport.sendto(bytes.fromhex(hp), (rip, port))
                     except Exception:
                         pass
-                    last_activity = now
+                    last_hello_retry = now
                 if now - t0 > 25.0:
-                    print_warning(f'[MATCH #{match_index}] Handshake timeout')
+                    print_warning(f'[MATCH #{match_index}] Handshake timeout ({ack_state})')
                     break
-            elif ack_state == bytes([_x ^ 83 for _x in [39, 59, 38, 61, 55, 54, 33, 12, 32, 59, 50, 33, 62, 50, 12, 32, 54, 61, 39]]).decode('utf-8'):
-                if consecutive_resets >= 3 and now - t0 >= 20.0 or now - last_activity > MATCH_IDLE_TIMEOUT:
-                    reason = f'UDP closed {int(now - t0)}s' if consecutive_resets >= 3 else bytes([_x ^ 83 for _x in [6, 23, 3, 115, 58, 55, 63, 54]]).decode('utf-8')
-                    print_success(f'[MATCH #{match_index}] Finished naturally ({reason})')
-                    completed = True
+            elif ack_state == 'thunder_sharma_sent':
+                udp_dead = (now - last_activity > MATCH_IDLE_TIMEOUT) and (now - t0 >= MATCH_IDLE_TIMEOUT)
+                game_dead = has_seen_game_sync and last_game_activity > 0.0 and (now - last_game_activity > MATCH_GAME_IDLE_TIMEOUT)
+                reset_dead = (consecutive_resets >= 5) and (now - t0 >= 45.0)
+                no_sync_dead = (not has_seen_game_sync) and (now - t0 >= 90.0)
+                if reset_dead or udp_dead or game_dead or no_sync_dead:
+                    reason = (
+                        f'UDP closed {int(now - t0)}s' if reset_dead
+                        else (f'Game sync idle {int(now - t0)}s' if game_dead
+                              else (f'No game sync {int(now - t0)}s' if no_sync_dead else f'UDP silence {int(now - t0)}s'))
+                    )
+                    if has_seen_game_sync or (now - t0 >= 120.0):
+                        print_success(f'[MATCH #{match_index}] Finished naturally ({reason})')
+                        completed = True
+                    else:
+                        print_warning(f'[MATCH #{match_index}] Ended early without sync ({reason})')
+                        completed = False
                     break
-            elif consecutive_resets >= 6 and now - t0 >= 20.0:
+            elif consecutive_resets >= 6 and (now - t0 >= 20.0):
                 break
+
             wake_event.clear()
             if local_closed:
                 break
-            if ack_state == bytes([_x ^ 83 for _x in [33, 54, 50, 55, 42, 12, 39, 60, 12, 32, 54, 61, 55, 12, 39, 59, 38, 61, 55, 54, 33]]).decode('utf-8') and (not thunder_sent):
+            if ack_state == 'ready_to_send_thunder' and (not thunder_sent):
                 continue
             try:
                 await asyncio.wait_for(wake_event.wait(), timeout=1.0)
             except asyncio.TimeoutError:
                 pass
+
+        if sharded_worker:
+            return bool(completed)
         if completed:
             try:
                 await add_glory(1)
@@ -2822,10 +3168,12 @@ async def play_game(server_ip_port, thunder, sharma, udp_key, match_code, accoun
         return f'match #{match_index} finished'
     except Exception as e:
         print_error(f'[MATCH #{match_index}] {e}')
+        if sharded_worker:
+            return False
         return f'match #{match_index} error'
     finally:
         _LIVE_UDP_GAMES = max(0, _LIVE_UDP_GAMES - 1)
-        if completed:
+        if completed and (not sharded_worker):
             try:
                 bot_state.increment_match(stat_uid)
             except Exception:
@@ -2843,7 +3191,7 @@ async def play_game(server_ip_port, thunder, sharma, udp_key, match_code, accoun
         anti_stop.set()
         move_stop.set()
         ping_stop.set()
-        _to_cancel = [t for t in (anti_task, move_task, tick_task, ping_task) if t and (not t.done())]
+        _to_cancel = [t for t in (anti_task, move_task, tick_task, ping_task) if t and not t.done()]
         for t in _to_cancel:
             t.cancel()
         if _to_cancel:
@@ -2851,17 +3199,447 @@ async def play_game(server_ip_port, thunder, sharma, udp_key, match_code, accoun
                 await asyncio.gather(*_to_cancel, return_exceptions=True)
             except Exception:
                 pass
-        rem = await _dec_match(stat_uid)
-        _cap_txt = f'{rem}/{MAX_CONCURRENT_MATCHES}' if MAX_CONCURRENT_MATCHES > 0 else f'{rem} live'
-        if completed:
-            print_success(f'[MATCH #{match_index}] Complete | UID: {stat_uid} | Active: {_cap_txt} · Next slot ready')
-        else:
-            total = await _get_total_match_count()
-            print_success(f'[MATCH #{match_index}] Match Closed | Active: {_cap_txt} | Total Live: {total}')
+        if not sharded_worker:
+            rem = await _dec_match(stat_uid)
+            _cap_txt = f'{rem}/{MAX_CONCURRENT_MATCHES}' if MAX_CONCURRENT_MATCHES > 0 else f'{rem} live'
+            if completed:
+                print_success(f'[MATCH #{match_index}] Complete | UID: {stat_uid} | Active: {_cap_txt} · Next slot ready')
+            else:
+                total = await _get_total_match_count()
+                print_success(f'[MATCH #{match_index}] Match Closed | Active: {_cap_txt} | Total Live: {total}')
+            try:
+                bot_state.update_status(stat_uid, 'IN_MATCH' if rem > 0 else 'ONLINE', rem)
+            except Exception:
+                pass
+
+class _ShardBotState(_StubState):
+    _is_shard_state = True
+
+    def __init__(self, evt_q=None, shard_id: int = 0):
+        super().__init__()
+        self._evt_q = evt_q
+        self._shard_id = shard_id
+        self._paused_uids = set()
+
+    def set_paused(self, targets, is_paused: bool):
+        for u in targets:
+            s = str(u)
+            if is_paused:
+                self._paused_uids.add(s)
+            else:
+                self._paused_uids.discard(s)
+
+    def is_paused(self, uid=None, *a):
+        if uid is None:
+            return False
+        return str(uid) in self._paused_uids
+
+    def log(self, msg, level='info', *a, **k):
+        if self._evt_q is not None:
+            try:
+                self._evt_q.put_nowait(('LOG', self._shard_id, str(msg), str(level)))
+            except Exception:
+                pass
+
+def _q_get_timeout(q, timeout: float = 0.15):
+    try:
+        return q.get(True, timeout)
+    except queue.Empty:
+        return None
+    except Exception:
+        return ('__ERR__',)
+
+def _udp_shard_process_main(shard_id: int, cmd_q, evt_q):
+    global bot_state, _LIVE_UDP_GAMES, _GLOBAL_SHARD_LIVE
+    shard_state = _ShardBotState(evt_q=evt_q, shard_id=shard_id)
+    bot_state = shard_state
+    _LIVE_UDP_GAMES = 0
+    _GLOBAL_SHARD_LIVE = 0
+
+    async def _shard_loop():
+        global _GLOBAL_SHARD_LIVE
+        loop = asyncio.get_running_loop()
+        tasks = {}
+        uid_tasks = {}
+        stop_flag = False
+
+        def _on_job_done(job_id, stat_uid, uid_str, task):
+            uid_tasks.get(stat_uid, set()).discard(job_id)
+            uid_tasks.get(uid_str, set()).discard(job_id)
+            tasks.pop(job_id, None)
+            completed = False
+            cancelled = task.cancelled()
+            if not cancelled:
+                try:
+                    completed = bool(task.result())
+                except asyncio.CancelledError:
+                    cancelled = True
+                except Exception:
+                    completed = False
+            try:
+                evt_q.put_nowait(('DONE', job_id, shard_id, completed, cancelled))
+            except Exception:
+                pass
+
+        def _handle_cmd(cmd):
+            nonlocal stop_flag
+            global _GLOBAL_SHARD_LIVE
+            if not cmd:
+                return
+            op = cmd[0]
+            if op == 'STOP' or op == '__ERR__':
+                stop_flag = True
+                return
+            if op == 'START':
+                _, job_id, payload = cmd
+                (
+                    server_ip_port, thunder, sharma, udp_key, match_code,
+                    account_id, player_region, client_version, key, iv,
+                    match_index, uid_str, stat_uid, global_live
+                ) = payload
+                _GLOBAL_SHARD_LIVE = int(global_live or 0)
+                t = asyncio.create_task(
+                    play_game(
+                        server_ip_port, thunder, sharma, udp_key, match_code,
+                        account_id, player_region, client_version, key, iv,
+                        match_index=match_index, on_match_complete=None,
+                        bot_uid=stat_uid, sharded_worker=True,
+                    )
+                )
+                tasks[job_id] = t
+                uid_tasks.setdefault(str(stat_uid), set()).add(job_id)
+                uid_tasks.setdefault(str(uid_str), set()).add(job_id)
+                t.add_done_callback(
+                    lambda fut, jid=job_id, su=str(stat_uid), us=str(uid_str): _on_job_done(jid, su, us, fut)
+                )
+            elif op == 'CANCEL_JOB':
+                t = tasks.get(cmd[1])
+                if t and not t.done():
+                    t.cancel()
+            elif op == 'CANCEL_UID':
+                for jid in list(uid_tasks.get(str(cmd[1]), ())):
+                    t = tasks.get(jid)
+                    if t and not t.done():
+                        t.cancel()
+            elif op == 'PAUSE':
+                shard_state.set_paused(cmd[1], bool(cmd[2]))
+            elif op == 'LOAD':
+                _GLOBAL_SHARD_LIVE = int(cmd[1] or 0)
+
+        while not stop_flag:
+            handled = 0
+            while handled < 64 and not stop_flag:
+                try:
+                    c = cmd_q.get_nowait()
+                except queue.Empty:
+                    break
+                except Exception:
+                    stop_flag = True
+                    break
+                handled += 1
+                _handle_cmd(c)
+            if stop_flag:
+                break
+            if not cmd_q.empty():
+                await asyncio.sleep(0)
+                continue
+            nxt = await loop.run_in_executor(None, _q_get_timeout, cmd_q, 0.15)
+            if nxt is not None:
+                _handle_cmd(nxt)
+
+        pending = [t for t in tasks.values() if t and not t.done()]
+        for t in pending:
+            t.cancel()
+        if pending:
+            try:
+                await asyncio.gather(*pending, return_exceptions=True)
+            except Exception:
+                pass
+
+    try:
+        asyncio.run(_shard_loop())
+    except Exception:
+        pass
+
+class _UDPShardCoordinator:
+
+    def __init__(self, num_workers: int = UDP_SHARD_WORKERS):
+        self.num_workers = max(1, int(num_workers))
+        self._ctx = multiprocessing.get_context('spawn')
+        self._shards = []
+        self._evt_q = None
+        self._started = False
+        self._start_lock = threading.Lock()
+        self._loop = None
+        self._pump_task = None
+        self._seq = itertools.count(1)
+        self._jobs = {}
+        self._paused_uids = set()
+
+    def ensure_started(self, loop: asyncio.AbstractEventLoop):
+        with self._start_lock:
+            alive = [s for s in self._shards if s['proc'].is_alive()]
+            if not self._started or not alive:
+                self._shutdown_unlocked()
+                self._evt_q = self._ctx.Queue()
+                self._shards = []
+                for sid in range(self.num_workers):
+                    cq = self._ctx.Queue()
+                    p = self._ctx.Process(
+                        target=_udp_shard_process_main,
+                        args=(sid, cq, self._evt_q),
+                        name=f'CGU-UDP-Shard-{sid}',
+                        daemon=True,
+                    )
+                    p.start()
+                    if self._paused_uids:
+                        try:
+                            cq.put(('PAUSE', list(self._paused_uids), True))
+                        except Exception:
+                            pass
+                    self._shards.append({'id': sid, 'proc': p, 'cmd_q': cq, 'load': 0})
+                self._started = True
+                print_info(f'[SHARD] Started {len(self._shards)} UDP worker processes')
+            else:
+                for idx, s in enumerate(self._shards):
+                    if not s['proc'].is_alive():
+                        cq = self._ctx.Queue()
+                        p = self._ctx.Process(
+                            target=_udp_shard_process_main,
+                            args=(idx, cq, self._evt_q),
+                            name=f'CGU-UDP-Shard-{idx}',
+                            daemon=True,
+                        )
+                        p.start()
+                        if self._paused_uids:
+                            try:
+                                cq.put(('PAUSE', list(self._paused_uids), True))
+                            except Exception:
+                                pass
+                        self._shards[idx] = {'id': idx, 'proc': p, 'cmd_q': cq, 'load': 0}
+                        for jid, info in list(self._jobs.items()):
+                            if info['shard_id'] == idx:
+                                self._resolve_job(jid, False, False)
+
+            if self._loop is not loop or self._pump_task is None or self._pump_task.done():
+                if self._pump_task is not None and not self._pump_task.done():
+                    try:
+                        self._pump_task.cancel()
+                    except Exception:
+                        pass
+                self._loop = loop
+                self._pump_task = loop.create_task(self._pump_events(loop))
+
+    def _resolve_job(self, jid: int, completed: bool, cancelled: bool = False):
+        global _GLOBAL_SHARD_LIVE
+        info = self._jobs.pop(jid, None)
+        if not info:
+            return
+        sid = info['shard_id']
+        if 0 <= sid < len(self._shards):
+            self._shards[sid]['load'] = max(0, self._shards[sid]['load'] - 1)
+        _GLOBAL_SHARD_LIVE = len(self._jobs)
+        fut = info['fut']
+        if not fut.done():
+            fut_loop = info['loop']
+            try:
+                if cancelled:
+                    fut_loop.call_soon_threadsafe(fut.cancel)
+                else:
+                    fut_loop.call_soon_threadsafe(fut.set_result, bool(completed))
+            except Exception:
+                pass
+
+    def _handle_evt(self, evt):
+        if not evt:
+            return False
+        kind = evt[0]
+        if kind == '__ERR__':
+            return False
+        if kind == 'DONE':
+            _, job_id, _sid, completed, cancelled = evt
+            self._resolve_job(job_id, bool(completed), bool(cancelled))
+        elif kind == 'LOG':
+            _, sid, msg, lvl = evt
+            txt = f'[S{sid}] {msg}'
+            if lvl == 'success':
+                print_success(txt)
+            elif lvl == 'warning':
+                print_warning(txt)
+            elif lvl == 'error':
+                print_error(txt)
+            else:
+                print_info(txt)
+        return True
+
+    async def _pump_events(self, loop: asyncio.AbstractEventLoop):
         try:
-            bot_state.update_status(stat_uid, bytes([_x ^ 83 for _x in [26, 29, 12, 30, 18, 7, 16, 27]]).decode('utf-8') if rem > 0 else bytes([_x ^ 83 for _x in [28, 29, 31, 26, 29, 22]]).decode('utf-8'), rem)
+            while self._started and self._loop is loop and self._evt_q is not None:
+                drained = 0
+                while drained < 128:
+                    try:
+                        ev = self._evt_q.get_nowait()
+                    except queue.Empty:
+                        break
+                    except Exception:
+                        return
+                    drained += 1
+                    self._handle_evt(ev)
+                if not self._started or self._loop is not loop:
+                    break
+                if self._evt_q is not None and not self._evt_q.empty():
+                    await asyncio.sleep(0)
+                    continue
+                nxt = await loop.run_in_executor(None, _q_get_timeout, self._evt_q, 0.15)
+                if nxt is not None:
+                    self._handle_evt(nxt)
+        except asyncio.CancelledError:
+            pass
         except Exception:
             pass
+
+    def sync_pause(self, targets, is_paused: bool):
+        items = [str(x) for x in targets if x]
+        if not items:
+            return
+        for s in items:
+            if is_paused:
+                self._paused_uids.add(s)
+            else:
+                self._paused_uids.discard(s)
+        for sh in list(self._shards):
+            if sh['proc'].is_alive():
+                try:
+                    sh['cmd_q'].put(('PAUSE', items, bool(is_paused)))
+                except Exception:
+                    pass
+
+    def cancel_uid(self, uid_key: str):
+        u = str(uid_key)
+        if not self._started:
+            return
+        for sh in list(self._shards):
+            if sh['proc'].is_alive():
+                try:
+                    sh['cmd_q'].put(('CANCEL_UID', u))
+                except Exception:
+                    pass
+
+    def _shutdown_unlocked(self):
+        global _GLOBAL_SHARD_LIVE
+        if self._pump_task is not None and not self._pump_task.done():
+            try:
+                if self._loop and not self._loop.is_closed():
+                    self._loop.call_soon_threadsafe(self._pump_task.cancel)
+            except Exception:
+                pass
+        self._pump_task = None
+        for sh in self._shards:
+            if sh['proc'].is_alive():
+                try:
+                    sh['cmd_q'].put(('STOP',))
+                except Exception:
+                    pass
+        for sh in self._shards:
+            try:
+                sh['proc'].join(timeout=1.5)
+                if sh['proc'].is_alive():
+                    sh['proc'].terminate()
+                    sh['proc'].join(timeout=0.5)
+            except Exception:
+                pass
+        self._shards = []
+        for jid in list(self._jobs.keys()):
+            self._resolve_job(jid, False, True)
+        self._jobs.clear()
+        _GLOBAL_SHARD_LIVE = 0
+        self._evt_q = None
+        self._started = False
+        self._loop = None
+
+    def shutdown(self):
+        with self._start_lock:
+            self._shutdown_unlocked()
+
+    async def run_match(self, server_ip_port, thunder, sharma, udp_key, match_code, account_id, player_region, client_version, key, iv, match_index, on_match_complete=None, bot_uid=None):
+        global _GLOBAL_SHARD_LIVE
+        loop = asyncio.get_running_loop()
+        self.ensure_started(loop)
+        uid_str = str(account_id)
+        stat_uid = str(bot_uid or account_id)
+        shard = min(self._shards, key=lambda s: (s['load'], s['id']))
+        sid = shard['id']
+        job_id = next(self._seq)
+        fut = loop.create_future()
+        shard['load'] += 1
+        self._jobs[job_id] = {'fut': fut, 'shard_id': sid, 'uids': (stat_uid, uid_str), 'loop': loop}
+        _GLOBAL_SHARD_LIVE = len(self._jobs)
+        payload = (
+            server_ip_port, thunder, sharma, udp_key, match_code,
+            account_id, player_region, client_version, key, iv,
+            match_index, uid_str, stat_uid, _GLOBAL_SHARD_LIVE,
+        )
+        completed = False
+        try:
+            shard['cmd_q'].put(('START', job_id, payload))
+            completed = bool(await fut)
+            if completed:
+                try:
+                    await add_glory(1)
+                except Exception:
+                    pass
+            return f'match #{match_index} finished'
+        except asyncio.CancelledError:
+            try:
+                shard['cmd_q'].put(('CANCEL_JOB', job_id))
+            except Exception:
+                pass
+            raise
+        except Exception as e:
+            print_error(f'[MATCH #{match_index}] {e}')
+            return f'match #{match_index} error'
+        finally:
+            if job_id in self._jobs:
+                self._jobs.pop(job_id, None)
+                shard['load'] = max(0, shard['load'] - 1)
+                _GLOBAL_SHARD_LIVE = len(self._jobs)
+            if completed:
+                try:
+                    bot_state.increment_match(stat_uid)
+                except Exception:
+                    pass
+                if on_match_complete:
+                    try:
+                        asyncio.create_task(on_match_complete())
+                    except Exception:
+                        pass
+            rem = await _dec_match(stat_uid)
+            _cap_txt = f'{rem}/{MAX_CONCURRENT_MATCHES}' if MAX_CONCURRENT_MATCHES > 0 else f'{rem} live'
+            if completed:
+                print_success(f'[MATCH #{match_index}] Complete (Shard #{sid}) | UID: {stat_uid} | Active: {_cap_txt} · Next slot ready')
+            else:
+                total = await _get_total_match_count()
+                print_success(f'[MATCH #{match_index}] Match Closed (Shard #{sid}) | Active: {_cap_txt} | Total Live: {total}')
+            try:
+                bot_state.update_status(stat_uid, 'IN_MATCH' if rem > 0 else 'ONLINE', rem)
+            except Exception:
+                pass
+
+udp_shard_pool = _UDPShardCoordinator()
+
+def sync_uid_pause(targets, is_paused: bool):
+    try:
+        udp_shard_pool.sync_pause(targets, is_paused)
+    except Exception:
+        pass
+
+def shutdown_udp_shards():
+    try:
+        udp_shard_pool.shutdown()
+    except Exception:
+        pass
+
+atexit.register(shutdown_udp_shards)
 
 async def start_startup_safe(fn):
     try:
@@ -2871,47 +3649,57 @@ async def start_startup_safe(fn):
 
 def _get_region_from_jwt(jwt_token):
     try:
-        p = jwt_token.split(bytes([_x ^ 83 for _x in [125]]).decode('utf-8'))[1]
-        p += bytes([_x ^ 83 for _x in [110]]).decode('utf-8') * (-len(p) % 4)
+        p = jwt_token.split('.')[1]
+        p += '=' * (-len(p) % 4)
         d = json.loads(base64.urlsafe_b64decode(p))
-        return (d.get(bytes([_x ^ 83 for _x in [63, 60, 48, 56, 12, 33, 54, 52, 58, 60, 61]]).decode('utf-8')) or d.get(bytes([_x ^ 83 for _x in [61, 60, 39, 58, 12, 33, 54, 52, 58, 60, 61]]).decode('utf-8')) or bytes([_x ^ 83 for _x in [26, 23]]).decode('utf-8')).upper()
+        return (d.get('lock_region') or d.get('noti_region') or 'ID').upper()
     except Exception:
-        return bytes([_x ^ 83 for _x in [26, 23]]).decode('utf-8')
+        return 'ID'
 
 def _get_region_url(region):
     r = str(region or '').upper()
-    if r == bytes([_x ^ 83 for _x in [26, 29, 23]]).decode('utf-8'):
-        return bytes([_x ^ 83 for _x in [59, 39, 39, 35, 32, 105, 124, 124, 48, 63, 58, 54, 61, 39, 49, 35, 125, 53, 33, 54, 54, 53, 58, 33, 54, 58, 61, 55, 125, 58, 61]]).decode('utf-8')
-    if r in (bytes([_x ^ 83 for _x in [17, 1]]).decode('utf-8'), bytes([_x ^ 83 for _x in [6, 0]]).decode('utf-8'), bytes([_x ^ 83 for _x in [29, 18]]).decode('utf-8')):
-        return bytes([_x ^ 83 for _x in [59, 39, 39, 35, 32, 105, 124, 124, 48, 63, 58, 54, 61, 39, 125, 38, 32, 125, 53, 33, 54, 54, 53, 58, 33, 54, 62, 60, 49, 58, 63, 54, 125, 48, 60, 62]]).decode('utf-8')
-    return bytes([_x ^ 83 for _x in [59, 39, 39, 35, 32, 105, 124, 124, 48, 63, 58, 54, 61, 39, 49, 35, 125, 35, 35, 62, 50, 58, 61, 54, 48, 60, 60, 61, 52, 59, 57, 125, 48, 60, 62]]).decode('utf-8')
+    if r == 'IND':
+        return 'https://clientbp.freefireind.in'
+    if r in ('BR', 'US', 'NA'):
+        return 'https://client.us.freefiremobile.com'
+    return 'https://clientbp.ppmainecoonghj.com'
 
 def _normalize_server_url(url, region=''):
     r = str(region or '').upper()
-    u = str(url or '').strip().rstrip(bytes([_x ^ 83 for _x in [124]]).decode('utf-8'))
-    if r == bytes([_x ^ 83 for _x in [26, 29, 23]]).decode('utf-8'):
-        if not u or bytes([_x ^ 83 for _x in [48, 63, 58, 54, 61, 39, 125, 58, 61, 55, 125, 53, 33, 54, 54, 53, 58, 33, 54, 62, 60, 49, 58, 63, 54, 125, 48, 60, 62]]).decode('utf-8') in u or bytes([_x ^ 83 for _x in [35, 35, 62, 50, 58, 61, 54, 48, 60, 60, 61, 52, 59, 57, 125, 48, 60, 62]]).decode('utf-8') in u:
-            return bytes([_x ^ 83 for _x in [59, 39, 39, 35, 32, 105, 124, 124, 48, 63, 58, 54, 61, 39, 49, 35, 125, 53, 33, 54, 54, 53, 58, 33, 54, 58, 61, 55, 125, 58, 61]]).decode('utf-8')
+    u = str(url or '').strip().rstrip('/')
+    if r == 'IND':
+        if not u or 'client.ind.freefiremobile.com' in u or 'ppmainecoonghj.com' in u:
+            return 'https://clientbp.freefireind.in'
     return u or _get_region_url(r)
 
 def _create_clan_payload(clan_id):
     try:
-        raw = encode_varint(8) + encode_varint(int(clan_id))
+        raw = encode_varint(8) + encode_varint(int(clan_id)) + encode_varint(16) + encode_varint(1)
         return AES.new(AES_KEY, AES.MODE_CBC, AES_IV).encrypt(pad(raw, AES.block_size))
     except Exception:
         return None
 
-async def join_clan(jwt_token, clan_id, region_hint=None, server_url=None):
+async def join_clan(jwt_token, clan_id, region_hint=None, server_url=None, release_version=None):
     try:
         region = (str(region_hint or '').strip() or _get_region_from_jwt(jwt_token)).upper()
         base_url = _normalize_server_url(server_url or _get_region_url(region), region)
         payload = _create_clan_payload(clan_id)
         if not payload:
-            return (False, bytes([_x ^ 83 for _x in [35, 50, 42, 63, 60, 50, 55, 115, 49, 38, 58, 63, 55, 115, 53, 50, 58, 63, 54, 55]]).decode('utf-8'))
-        hdrs = {bytes([_x ^ 83 for _x in [22, 43, 35, 54, 48, 39]]).decode('utf-8'): bytes([_x ^ 83 for _x in [98, 99, 99, 126, 48, 60, 61, 39, 58, 61, 38, 54]]).decode('utf-8'), bytes([_x ^ 83 for _x in [18, 38, 39, 59, 60, 33, 58, 41, 50, 39, 58, 60, 61]]).decode('utf-8'): f'Bearer {jwt_token}', bytes([_x ^ 83 for _x in [11, 126, 6, 61, 58, 39, 42, 126, 5, 54, 33, 32, 58, 60, 61]]).decode('utf-8'): bytes([_x ^ 83 for _x in [97, 99, 98, 107, 125, 103, 125, 98, 97, 53, 98]]).decode('utf-8'), bytes([_x ^ 83 for _x in [11, 126, 20, 18]]).decode('utf-8'): bytes([_x ^ 83 for _x in [37, 98, 115, 98]]).decode('utf-8'), bytes([_x ^ 83 for _x in [1, 54, 63, 54, 50, 32, 54, 5, 54, 33, 32, 58, 60, 61]]).decode('utf-8'): bytes([_x ^ 83 for _x in [28, 17, 102, 102]]).decode('utf-8'), bytes([_x ^ 83 for _x in [16, 60, 61, 39, 54, 61, 39, 126, 7, 42, 35, 54]]).decode('utf-8'): bytes([_x ^ 83 for _x in [50, 35, 35, 63, 58, 48, 50, 39, 58, 60, 61, 124, 60, 48, 39, 54, 39, 126, 32, 39, 33, 54, 50, 62]]).decode('utf-8'), bytes([_x ^ 83 for _x in [6, 32, 54, 33, 126, 18, 52, 54, 61, 39]]).decode('utf-8'): bytes([_x ^ 83 for _x in [6, 61, 58, 39, 42, 3, 63, 50, 42, 54, 33, 124, 97, 99, 98, 107, 125, 103, 125, 98, 97, 53, 98, 115, 123, 6, 61, 58, 39, 42, 4, 54, 49, 1, 54, 34, 38, 54, 32, 39, 124, 98, 125, 99, 127, 115, 63, 58, 49, 48, 38, 33, 63, 124, 107, 125, 102, 125, 99, 126, 23, 22, 5, 122]]).decode('utf-8'), bytes([_x ^ 83 for _x in [27, 60, 32, 39]]).decode('utf-8'): base_url.replace(bytes([_x ^ 83 for _x in [59, 39, 39, 35, 32, 105, 124, 124]]).decode('utf-8'), '').split(bytes([_x ^ 83 for _x in [124]]).decode('utf-8'))[0], bytes([_x ^ 83 for _x in [16, 60, 61, 61, 54, 48, 39, 58, 60, 61]]).decode('utf-8'): bytes([_x ^ 83 for _x in [24, 54, 54, 35, 126, 18, 63, 58, 37, 54]]).decode('utf-8'), bytes([_x ^ 83 for _x in [18, 48, 48, 54, 35, 39, 126, 22, 61, 48, 60, 55, 58, 61, 52]]).decode('utf-8'): bytes([_x ^ 83 for _x in [52, 41, 58, 35]]).decode('utf-8')}
-        r = await client.post(base_url.rstrip(bytes([_x ^ 83 for _x in [124]]).decode('utf-8')) + bytes([_x ^ 83 for _x in [124, 1, 54, 34, 38, 54, 32, 39, 25, 60, 58, 61, 16, 63, 50, 61]]).decode('utf-8'), headers=hdrs, content=payload, timeout=15.0)
-        print_info(f'[CLAN] Join status: {r.status_code} | Region: {region} | Host: {base_url}')
-        if r.status_code == 200:
+            return (False, 'payload build failed')
+        _chost = base_url.replace('https://', '').split('/')[0]
+        _pref_rel = 'OB56'
+        r = None
+        for rver in _http_rel_candidates(_pref_rel, _chost):
+            hdrs = {'Authorization': f'Bearer {jwt_token}', 'X-Unity-Version': '2018.4.12f1', 'X-GA': 'v1 1', 'X-GA-SV': str(int(time.time())), 'ReleaseVersion': rver, 'Content-Type': 'application/x-www-form-urlencoded', 'User-Agent': 'UnityPlayer/2018.4.12f1 (UnityWebRequest/1.0, libcurl/8.5.0-DEV)', 'Host': _chost, 'Accept': '*/*', 'Accept-Encoding': 'deflate, gzip'}
+            r = await client.post(base_url.rstrip('/') + '/RequestJoinClan', headers=hdrs, content=payload, timeout=15.0)
+            if r.status_code == 200:
+                _HTTP_REL_OVERRIDE[_chost] = rver
+                break
+            if r.status_code not in (401, 500) and 'PROTOCOL_NOT_AVAILABLE' not in (r.text or ''):
+                break
+        _cmsg = (r.text.strip()[:80] if r is not None and r.status_code != 200 else '')
+        print_info(f"[CLAN] Join status: {getattr(r, 'status_code', '?')}{f' ({_cmsg})' if _cmsg else ''} | Region: {region} | Host: {base_url}")
+        if r is not None and r.status_code == 200:
             print_success(f'[CLAN] Join request sent for clan {clan_id}')
             return (True, '')
         return (False, r.text.strip()[:120])
@@ -2952,11 +3740,11 @@ async def _process_social_packet(raw_bytes, account_data, tag='MAIN'):
             if not isinstance(c, dict):
                 return None
             v = c.get(k) if k in c else c.get(str(k))
-            if isinstance(v, dict) and bytes([_x ^ 83 for _x in [55, 50, 39, 50]]).decode('utf-8') in v:
+            if isinstance(v, dict) and 'data' in v:
                 return v['data']
             return v
-        f5w = decoded.get(bytes([_x ^ 83 for _x in [102]]).decode('utf-8')) or decoded.get(5) if isinstance(decoded, dict) else None
-        f5 = f5w['data'] if isinstance(f5w, dict) and bytes([_x ^ 83 for _x in [55, 50, 39, 50]]).decode('utf-8') in f5w else f5w
+        f5w = decoded.get('5') or decoded.get(5) if isinstance(decoded, dict) else None
+        f5 = f5w['data'] if isinstance(f5w, dict) and 'data' in f5w else f5w
         target = None
         if isinstance(f5, dict):
             for fk in [1, 2, 3, 4, 6]:
@@ -2966,22 +3754,22 @@ async def _process_social_packet(raw_bytes, account_data, tag='MAIN'):
                     break
         if not target:
             return
-        own = str(account_data.get(bytes([_x ^ 83 for _x in [50, 48, 48, 60, 38, 61, 39, 12, 58, 55]]).decode('utf-8'), '')) if account_data else ''
+        own = str(account_data.get('account_id', '')) if account_data else ''
         if own and target == own:
             return
         if not _accept_friend_request or not account_data:
             return
-        jwt = account_data.get(bytes([_x ^ 83 for _x in [39, 60, 56, 54, 61]]).decode('utf-8'))
-        srv = account_data.get(bytes([_x ^ 83 for _x in [32, 54, 33, 37, 54, 33, 12, 38, 33, 63]]).decode('utf-8'))
-        rel = account_data.get(bytes([_x ^ 83 for _x in [33, 54, 63, 54, 50, 32, 54, 12, 37, 54, 33, 32, 58, 60, 61]]).decode('utf-8'))
-        own_id = account_data.get(bytes([_x ^ 83 for _x in [50, 48, 48, 60, 38, 61, 39, 12, 58, 55]]).decode('utf-8'))
+        jwt = account_data.get('token')
+        srv = account_data.get('server_url')
+        rel = account_data.get('release_version')
+        own_id = account_data.get('account_id')
         if not (jwt and srv and rel and own_id):
             return
-        url = f"{srv.rstrip(bytes([_x ^ 83 for _x in [124]]).decode('utf-8'))}/ConfirmFriendRequest"
-        fields = {bytes([_x ^ 83 for _x in [98]]).decode('utf-8'): int(target), bytes([_x ^ 83 for _x in [97]]).decode('utf-8'): int(own_id)}
+        url = f"{srv.rstrip('/')}/ConfirmFriendRequest"
+        fields = {'1': int(target), '2': int(own_id)}
         try:
             payload = bytes.fromhex(encrypt_api(create_proto(fields).hex()))
-            hdrs = {bytes([_x ^ 83 for _x in [50, 38, 39, 59, 60, 33, 58, 41, 50, 39, 58, 60, 61]]).decode('utf-8'): f'Bearer {jwt}', bytes([_x ^ 83 for _x in [59, 60, 32, 39]]).decode('utf-8'): srv.replace(bytes([_x ^ 83 for _x in [59, 39, 39, 35, 32, 105, 124, 124]]).decode('utf-8'), '').replace(bytes([_x ^ 83 for _x in [59, 39, 39, 35, 105, 124, 124]]).decode('utf-8'), '').split(bytes([_x ^ 83 for _x in [124]]).decode('utf-8'))[0], bytes([_x ^ 83 for _x in [43, 126, 52, 50]]).decode('utf-8'): bytes([_x ^ 83 for _x in [37, 98, 115, 98]]).decode('utf-8'), bytes([_x ^ 83 for _x in [48, 60, 61, 39, 54, 61, 39, 126, 39, 42, 35, 54]]).decode('utf-8'): bytes([_x ^ 83 for _x in [50, 35, 35, 63, 58, 48, 50, 39, 58, 60, 61, 124, 43, 126, 36, 36, 36, 126, 53, 60, 33, 62, 126, 38, 33, 63, 54, 61, 48, 60, 55, 54, 55]]).decode('utf-8'), bytes([_x ^ 83 for _x in [50, 48, 48, 54, 35, 39, 126, 54, 61, 48, 60, 55, 58, 61, 52]]).decode('utf-8'): bytes([_x ^ 83 for _x in [55, 54, 53, 63, 50, 39, 54, 127, 115, 52, 41, 58, 35]]).decode('utf-8'), bytes([_x ^ 83 for _x in [33, 54, 63, 54, 50, 32, 54, 37, 54, 33, 32, 58, 60, 61]]).decode('utf-8'): f'{rel}', bytes([_x ^ 83 for _x in [38, 32, 54, 33, 126, 50, 52, 54, 61, 39]]).decode('utf-8'): bytes([_x ^ 83 for _x in [6, 61, 58, 39, 42, 3, 63, 50, 42, 54, 33, 124, 97, 99, 97, 97, 125, 96, 125, 103, 100, 53, 98]]).decode('utf-8'), bytes([_x ^ 83 for _x in [50, 48, 48, 54, 35, 39]]).decode('utf-8'): bytes([_x ^ 83 for _x in [121, 124, 121]]).decode('utf-8'), bytes([_x ^ 83 for _x in [43, 126, 38, 61, 58, 39, 42, 126, 37, 54, 33, 32, 58, 60, 61]]).decode('utf-8'): bytes([_x ^ 83 for _x in [97, 99, 97, 97, 125, 96, 125, 103, 100, 53, 98]]).decode('utf-8')}
+            hdrs = {'authorization': f'Bearer {jwt}', 'host': srv.replace('https://', '').replace('http://', '').split('/')[0], 'x-ga': 'v1 1', 'content-type': 'application/x-www-form-urlencoded', 'accept-encoding': 'deflate, gzip', 'releaseversion': f'{rel}', 'user-agent': 'UnityPlayer/2022.3.47f1', 'accept': '*/*', 'x-unity-version': '2022.3.47f1'}
             r = await client.post(url, headers=hdrs, content=payload, timeout=8.0)
             if r.status_code == 200 and len(r.content) > 0:
                 print_success(f'[FRIEND-{tag}]  {target}')
@@ -2994,7 +3782,7 @@ def _wrap_manual(inner):
     try:
         alt = _decode_proto_manual(inner)
         if alt and len(alt) > 0:
-            return {str(k): {bytes([_x ^ 83 for _x in [55, 50, 39, 50]]).decode('utf-8'): v} for k, v in alt.items()}
+            return {str(k): {'data': v} for k, v in alt.items()}
     except Exception:
         pass
     return None
@@ -3078,7 +3866,7 @@ def _parse_team_roster(inner: bytes):
         for obj in team_objs:
             for code_b in obj.get(11, []):
                 if isinstance(code_b, (bytes, bytearray)):
-                    s = bytes(code_b).decode(bytes([_x ^ 83 for _x in [38, 39, 53, 126, 107]]).decode('utf-8'), bytes([_x ^ 83 for _x in [58, 52, 61, 60, 33, 54]]).decode('utf-8')).strip()
+                    s = bytes(code_b).decode('utf-8', 'ignore').strip()
                     if s.isdigit() and len(s) == 7:
                         team_code = s
             for m in obj.get(6, []):
@@ -3092,11 +3880,99 @@ def _parse_team_roster(inner: bytes):
         pass
     return (team_code, uids)
 
-async def _handle_team_invite(hex_data, pl, uid_str, current_account_data, current_key, current_iv, writer, ts=None):
+async def _handle_team_invite(hex_data, pl, uid_str, current_account_data, current_key, current_iv, writer, ts=None, expected_epoch=None):
     ts = ts or _team_state
     try:
+        if expected_epoch is not None and int(ts.get('epoch', 0)) != int(expected_epoch):
+            return False
         if DEBUG_TEAM_PACKETS:
             print_info(f'[TEAM-IN {uid_str}] len={pl} hex={hex_data[:80]}')
+        _own_reg = str(current_account_data.get('region', 'BD')) if isinstance(current_account_data, dict) else 'BD'
+        _own_id = current_account_data.get('account_id', uid_str) if isinstance(current_account_data, dict) else uid_str
+        # Fast-path inspect header subcmd (field 4) and error code (field 3)
+        _hdr_rf = {}
+        for _hoff in (10, 8, 6):
+            if len(hex_data) > _hoff + 4:
+                try:
+                    _hdr_rf = _raw_fields_multi(bytes.fromhex(hex_data[_hoff:]))
+                    if _hdr_rf:
+                        break
+                except Exception:
+                    pass
+        _sub_cmd = _hdr_rf.get(4, [None])[0]
+        _err_code = _hdr_rf.get(3, [None])[0]
+        async with ts['lock']:
+            cur_tc = ts.get('team_code')
+            is_creating = bool(ts.get('team_creating'))
+            ldr_uid = ts.get('leader_uid')
+            inv_sent = bool(ts.get('invites_sent', False))
+        if _err_code in (1, 2, 7, 9) and (not _hdr_rf.get(5)):
+            if _err_code == 9 and uid_str == ldr_uid:
+                if MAX_CONCURRENT_MATCHES > 0:
+                    async with ts['lock']:
+                        ts['server_in_match_hold'] = True
+                        ts['searching'] = False
+                        ts['search_started_at'] = None
+                    _qaev = ts.get('queue_ack_event')
+                    if _qaev is not None:
+                        _qaev.set()
+                else:
+                    async with ts['lock']:
+                        _now_qcd = time.time()
+                        ts['queue_cooldown_at'] = _now_qcd
+                        ts['last_cooldown_rx_at'] = _now_qcd
+                        ts['queue_cooldown_seen'] = True
+                return False
+            if _err_code == 1 and uid_str == ldr_uid and is_creating:
+                try:
+                    if writer and (not writer.is_closing()):
+                        writer.write(leave_team(int(_own_id), current_key, current_iv, region=_own_reg))
+                        await writer.drain()
+                except Exception:
+                    pass
+                _cfev = ts.get('create_failed_event')
+                if _cfev is not None:
+                    _cfev.set()
+            elif _err_code == 2 and uid_str == ldr_uid:
+                if ts.get('searching') or cur_tc:
+                    await _trigger_squad_restart(ts, 'Server rejected squad (051802) -> rebuilding team', rotate_leader=True)
+            elif _err_code in (2, 7) and uid_str != ldr_uid:
+                async with ts['members_lock']:
+                    _already_conf = uid_str in ts.get('confirmed_members', set())
+                if _already_conf:
+                    return False
+                try:
+                    if writer and (not writer.is_closing()):
+                        writer.write(leave_team(int(_own_id), current_key, current_iv, region=_own_reg))
+                        await writer.drain()
+                except Exception:
+                    pass
+                async with ts['lock']:
+                    _lm = ts.get('last_accept') or {}
+                    for _lk in [k for k in _lm if isinstance(k, tuple) and k[0] == uid_str]:
+                        _lm.pop(_lk, None)
+                await _team_member_leave(uid_str, ts=ts)
+            return False
+        if _sub_cmd == 13:
+            # Member left / disbanded notice (05200d): prune left member(s) and restart immediately if searching
+            left_any = False
+            try:
+                for _f5 in _hdr_rf.get(5, []):
+                    if isinstance(_f5, (bytes, bytearray)):
+                        _lf = _raw_fields_multi(bytes(_f5))
+                        for _lu in _lf.get(1, []):
+                            if isinstance(_lu, int) and _lu > 100000 and str(_lu) != ldr_uid:
+                                await _team_member_leave(str(_lu), ts=ts)
+                                left_any = True
+            except Exception:
+                pass
+            if left_any and uid_str == ldr_uid and ts.get('searching'):
+                await _trigger_squad_restart(ts, 'Member left during search (05200d) -> rebuilding team')
+            return False
+        if _sub_cmd is not None and _sub_cmd not in (1, 3, 6, 12):
+            # Ignore 052008 (member join broadcast handled via 052006 roster), 052020 (subcmd=32 old team sync), 052010 (subcmd=16) so old team codes cannot poison state
+            return False
+        roster_rejected = False
         try:
             for _roff in (10, 8, 6):
                 if len(hex_data) <= _roff + 8:
@@ -3105,16 +3981,50 @@ async def _handle_team_invite(hex_data, pl, uid_str, current_account_data, curre
                     _tc, _uids = _parse_team_roster(bytes.fromhex(hex_data[_roff:]))
                 except Exception:
                     continue
-                if _tc:
-                    async with ts['lock']:
-                        if not ts.get(bytes([_x ^ 83 for _x in [39, 54, 50, 62, 12, 48, 60, 55, 54]]).decode('utf-8')):
+                if not (_tc or _uids):
+                    continue
+                # During team creation by leader, reject any non-leader (stale) roster packets
+                if is_creating:
+                    if ldr_uid and uid_str != ldr_uid:
+                        roster_rejected = True
+                        break
+                    if _tc:
+                        async with ts['lock']:
                             ts['team_code'] = _tc
-                for _u in _uids:
-                    await _team_member_join(_u, ts=ts, confirmed=True)
-                if _tc or _uids:
+                            ts['team_creating'] = False
+                            cur_tc = _tc
+                        _tcev = ts.get('team_code_event')
+                        if _tcev is not None:
+                            _tcev.set()
+                elif _tc:
+                    async with ts['lock']:
+                        cur_tc = ts.get('team_code')
+                        if not cur_tc:
+                            ts['team_code'] = _tc
+                            cur_tc = _tc
+                        elif _tc != cur_tc:
+                            roster_rejected = True
+                    if not roster_rejected:
+                        _tcev = ts.get('team_code_event')
+                        if _tcev is not None:
+                            _tcev.set()
+                    if roster_rejected:
+                        break
+                if _tc and cur_tc and _tc != cur_tc:
+                    roster_rejected = True
                     break
+                for _u in _uids:
+                    # Before invites_sent, only allow leader confirmation so stale members cannot sneak in
+                    if not inv_sent and ldr_uid and str(_u) != ldr_uid and not _tc:
+                        continue
+                    if not inv_sent and ldr_uid and str(_u) != ldr_uid and cur_tc and _tc != cur_tc:
+                        continue
+                    await _team_member_join(_u, ts=ts, confirmed=True)
+                break
         except Exception:
             pass
+        if roster_rejected:
+            return False
         candidates = []
         for off in [10, 8, 6, 12, 14, 4, 16, 0, 20, 2]:
             if off >= len(hex_data) or len(hex_data) - off < 4:
@@ -3125,11 +4035,11 @@ async def _handle_team_invite(hex_data, pl, uid_str, current_account_data, curre
                 continue
             alt = _decode_proto_manual(inner)
             if alt and len(alt) >= 2:
-                candidates.append((off, bytes([_x ^ 83 for _x in [62, 50, 61, 38, 50, 63]]).decode('utf-8'), {str(k): {bytes([_x ^ 83 for _x in [55, 50, 39, 50]]).decode('utf-8'): v} for k, v in alt.items()}))
+                candidates.append((off, 'manual', {str(k): {'data': v} for k, v in alt.items()}))
                 break
             dec = decode_protobuf_dict_safe(inner)
             if dec and isinstance(dec, dict) and (len(dec) > 0):
-                candidates.append((off, bytes([_x ^ 83 for _x in [35, 50, 33, 32, 54, 33]]).decode('utf-8'), dec))
+                candidates.append((off, 'parser', dec))
                 if len(dec) >= 2:
                     break
         if not candidates:
@@ -3144,13 +4054,13 @@ async def _handle_team_invite(hex_data, pl, uid_str, current_account_data, curre
                 return None
             for k in keys:
                 v = d.get(k) if k in d else d.get(str(k))
-                if isinstance(v, dict) and bytes([_x ^ 83 for _x in [55, 50, 39, 50]]).decode('utf-8') in v:
+                if isinstance(v, dict) and 'data' in v:
                     return v['data']
                 if isinstance(v, dict):
                     return v
             return None
         target_dict = None
-        for kp in [[bytes([_x ^ 83 for _x in [102]]).decode('utf-8')], [bytes([_x ^ 83 for _x in [103]]).decode('utf-8')], [bytes([_x ^ 83 for _x in [101]]).decode('utf-8')], [bytes([_x ^ 83 for _x in [97]]).decode('utf-8')], [bytes([_x ^ 83 for _x in [98]]).decode('utf-8')]]:
+        for kp in [['5'], ['4'], ['6'], ['2'], ['1']]:
             u = _unwrap(dec, kp)
             if isinstance(u, dict) and len(u) >= 3:
                 target_dict = u
@@ -3164,16 +4074,16 @@ async def _handle_team_invite(hex_data, pl, uid_str, current_account_data, curre
             if not isinstance(d, dict):
                 return None
             v = d.get(k) if k in d else d.get(str(k))
-            if isinstance(v, dict) and bytes([_x ^ 83 for _x in [55, 50, 39, 50]]).decode('utf-8') in v:
+            if isinstance(v, dict) and 'data' in v:
                 return v['data']
             if isinstance(v, dict):
-                for kk in [bytes([_x ^ 83 for _x in [98]]).decode('utf-8'), bytes([_x ^ 83 for _x in [97]]).decode('utf-8'), bytes([_x ^ 83 for _x in [96]]).decode('utf-8'), bytes([_x ^ 83 for _x in [103]]).decode('utf-8'), bytes([_x ^ 83 for _x in [102]]).decode('utf-8'), bytes([_x ^ 83 for _x in [101]]).decode('utf-8'), bytes([_x ^ 83 for _x in [100]]).decode('utf-8'), bytes([_x ^ 83 for _x in [107]]).decode('utf-8')]:
+                for kk in ['1', '2', '3', '4', '5', '6', '7', '8']:
                     vv = v.get(kk) if kk in v else v.get(int(kk))
-                    if isinstance(vv, dict) and bytes([_x ^ 83 for _x in [55, 50, 39, 50]]).decode('utf-8') in vv:
+                    if isinstance(vv, dict) and 'data' in vv:
                         return vv['data']
             return v
         async with ts['members_lock']:
-            confirmed_in_team = uid_str in ts.get(bytes([_x ^ 83 for _x in [48, 60, 61, 53, 58, 33, 62, 54, 55, 12, 62, 54, 62, 49, 54, 33, 32]]).decode('utf-8'), set())
+            confirmed_in_team = uid_str in ts.get('confirmed_members', set())
 
         def _is_valid_group_id(val):
             if not isinstance(val, str):
@@ -3181,7 +4091,7 @@ async def _handle_team_invite(hex_data, pl, uid_str, current_account_data, curre
             s = val.strip()
             if not 16 <= len(s) <= 48:
                 return False
-            if s.startswith((bytes([_x ^ 83 for _x in [50, 12]]).decode('utf-8'), bytes([_x ^ 83 for _x in [59, 39, 39, 35]]).decode('utf-8'), bytes([_x ^ 83 for _x in [28, 17]]).decode('utf-8'), bytes([_x ^ 83 for _x in [26, 23, 16]]).decode('utf-8'), bytes([_x ^ 83 for _x in [48, 60, 62, 125]]).decode('utf-8'))):
+            if s.startswith(('a_', 'http', 'OB', 'IDC', 'com.')):
                 return False
             return True
         group_id = None
@@ -3202,21 +4112,35 @@ async def _handle_team_invite(hex_data, pl, uid_str, current_account_data, curre
                     break
         all_f = list(target_dict.keys()) + list(dec.keys())
         tc = None
-        for k in all_f:
-            c = _g(target_dict, k) or _g(dec, k)
-            if c and str(c).isdigit() and (len(str(c)) == 7):
-                tc = str(c)
-                break
+        if _sub_cmd in (1, 3, 6):
+            for k in all_f:
+                c = _g(target_dict, k) or _g(dec, k)
+                if c and str(c).isdigit() and (len(str(c)) == 7):
+                    tc = str(c)
+                    break
         if tc:
+            stale_tc = False
             async with ts['lock']:
-                prev_tc = ts.get(bytes([_x ^ 83 for _x in [39, 54, 50, 62, 12, 48, 60, 55, 54]]).decode('utf-8'))
-                ts['team_code'] = tc
+                prev_tc = ts.get('team_code')
+                if ts.get('team_creating') and ts.get('leader_uid') and uid_str != ts.get('leader_uid'):
+                    stale_tc = True
+                elif prev_tc and tc != prev_tc:
+                    stale_tc = True
+                else:
+                    ts['team_code'] = tc
+                    if ts.get('team_creating') and (not ts.get('leader_uid') or uid_str == ts.get('leader_uid')):
+                        ts['team_creating'] = False
+            if stale_tc:
+                return False
+            _tcev2 = ts.get('team_code_event')
+            if _tcev2 is not None:
+                _tcev2.set()
             if prev_tc != tc or DEBUG_TEAM_PACKETS:
                 print_success(f'[TEAM-IN {uid_str}]  Team Code: {tc}')
-        own_acc = str(current_account_data.get(bytes([_x ^ 83 for _x in [50, 48, 48, 60, 38, 61, 39, 12, 58, 55]]).decode('utf-8'))) if current_account_data else None
+        own_acc = str(current_account_data.get('account_id')) if current_account_data else None
         async with ts['lock']:
-            known_peers = set(ts.get(bytes([_x ^ 83 for _x in [35, 54, 54, 33, 32]]).decode('utf-8'), {}).keys()) | set(ts.get(bytes([_x ^ 83 for _x in [56, 61, 60, 36, 61, 12, 38, 58, 55, 32]]).decode('utf-8'), set()))
-            ldr_uid = ts.get(bytes([_x ^ 83 for _x in [63, 54, 50, 55, 54, 33, 12, 38, 58, 55]]).decode('utf-8'))
+            known_peers = set(ts.get('peers', {}).keys()) | set(ts.get('known_uids', set()))
+            ldr_uid = ts.get('leader_uid')
         inviter = None
         candidates_uid = []
         for k in all_f:
@@ -3236,32 +4160,25 @@ async def _handle_team_invite(hex_data, pl, uid_str, current_account_data, curre
         elif not inviter and candidates_uid:
             inviter = candidates_uid[0]
         is_member = ldr_uid != uid_str
-        if inviter and group_id and is_member:
+        if inviter and group_id and is_member and _sub_cmd in (None, 3):
             if confirmed_in_team:
                 return True
-            cur_ep = int(ts.get(bytes([_x ^ 83 for _x in [54, 35, 60, 48, 59]]).decode('utf-8'), 0))
-            last_map = ts.setdefault(bytes([_x ^ 83 for _x in [63, 50, 32, 39, 12, 50, 48, 48, 54, 35, 39]]).decode('utf-8'), {})
+            cur_ep = int(ts.get('epoch', 0))
+            last_map = ts.setdefault('last_accept', {})
             prev_ts = last_map.get((uid_str, cur_ep, group_id), 0.0)
-            if time.time() - prev_ts < 2.5:
+            if time.time() - prev_ts < 1.0:
                 return True
             last_map[uid_str, cur_ep, group_id] = time.time()
             print_success(f'[TEAM-IN {uid_str}]  ACCEPT: inviter={inviter} group={group_id[:16]}...')
             accepted = False
-            _reg = str(current_account_data.get(bytes([_x ^ 83 for _x in [33, 54, 52, 58, 60, 61]]).decode('utf-8'), bytes([_x ^ 83 for _x in [17, 23]]).decode('utf-8'))) if isinstance(current_account_data, dict) else bytes([_x ^ 83 for _x in [17, 23]]).decode('utf-8')
-            _gv = str(current_account_data.get(bytes([_x ^ 83 for _x in [48, 63, 58, 54, 61, 39, 12, 37, 54, 33, 32, 58, 60, 61]]).decode('utf-8'), bytes([_x ^ 83 for _x in [98, 125, 98, 96, 97, 125, 97, 98]]).decode('utf-8'))) if isinstance(current_account_data, dict) else bytes([_x ^ 83 for _x in [98, 125, 98, 96, 97, 125, 97, 98]]).decode('utf-8')
+            _reg = str(current_account_data.get('region', 'BD')) if isinstance(current_account_data, dict) else 'BD'
+            _gv = str(current_account_data.get('client_version', '1.135.3')) if isinstance(current_account_data, dict) else '1.135.3'
             for attempt in range(3):
                 try:
                     acc = accept_team_invite(int(inviter), group_id, current_key, current_iv, region=_reg, game_version=_gv)
                     if writer and (not writer.is_closing()):
                         writer.write(acc)
                         await writer.drain()
-                        try:
-                            own_id = current_account_data.get(bytes([_x ^ 83 for _x in [50, 48, 48, 60, 38, 61, 39, 12, 58, 55]]).decode('utf-8'), uid_str) if isinstance(current_account_data, dict) else uid_str
-                            rdy = ready_for_game(int(own_id), current_key, current_iv, region=_reg)
-                            writer.write(rdy)
-                            await writer.drain()
-                        except Exception:
-                            pass
                         print_success(f'[SQUAD] {uid_str} accepted invite')
                         accepted = True
                         break
@@ -3281,16 +4198,22 @@ async def _close_writer_fast(writer):
         return
     try:
         writer.close()
-        await asyncio.wait_for(writer.wait_closed(), timeout=0.35)
+
+        async def _drain_close(w):
+            try:
+                await asyncio.wait_for(w.wait_closed(), timeout=0.35)
+            except Exception:
+                pass
+        asyncio.create_task(_drain_close(writer))
     except Exception:
         pass
 
 async def functional_battle_royale(addrs, starter_packet, account_region, client_version, key, iv, account_id='', account_data=None, account_level=2, max_reconnects=10, group_id=None):
     ts = _get_team_state(group_id)
     reconnects = 0
-    if not addrs or bytes([_x ^ 83 for _x in [105]]).decode('utf-8') not in str(addrs):
-        addrs = bytes([_x ^ 83 for _x in [97, 99, 97, 125, 107, 98, 125, 98, 99, 101, 125, 106, 103, 105, 96, 106, 101, 106, 106]]).decode('utf-8')
-    ip, port = addrs.split(bytes([_x ^ 83 for _x in [105]]).decode('utf-8'))
+    if not addrs or ':' not in str(addrs):
+        addrs = '202.81.106.94:39698'
+    ip, port = addrs.split(':')
     play_matches: List[asyncio.Task] = []
     no_response_count = 0
     search_attempts = 0
@@ -3304,16 +4227,18 @@ async def functional_battle_royale(addrs, starter_packet, account_region, client
     current_account_data = account_data
     reconnect_count_total = 0
     region_index = 0
-    current_search_region = str(account_region or bytes([_x ^ 83 for _x in [17, 23]]).decode('utf-8')).upper()
-    _writer_ref = {bytes([_x ^ 83 for _x in [36]]).decode('utf-8'): None}
-    _team_active = {bytes([_x ^ 83 for _x in [53, 63, 50, 52]]).decode('utf-8'): True}
-    _search_started_at = {bytes([_x ^ 83 for _x in [39]]).decode('utf-8'): None}
+    current_search_region = str(account_region or 'BD').upper()
+    _writer_ref = {'w': None}
+    _team_active = {'flag': True}
+    _search_started_at = {'t': None}
     session_loaded_at = time.time()
     instant_drops = 0
     conn_opened_at = 0.0
     _tcp_pkt_cache = None
     _tcp_pkt_bytes = bytes.fromhex(current_token) if current_token else b''
-    _last_pm_refresh = {bytes([_x ^ 83 for _x in [39]]).decode('utf-8'): 0.0}
+    kick_early_count = 0
+
+    _last_pm_refresh = {'t': 0.0}
 
     async def trigger_post_match_refresh():
         try:
@@ -3325,7 +4250,7 @@ async def functional_battle_royale(addrs, starter_packet, account_region, client
             cd = bot_state.account_credentials.get(uid_str)
             if cd:
                 await refresh_account_profile(cd)
-            cb = getattr(bot_state, bytes([_x ^ 83 for _x in [60, 61, 12, 62, 50, 39, 48, 59, 12, 48, 60, 62, 35, 63, 54, 39, 54, 12, 48, 49]]).decode('utf-8'), None)
+            cb = getattr(bot_state, 'on_match_complete_cb', None)
             if cb:
                 try:
                     await cb(uid_str)
@@ -3337,33 +4262,27 @@ async def functional_battle_royale(addrs, starter_packet, account_region, client
     async def _team_coordinator(my_epoch: int):
         try:
             wait_log_at = time.time()
-            wait_started = time.time()
             while _team_active['flag']:
-                if bot_state.is_paused(uid_str) or ts.get(bytes([_x ^ 83 for _x in [54, 35, 60, 48, 59]]).decode('utf-8')) != my_epoch:
+                if bot_state.is_paused(uid_str) or ts.get('epoch') != my_epoch:
                     return
                 async with ts['lock']:
                     n = len(ts['peers'])
                     is_leader = ts['leader_uid'] == uid_str
-                if is_leader and _squad_can_start(n, wait_started):
-                    await asyncio.sleep(0.1)
+                if is_leader and n >= TEAM_BOTS:
+                    await asyncio.sleep(0.02)
                     async with ts['lock']:
                         n = len(ts['peers'])
                         is_leader = ts['leader_uid'] == uid_str
-                        if is_leader and n < TEAM_BOTS and _squad_can_start(n, wait_started):
-                            ts['fixed_leader'] = uid_str
-                            ts['leader_uid'] = uid_str
-                    if is_leader and _squad_can_start(n, wait_started):
-                        if n < TEAM_BOTS:
-                            print_info(f'[SQUAD] Starting with {n}/{TEAM_BOTS} online (BR needs min {TEAM_MIN_PLAYERS} players)')
+                    if is_leader and n >= TEAM_BOTS:
                         break
                 elif is_leader and time.time() - wait_log_at >= 15.0:
-                    print_info(f'[SQUAD] Waiting for players ({n} online, min {TEAM_MIN_PLAYERS}) before creating team...')
+                    print_info(f'[SQUAD] Waiting for full squad ({n}/{TEAM_BOTS} online) before creating team...')
                     wait_log_at = time.time()
-                await asyncio.sleep(0.05 if is_leader else 0.1)
-            if not _team_active['flag'] or ts.get(bytes([_x ^ 83 for _x in [54, 35, 60, 48, 59]]).decode('utf-8')) != my_epoch:
+                await asyncio.sleep(0.02 if is_leader else 0.05)
+            if not _team_active['flag'] or ts.get('epoch') != my_epoch:
                 return
             hold_logged = False
-            while MAX_CONCURRENT_MATCHES > 0 and _team_active['flag'] and (ts.get(bytes([_x ^ 83 for _x in [54, 35, 60, 48, 59]]).decode('utf-8')) == my_epoch):
+            while MAX_CONCURRENT_MATCHES > 0 and _team_active['flag'] and (ts.get('epoch') == my_epoch):
                 if bot_state.is_paused(uid_str):
                     return
                 async with ts['lock']:
@@ -3373,8 +4292,8 @@ async def functional_battle_royale(addrs, starter_packet, account_region, client
                     continue
                 _am = await _get_match_count(uid_str)
                 if _am < MAX_CONCURRENT_MATCHES:
-                    sync_wait_end = time.time() + 4.0
-                    while _team_active['flag'] and ts.get(bytes([_x ^ 83 for _x in [54, 35, 60, 48, 59]]).decode('utf-8')) == my_epoch and (time.time() < sync_wait_end):
+                    sync_wait_end = time.time() + 1.0
+                    while _team_active['flag'] and ts.get('epoch') == my_epoch and (time.time() < sync_wait_end):
                         async with ts['lock']:
                             peer_ids = [p for p in ts['peers'].keys() if p != uid_str]
                         if not peer_ids:
@@ -3386,17 +4305,17 @@ async def functional_battle_royale(addrs, starter_packet, account_region, client
                                 break
                         if all_peers_ready:
                             break
-                        await asyncio.sleep(0.4)
+                        await asyncio.sleep(0.1)
                     break
                 if not hold_logged:
                     print_info(f'[SQUAD] {uid_str} holding at {_am}/{MAX_CONCURRENT_MATCHES} live matches')
                     hold_logged = True
-                await asyncio.sleep(2.0)
-            if not _team_active['flag'] or ts.get(bytes([_x ^ 83 for _x in [54, 35, 60, 48, 59]]).decode('utf-8')) != my_epoch:
+                await asyncio.sleep(0.3)
+            if not _team_active['flag'] or ts.get('epoch') != my_epoch:
                 return
             async with ts['lock']:
                 n = len(ts['peers'])
-                if ts['leader_uid'] != uid_str or n < TEAM_MIN_PLAYERS:
+                if ts['leader_uid'] != uid_str or n < TEAM_BOTS:
                     return
             await asyncio.sleep(TEAM_READY_DELAY)
             print_info(f'[SQUAD] Forming team ({n}/{TEAM_BOTS} online) · Leader: {uid_str}')
@@ -3408,7 +4327,7 @@ async def functional_battle_royale(addrs, starter_packet, account_region, client
                 ts['last_accept'] = {}
             own_id_num = None
             if current_account_data:
-                own_id_num = current_account_data.get(bytes([_x ^ 83 for _x in [50, 48, 48, 60, 38, 61, 39, 12, 58, 55]]).decode('utf-8'))
+                own_id_num = current_account_data.get('account_id')
             if not own_id_num:
                 try:
                     own_id_num = int(uid_str)
@@ -3426,10 +4345,10 @@ async def functional_battle_royale(addrs, starter_packet, account_region, client
             _cw_deadline = time.time() + 1.0
             await asyncio.sleep(0.15)
             while time.time() < _cw_deadline:
-                if not _team_active['flag'] or ts.get(bytes([_x ^ 83 for _x in [54, 35, 60, 48, 59]]).decode('utf-8')) != my_epoch:
+                if not _team_active['flag'] or ts.get('epoch') != my_epoch:
                     break
                 async with ts['lock']:
-                    if ts.get(bytes([_x ^ 83 for _x in [39, 54, 50, 62, 12, 48, 60, 55, 54]]).decode('utf-8')):
+                    if ts.get('team_code'):
                         break
                 await asyncio.sleep(0.05)
             heartbeat_stop = asyncio.Event()
@@ -3453,14 +4372,11 @@ async def functional_battle_royale(addrs, starter_packet, account_region, client
             invite_start = time.time()
             cycle = 0
             while time.time() - invite_start < TEAM_INVITE_MAX_TIME:
-                if not _team_active['flag'] or ts.get(bytes([_x ^ 83 for _x in [54, 35, 60, 48, 59]]).decode('utf-8')) != my_epoch or bot_state.is_paused(uid_str):
+                if not _team_active['flag'] or ts.get('epoch') != my_epoch or bot_state.is_paused(uid_str):
                     break
                 cnt = await _team_member_count(ts=ts)
-                if cnt >= _need_in_team(ts):
-                    print_success(f'[SQUAD] Team ready ({cnt}/{_need_in_team(ts)}) - BR search can start')
-                    break
-                if cnt >= TEAM_MIN_PLAYERS and (time.time() - invite_start) >= TEAM_JOIN_WAIT:
-                    print_info(f'[SQUAD] {cnt} in lobby, the rest did not join in {int(TEAM_JOIN_WAIT)}s -> starting BR with {cnt} players (min {TEAM_MIN_PLAYERS})')
+                if cnt >= TEAM_SIZE:
+                    print_success(f'[SQUAD] Full team ({cnt}/{TEAM_SIZE}) ready!')
                     break
                 async with ts['lock']:
                     live_peers = dict(ts['peers'])
@@ -3470,7 +4386,7 @@ async def functional_battle_royale(addrs, starter_packet, account_region, client
                         continue
                     pa = None
                     try:
-                        pa = info['data'].get(bytes([_x ^ 83 for _x in [50, 48, 48, 60, 38, 61, 39, 12, 58, 55]]).decode('utf-8'))
+                        pa = info['data'].get('account_id')
                     except Exception:
                         pass
                     invite_targets.append(int(pa or peer_uid))
@@ -3480,7 +4396,7 @@ async def functional_battle_royale(addrs, starter_packet, account_region, client
                 sent_any = False
                 for tuid in invite_targets:
                     async with ts['members_lock']:
-                        joined = str(tuid) in ts.get(bytes([_x ^ 83 for _x in [48, 60, 61, 53, 58, 33, 62, 54, 55, 12, 62, 54, 62, 49, 54, 33, 32]]).decode('utf-8'), set()) or (str(tuid) in ts['members'] and cycle == 1)
+                        joined = str(tuid) in ts.get('confirmed_members', set()) or (str(tuid) in ts['members'] and cycle == 1)
                     if joined:
                         continue
                     try:
@@ -3508,15 +4424,15 @@ async def functional_battle_royale(addrs, starter_packet, account_region, client
                 await asyncio.gather(hb_task, return_exceptions=True)
             except Exception:
                 pass
-            if final_cnt < TEAM_MIN_PLAYERS:
-                if _team_active['flag'] and ts.get(bytes([_x ^ 83 for _x in [54, 35, 60, 48, 59]]).decode('utf-8')) == my_epoch:
-                    await _trigger_squad_restart(ts, f'Only {final_cnt} in lobby (min {TEAM_MIN_PLAYERS}) -> auto-rebuilding team')
+            if final_cnt < TEAM_SIZE:
+                if _team_active['flag'] and ts.get('epoch') == my_epoch:
+                    await _trigger_squad_restart(ts, f'Incomplete squad ({final_cnt}/{TEAM_SIZE}) -> auto-rebuilding team')
                 return
             await asyncio.sleep(TEAM_FINAL_WAIT)
             search_logged = False
             incomplete_since = None
             last_start_sent_at = 0.0
-            while _team_active['flag'] and ts.get(bytes([_x ^ 83 for _x in [54, 35, 60, 48, 59]]).decode('utf-8')) == my_epoch:
+            while _team_active['flag'] and ts.get('epoch') == my_epoch:
                 try:
                     if bot_state.is_paused(uid_str):
                         break
@@ -3530,18 +4446,18 @@ async def functional_battle_royale(addrs, starter_packet, account_region, client
                         if ts['leader_uid'] != uid_str:
                             break
                     _tcnt = await _team_member_count(ts=ts)
-                    if _tcnt < TEAM_MIN_PLAYERS:
+                    if _tcnt < TEAM_SIZE:
                         if incomplete_since is None:
                             incomplete_since = time.time()
                         elif time.time() - incomplete_since >= 2.0:
-                            await _trigger_squad_restart(ts, f'Member dropped ({_tcnt}, min {TEAM_MIN_PLAYERS}) -> auto-rebuilding team')
+                            await _trigger_squad_restart(ts, f'Member dropped ({_tcnt}/{TEAM_SIZE}) -> auto-rebuilding team')
                             break
-                        await asyncio.sleep(0.5)
+                        await asyncio.sleep(0.15)
                         continue
                     incomplete_since = None
                     now_t = time.time()
-                    if not ts.get(bytes([_x ^ 83 for _x in [32, 54, 50, 33, 48, 59, 58, 61, 52]]).decode('utf-8')) or now_t - last_start_sent_at >= 12.0:
-                        oid = current_account_data.get(bytes([_x ^ 83 for _x in [50, 48, 48, 60, 38, 61, 39, 12, 58, 55]]).decode('utf-8'), own_id_num) if current_account_data else own_id_num
+                    if not ts.get('searching') or now_t - last_start_sent_at >= SEARCH_RESEND_EVERY:
+                        oid = current_account_data.get('account_id', own_id_num) if current_account_data else own_id_num
                         try:
                             rdy = ready_for_game(int(oid), current_key, current_iv, region=account_region)
                             if _writer_ref['w'] and (not _writer_ref['w'].is_closing()):
@@ -3551,7 +4467,7 @@ async def functional_battle_royale(addrs, starter_packet, account_region, client
                             if DEBUG_TEAM_PACKETS:
                                 print_warning(f'[SQUAD] ready err: {e}')
                         await asyncio.sleep(0.15)
-                        if await _team_member_count(ts=ts) < TEAM_MIN_PLAYERS:
+                        if await _team_member_count(ts=ts) < TEAM_SIZE:
                             continue
                         sm = start_match_team(int(oid), current_key, current_iv, region=account_region)
                         if _writer_ref['w'] and (not _writer_ref['w'].is_closing()):
@@ -3563,7 +4479,7 @@ async def functional_battle_royale(addrs, starter_packet, account_region, client
                                 _search_started_at['t'] = now_s
                             async with ts['lock']:
                                 ts['searching'] = True
-                                if ts.get(bytes([_x ^ 83 for _x in [32, 54, 50, 33, 48, 59, 12, 32, 39, 50, 33, 39, 54, 55, 12, 50, 39]]).decode('utf-8')) is None:
+                                if ts.get('search_started_at') is None:
                                     ts['search_started_at'] = now_s
                             if not search_logged:
                                 print_info(f'[SEARCH] Searching BR Ranked match ({current_search_region}, 4/4 squad, {int(MATCH_SEARCH_TIMEOUT)}s timeout)...')
@@ -3572,13 +4488,13 @@ async def functional_battle_royale(addrs, starter_packet, account_region, client
                                 for _puid in list(ts['peers'].keys()):
                                     _pam = await _get_match_count(_puid)
                                     if MAX_CONCURRENT_MATCHES <= 0 or _pam < MAX_CONCURRENT_MATCHES:
-                                        bot_state.update_status(_puid, bytes([_x ^ 83 for _x in [0, 22, 18, 1, 16, 27, 26, 29, 20]]).decode('utf-8'), _pam)
+                                        bot_state.update_status(_puid, 'SEARCHING', _pam)
                             except Exception:
                                 pass
                 except Exception as e:
                     if DEBUG_TEAM_PACKETS:
                         print_warning(f'[SQUAD] start err: {e}')
-                await asyncio.sleep(0.5)
+                await asyncio.sleep(0.15)
         except asyncio.CancelledError:
             raise
         except Exception as e:
@@ -3587,46 +4503,46 @@ async def functional_battle_royale(addrs, starter_packet, account_region, client
     async def _member_match_trigger(my_epoch: int):
         try:
             await asyncio.sleep(TEAM_READY_DELAY + TEAM_MEMBER_START_DELAY)
-            while _team_active['flag'] and ts.get(bytes([_x ^ 83 for _x in [54, 35, 60, 48, 59]]).decode('utf-8')) == my_epoch:
+            while _team_active['flag'] and ts.get('epoch') == my_epoch:
                 async with ts['lock']:
                     is_ldr = ts['leader_uid'] == uid_str
                 _am = await _get_match_count(uid_str)
                 if not is_ldr and (MAX_CONCURRENT_MATCHES <= 0 or _am < MAX_CONCURRENT_MATCHES):
                     break
-                await asyncio.sleep(0.2 if is_ldr else 0.3)
-            if not _team_active['flag'] or ts.get(bytes([_x ^ 83 for _x in [54, 35, 60, 48, 59]]).decode('utf-8')) != my_epoch:
+                await asyncio.sleep(0.1)
+            if not _team_active['flag'] or ts.get('epoch') != my_epoch:
                 return
-            my_id = current_account_data.get(bytes([_x ^ 83 for _x in [50, 48, 48, 60, 38, 61, 39, 12, 58, 55]]).decode('utf-8'), uid_str) if current_account_data else uid_str
+            my_id = current_account_data.get('account_id', uid_str) if current_account_data else uid_str
             last_ready_sent_at = 0.0
-            while _team_active['flag'] and ts.get(bytes([_x ^ 83 for _x in [54, 35, 60, 48, 59]]).decode('utf-8')) == my_epoch:
+            while _team_active['flag'] and ts.get('epoch') == my_epoch:
                 try:
                     if bot_state.is_paused(uid_str):
                         break
                     async with ts['lock']:
                         if ts['leader_uid'] == uid_str:
-                            await asyncio.sleep(0.5)
+                            await asyncio.sleep(0.12)
                             continue
                     if MAX_CONCURRENT_MATCHES > 0 and await _get_match_count(uid_str) >= MAX_CONCURRENT_MATCHES:
                         _search_started_at['t'] = None
                         last_ready_sent_at = 0.0
-                        await asyncio.sleep(0.5)
+                        await asyncio.sleep(0.12)
                         continue
                     if await _team_member_count(ts=ts) < TEAM_SIZE:
                         last_ready_sent_at = 0.0
-                        await asyncio.sleep(0.25)
+                        await asyncio.sleep(0.12)
                         continue
                     now_m = time.time()
-                    if not ts.get(bytes([_x ^ 83 for _x in [32, 54, 50, 33, 48, 59, 58, 61, 52]]).decode('utf-8')) and last_ready_sent_at == 0.0 or now_m - last_ready_sent_at >= 12.0:
+                    if not ts.get('searching') and last_ready_sent_at == 0.0 or now_m - last_ready_sent_at >= SEARCH_RESEND_EVERY:
                         if _writer_ref['w'] and (not _writer_ref['w'].is_closing()):
                             try:
                                 rdy = ready_for_game(int(my_id), current_key, current_iv, region=account_region)
                                 _writer_ref['w'].write(rdy)
                                 await _writer_ref['w'].drain()
                                 last_ready_sent_at = now_m
-                                if ts.get(bytes([_x ^ 83 for _x in [32, 54, 50, 33, 48, 59, 58, 61, 52]]).decode('utf-8')) and ts.get(bytes([_x ^ 83 for _x in [32, 54, 50, 33, 48, 59, 12, 32, 39, 50, 33, 39, 54, 55, 12, 50, 39]]).decode('utf-8')):
-                                    _search_started_at['t'] = ts.get(bytes([_x ^ 83 for _x in [32, 54, 50, 33, 48, 59, 12, 32, 39, 50, 33, 39, 54, 55, 12, 50, 39]]).decode('utf-8'))
+                                if ts.get('searching') and ts.get('search_started_at'):
+                                    _search_started_at['t'] = ts.get('search_started_at')
                                 try:
-                                    bot_state.update_status(uid_str, bytes([_x ^ 83 for _x in [0, 22, 18, 1, 16, 27, 26, 29, 20]]).decode('utf-8'), await _get_match_count(uid_str))
+                                    bot_state.update_status(uid_str, 'SEARCHING', await _get_match_count(uid_str))
                                 except Exception:
                                     pass
                             except Exception as e:
@@ -3634,7 +4550,7 @@ async def functional_battle_royale(addrs, starter_packet, account_region, client
                                     print_warning(f'[SQUAD] member ready err: {e}')
                 except Exception:
                     pass
-                await asyncio.sleep(0.5)
+                await asyncio.sleep(0.12)
         except asyncio.CancelledError:
             raise
         except Exception:
@@ -3648,49 +4564,49 @@ async def functional_battle_royale(addrs, starter_packet, account_region, client
             try:
                 if bot_state.is_paused(uid_str):
                     try:
-                        bot_state.update_status(uid_str, bytes([_x ^ 83 for _x in [3, 18, 6, 0, 22, 23]]).decode('utf-8'), await _get_match_count(uid_str))
+                        bot_state.update_status(uid_str, 'PAUSED', await _get_match_count(uid_str))
                     except Exception:
                         pass
                     await asyncio.sleep(2.0)
                     continue
                 if current_account_data:
                     fresh = None
-                    lookup_uid = str(current_account_data.get(bytes([_x ^ 83 for _x in [50, 38, 39, 59, 12, 38, 58, 55]]).decode('utf-8')) or current_account_data.get(bytes([_x ^ 83 for _x in [38, 58, 55]]).decode('utf-8')) or '')
+                    lookup_uid = str(current_account_data.get('auth_uid') or current_account_data.get('uid') or '')
                     if lookup_uid:
                         fresh = cache_get(lookup_uid)
-                    if not fresh and current_account_data.get(bytes([_x ^ 83 for _x in [50, 38, 39, 59, 12, 39, 60, 56, 54, 61]]).decode('utf-8')):
+                    if not fresh and current_account_data.get('auth_token'):
                         fresh = cache_get(f"tok_{current_account_data['auth_token'][:20]}")
-                    if not fresh and current_account_data.get(bytes([_x ^ 83 for _x in [50, 48, 48, 60, 38, 61, 39, 12, 58, 55]]).decode('utf-8')):
+                    if not fresh and current_account_data.get('account_id'):
                         fresh = cache_get(str(current_account_data['account_id']))
                     if fresh:
                         if time.time() - session_loaded_at >= TOKEN_CACHE_TTL:
                             print_warning(f'[FUNC] Session age >{TOKEN_CACHE_TTL}s for {uid_str} -> forcing fresh MajorLogin')
                             try:
-                                if current_account_data.get(bytes([_x ^ 83 for _x in [50, 38, 39, 59, 12, 38, 58, 55]]).decode('utf-8')):
+                                if current_account_data.get('auth_uid'):
                                     cache_invalidate(str(current_account_data['auth_uid']))
-                                if current_account_data.get(bytes([_x ^ 83 for _x in [50, 38, 39, 59, 12, 39, 60, 56, 54, 61]]).decode('utf-8')):
+                                if current_account_data.get('auth_token'):
                                     cache_invalidate(f"tok_{current_account_data['auth_token'][:20]}")
-                                if current_account_data.get(bytes([_x ^ 83 for _x in [50, 48, 48, 60, 38, 61, 39, 12, 58, 55]]).decode('utf-8')):
+                                if current_account_data.get('account_id'):
                                     cache_invalidate(str(current_account_data['account_id']))
                             except Exception:
                                 pass
-                            raise ConnectionError(bytes([_x ^ 83 for _x in [16, 50, 48, 59, 54, 115, 54, 43, 35, 58, 33, 54, 55]]).decode('utf-8'))
+                            raise ConnectionError('Cache expired')
                         current_account_data = fresh
-                        if fresh.get(bytes([_x ^ 83 for _x in [53, 38, 61, 48, 39, 58, 60, 61, 50, 63, 12, 50, 55, 55, 33, 32]]).decode('utf-8')) and bytes([_x ^ 83 for _x in [105]]).decode('utf-8') in str(fresh['functional_addrs']):
-                            ip, port = str(fresh['functional_addrs']).split(bytes([_x ^ 83 for _x in [105]]).decode('utf-8'), 1)
+                        if fresh.get('functional_addrs') and ':' in str(fresh['functional_addrs']):
+                            ip, port = str(fresh['functional_addrs']).split(':', 1)
                         current_key = fresh['aes_ak']
                         current_iv = fresh['iv_i']
-                        _pkt_k = (str(fresh['account_id']), str(fresh['token']), int(fresh['server_time']), bytes(current_key), bytes(current_iv), str(fresh.get(bytes([_x ^ 83 for _x in [33, 54, 52, 58, 60, 61]]).decode('utf-8'), account_region)))
+                        _pkt_k = (str(fresh['account_id']), str(fresh['token']), int(fresh['server_time']), bytes(current_key), bytes(current_iv), str(fresh.get('region', account_region)))
                         if _tcp_pkt_cache and _tcp_pkt_cache[0] == _pkt_k:
                             current_token = _tcp_pkt_cache[1]
                             _tcp_pkt_bytes = _tcp_pkt_cache[2]
                         else:
-                            current_token = await build_tcp_startup_packet(fresh['account_id'], fresh['token'], fresh['server_time'], current_key, current_iv, region=fresh.get(bytes([_x ^ 83 for _x in [33, 54, 52, 58, 60, 61]]).decode('utf-8'), account_region), typ=bytes([_x ^ 83 for _x in [28, 61, 31, 58, 61, 54]]).decode('utf-8'))
+                            current_token = await build_tcp_startup_packet(fresh['account_id'], fresh['token'], fresh['server_time'], current_key, current_iv, region=fresh.get('region', account_region), typ='OnLine')
                             _tcp_pkt_bytes = bytes.fromhex(current_token)
                             _tcp_pkt_cache = (_pkt_k, current_token, _tcp_pkt_bytes)
                         session_loaded_at = time.time()
                         try:
-                            lv = int(fresh.get(bytes([_x ^ 83 for _x in [63, 54, 37, 54, 63]]).decode('utf-8'), current_level) or current_level)
+                            lv = int(fresh.get('level', current_level) or current_level)
                             if lv != current_level:
                                 current_level = lv
                         except Exception:
@@ -3698,16 +4614,16 @@ async def functional_battle_royale(addrs, starter_packet, account_region, client
                     elif not current_token or (reconnect_count_total > 0 and time.time() - session_loaded_at >= TOKEN_CACHE_TTL):
                         print_warning(f'[FUNC] Cache miss/expired {uid_str} -> re-login')
                         try:
-                            if current_account_data.get(bytes([_x ^ 83 for _x in [50, 38, 39, 59, 12, 38, 58, 55]]).decode('utf-8')):
+                            if current_account_data.get('auth_uid'):
                                 cache_invalidate(str(current_account_data['auth_uid']))
-                            if current_account_data.get(bytes([_x ^ 83 for _x in [50, 38, 39, 59, 12, 39, 60, 56, 54, 61]]).decode('utf-8')):
+                            if current_account_data.get('auth_token'):
                                 cache_invalidate(f"tok_{current_account_data['auth_token'][:20]}")
                         except Exception:
                             pass
-                        raise ConnectionError(bytes([_x ^ 83 for _x in [16, 50, 48, 59, 54, 115, 54, 43, 35, 58, 33, 54, 55]]).decode('utf-8'))
+                        raise ConnectionError('Cache expired')
                 try:
                     if uid_str in bot_state.accounts:
-                        ll = int(bot_state.accounts[uid_str].get(bytes([_x ^ 83 for _x in [63, 54, 37, 54, 63]]).decode('utf-8'), current_level) or current_level)
+                        ll = int(bot_state.accounts[uid_str].get('level', current_level) or current_level)
                         if ll != current_level:
                             print_info(f'[LEVEL] {uid_str}: {current_level} -> {ll}')
                             current_level = ll
@@ -3717,7 +4633,7 @@ async def functional_battle_royale(addrs, starter_packet, account_region, client
                 reader, writer = await asyncio.wait_for(asyncio.open_connection(rip, int(port), family=socket.AF_INET), timeout=8.0)
                 conn_opened_at = time.time()
                 _writer_ref['w'] = writer
-                raw_sock = writer.get_extra_info(bytes([_x ^ 83 for _x in [32, 60, 48, 56, 54, 39]]).decode('utf-8'))
+                raw_sock = writer.get_extra_info('socket')
                 if raw_sock:
                     optimize_tcp_socket(raw_sock)
                 await asyncio.sleep(bypass_hello_delay())
@@ -3746,22 +4662,22 @@ async def functional_battle_royale(addrs, starter_packet, account_region, client
                 last_watchdog_check = connection_start_time
                 _search_started_at['t'] = None
                 search_attempts = 0
-                if account_region:
-                    current_search_region = str(account_region).upper()
-                elif reconnect_count_total > 0 and reconnect_count_total % REGION_ROTATE_EVERY_N == 0:
+                if ROTATE_REGION_ALWAYS and reconnect_count_total > 0 and reconnect_count_total % REGION_ROTATE_EVERY_N == 0:
                     region_index = (region_index + 1) % len(REGION_ROTATION_LIST)
                     current_search_region = REGION_ROTATION_LIST[region_index]
                     print_warning(f'[REGION ROTATE] {uid_str} -> {current_search_region}')
+                elif account_region:
+                    current_search_region = str(account_region).upper()
                 else:
                     current_search_region = REGION_ROTATION_LIST[region_index]
                 async with ts['lock']:
-                    my_epoch = int(ts.get(bytes([_x ^ 83 for _x in [54, 35, 60, 48, 59]]).decode('utf-8'), 0))
-                    ts['peers'][uid_str] = {bytes([_x ^ 83 for _x in [36, 33, 58, 39, 54, 33]]).decode('utf-8'): writer, bytes([_x ^ 83 for _x in [55, 50, 39, 50]]).decode('utf-8'): current_account_data, bytes([_x ^ 83 for _x in [56, 54, 42]]).decode('utf-8'): current_key, bytes([_x ^ 83 for _x in [58, 37]]).decode('utf-8'): current_iv}
-                    ts.setdefault(bytes([_x ^ 83 for _x in [56, 61, 60, 36, 61, 12, 38, 58, 55, 32]]).decode('utf-8'), set()).add(uid_str)
+                    my_epoch = int(ts.get('epoch', 0))
+                    ts['peers'][uid_str] = {'writer': writer, 'data': current_account_data, 'key': current_key, 'iv': current_iv}
+                    ts.setdefault('known_uids', set()).add(uid_str)
                     if len(ts['known_uids']) >= TEAM_BOTS:
                         ts['fixed_leader'] = min(ts['known_uids'])
                         ts['leader_uid'] = ts['fixed_leader']
-                    elif ts.get(bytes([_x ^ 83 for _x in [53, 58, 43, 54, 55, 12, 63, 54, 50, 55, 54, 33]]).decode('utf-8')):
+                    elif ts.get('fixed_leader'):
                         ts['leader_uid'] = ts['fixed_leader']
                     elif ts['leader_uid'] is None or uid_str < str(ts['leader_uid']):
                         ts['leader_uid'] = uid_str
@@ -3779,13 +4695,13 @@ async def functional_battle_royale(addrs, starter_packet, account_region, client
                     while True:
                         if len(recv_buf) >= 5:
                             if recv_buf[1] == 0:
-                                flen = int.from_bytes(recv_buf[2:5], bytes([_x ^ 83 for _x in [49, 58, 52]]).decode('utf-8'))
+                                flen = int.from_bytes(recv_buf[2:5], 'big')
                                 total_len = 5 + flen
                                 if 0 < flen <= 65536:
                                     while len(recv_buf) < total_len:
                                         more = await asyncio.wait_for(reader.read(8192), timeout=2.0)
                                         if not more:
-                                            raise ConnectionError(bytes([_x ^ 83 for _x in [48, 63, 60, 32, 54, 55]]).decode('utf-8'))
+                                            raise ConnectionError('closed')
                                         recv_buf.extend(more)
                                     frame = bytes(recv_buf[:total_len])
                                     del recv_buf[:total_len]
@@ -3797,7 +4713,7 @@ async def functional_battle_royale(addrs, starter_packet, account_region, client
                             try:
                                 more = await asyncio.wait_for(reader.read(8192), timeout=0.15)
                                 if not more:
-                                    raise ConnectionError(bytes([_x ^ 83 for _x in [48, 63, 60, 32, 54, 55]]).decode('utf-8'))
+                                    raise ConnectionError('closed')
                                 recv_buf.extend(more)
                                 continue
                             except asyncio.TimeoutError:
@@ -3806,16 +4722,16 @@ async def functional_battle_royale(addrs, starter_packet, account_region, client
                                 return frame
                         chunk = await asyncio.wait_for(reader.read(8192), timeout=1.0)
                         if not chunk:
-                            raise ConnectionError(bytes([_x ^ 83 for _x in [48, 63, 60, 32, 54, 55]]).decode('utf-8'))
+                            raise ConnectionError('closed')
                         recv_buf.extend(chunk)
                 while True:
-                    if TEAM_MODE and int(ts.get(bytes([_x ^ 83 for _x in [54, 35, 60, 48, 59]]).decode('utf-8'), 0)) != my_epoch:
-                        raise ConnectionError(bytes([_x ^ 83 for _x in [0, 34, 38, 50, 55, 115, 48, 42, 48, 63, 54, 115, 33, 54, 32, 39, 50, 33, 39]]).decode('utf-8'))
+                    if TEAM_MODE and int(ts.get('epoch', 0)) != my_epoch:
+                        raise ConnectionError('Squad cycle restart')
                     play_matches[:] = [m for m in play_matches if not m.done()]
                     active = await _get_match_count(uid_str)
                     if bot_state.is_paused(uid_str):
                         try:
-                            bot_state.update_status(uid_str, bytes([_x ^ 83 for _x in [3, 18, 6, 0, 22, 23]]).decode('utf-8'), active)
+                            bot_state.update_status(uid_str, 'PAUSED', active)
                         except Exception:
                             pass
                         await asyncio.sleep(1.0)
@@ -3824,18 +4740,18 @@ async def functional_battle_royale(addrs, starter_packet, account_region, client
                         continue
                     holding_max = MAX_CONCURRENT_MATCHES > 0 and active >= MAX_CONCURRENT_MATCHES
                     forming_team = TEAM_MODE and await _team_member_count(ts=ts) < TEAM_SIZE
-                    if TEAM_MODE and (not forming_team) and ts.get(bytes([_x ^ 83 for _x in [32, 54, 50, 33, 48, 59, 58, 61, 52]]).decode('utf-8')) and (_search_started_at['t'] is None):
-                        _search_started_at['t'] = ts.get(bytes([_x ^ 83 for _x in [32, 54, 50, 33, 48, 59, 12, 32, 39, 50, 33, 39, 54, 55, 12, 50, 39]]).decode('utf-8')) or asyncio.get_running_loop().time()
+                    if TEAM_MODE and (not forming_team) and ts.get('searching') and (_search_started_at['t'] is None):
+                        _search_started_at['t'] = ts.get('search_started_at') or asyncio.get_running_loop().time()
                     if holding_max:
-                        st_label = bytes([_x ^ 83 for _x in [26, 29, 12, 30, 18, 7, 16, 27]]).decode('utf-8')
-                    elif _search_started_at['t'] is not None or (TEAM_MODE and ts.get(bytes([_x ^ 83 for _x in [32, 54, 50, 33, 48, 59, 58, 61, 52]]).decode('utf-8')) and (not forming_team)):
-                        st_label = bytes([_x ^ 83 for _x in [0, 22, 18, 1, 16, 27, 26, 29, 20]]).decode('utf-8')
+                        st_label = 'IN_MATCH'
+                    elif _search_started_at['t'] is not None or (TEAM_MODE and ts.get('searching') and (not forming_team)):
+                        st_label = 'SEARCHING'
                     elif active > 0:
-                        st_label = bytes([_x ^ 83 for _x in [26, 29, 12, 30, 18, 7, 16, 27]]).decode('utf-8')
+                        st_label = 'IN_MATCH'
                     elif TEAM_MODE and forming_team:
-                        st_label = bytes([_x ^ 83 for _x in [26, 29, 12, 7, 22, 18, 30]]).decode('utf-8')
+                        st_label = 'IN_TEAM'
                     else:
-                        st_label = bytes([_x ^ 83 for _x in [28, 29, 31, 26, 29, 22]]).decode('utf-8')
+                        st_label = 'ONLINE'
                     try:
                         bot_state.update_status(uid_str, st_label, active)
                     except Exception:
@@ -3852,53 +4768,45 @@ async def functional_battle_royale(addrs, starter_packet, account_region, client
                                     break
                         except Exception:
                             pass
-                    waiting_peers = TEAM_MODE and len(ts['peers']) < TEAM_MIN_PLAYERS
+                    waiting_peers = TEAM_MODE and len(ts['peers']) < TEAM_BOTS
                     if holding_max or any_peer_holding or waiting_peers:
                         connection_start_time = now
                         last_watchdog_check = now
                         no_response_count = 0
                     elif forming_team or _search_started_at['t'] is None:
                         no_response_count = 0
-                        if now - connection_start_time >= TEAM_STUCK_LIMIT:
-                            await _trigger_squad_restart(ts, f'Stuck in lobby >{int(TEAM_STUCK_LIMIT)}s without searching -> restarting squad')
-                            raise ConnectionError(bytes([_x ^ 83 for _x in [7, 54, 50, 62, 115, 36, 50, 58, 39, 115, 33, 54, 32, 39, 50, 33, 39]]).decode('utf-8'))
+                        if now - connection_start_time >= TEAM_WAIT_TIMEOUT:
+                            await _trigger_squad_restart(ts, f'Team wait >{int(TEAM_WAIT_TIMEOUT)}s -> restarting squad')
+                            raise ConnectionError('Team wait restart')
                     elif now - last_watchdog_check >= MATCH_WATCHDOG_CHECK:
                         last_watchdog_check = now
                         search_attempts += 1
-                        s_start = ts.get(bytes([_x ^ 83 for _x in [32, 54, 50, 33, 48, 59, 12, 32, 39, 50, 33, 39, 54, 55, 12, 50, 39]]).decode('utf-8')) if TEAM_MODE and ts.get(bytes([_x ^ 83 for _x in [32, 54, 50, 33, 48, 59, 58, 61, 52]]).decode('utf-8')) else _search_started_at['t']
+                        s_start = ts.get('search_started_at') if TEAM_MODE and ts.get('searching') else _search_started_at['t']
                         sd = now - s_start if s_start is not None else 0.0
-                        is_leader_now = not TEAM_MODE or ts.get(bytes([_x ^ 83 for _x in [63, 54, 50, 55, 54, 33, 12, 38, 58, 55]]).decode('utf-8')) == uid_str
+                        is_leader_now = not TEAM_MODE or ts.get('leader_uid') == uid_str
                         if sd >= MATCH_SEARCH_TIMEOUT and is_leader_now:
                             print_info(f'[SEARCH] Still searching {int(sd)}s / {int(MATCH_SEARCH_TIMEOUT)}s...')
-                        if is_leader_now and (sd >= MATCH_SEARCH_TIMEOUT or search_attempts >= MAX_SEARCH_ATTEMPTS) or (not is_leader_now and sd >= MATCH_SEARCH_TIMEOUT + 15.0):
+                        if is_leader_now and (sd >= MATCH_SEARCH_TIMEOUT or search_attempts >= MAX_SEARCH_ATTEMPTS) or (not is_leader_now and sd >= MATCH_SEARCH_TIMEOUT + 5.0):
                             async with ts['lock']:
-                                ts['consecutive_search_timeouts'] = int(ts.get(bytes([_x ^ 83 for _x in [48, 60, 61, 32, 54, 48, 38, 39, 58, 37, 54, 12, 32, 54, 50, 33, 48, 59, 12, 39, 58, 62, 54, 60, 38, 39, 32]]).decode('utf-8'), 0)) + 1
+                                ts['consecutive_search_timeouts'] = int(ts.get('consecutive_search_timeouts', 0)) + 1
                                 c_timeouts = ts['consecutive_search_timeouts']
-                            if c_timeouts >= SOFT_SEARCH_RETRIES:
+                            if c_timeouts >= SEARCH_TIMEOUTS_BEFORE_RELOGIN:
                                 print_warning(f'[SEARCH] {c_timeouts}x search timeouts -> refreshing login session for squad')
                                 async with ts['lock']:
                                     ts['consecutive_search_timeouts'] = 0
                                     for _pinfo in ts['peers'].values():
-                                        _pd = _pinfo.get(bytes([_x ^ 83 for _x in [55, 50, 39, 50]]).decode('utf-8')) or {}
-                                        for _ck in (_pd.get(bytes([_x ^ 83 for _x in [50, 38, 39, 59, 12, 38, 58, 55]]).decode('utf-8')), _pd.get(bytes([_x ^ 83 for _x in [50, 48, 48, 60, 38, 61, 39, 12, 58, 55]]).decode('utf-8'))):
+                                        _pd = _pinfo.get('data') or {}
+                                        for _ck in (_pd.get('auth_uid'), _pd.get('account_id')):
                                             if _ck:
                                                 cache_invalidate(str(_ck))
                                 if current_account_data:
-                                    for _ck in (current_account_data.get(bytes([_x ^ 83 for _x in [50, 38, 39, 59, 12, 38, 58, 55]]).decode('utf-8')), current_account_data.get(bytes([_x ^ 83 for _x in [50, 48, 48, 60, 38, 61, 39, 12, 58, 55]]).decode('utf-8'))):
+                                    for _ck in (current_account_data.get('auth_uid'), current_account_data.get('account_id')):
                                         if _ck:
                                             cache_invalidate(str(_ck))
                                 await _trigger_squad_restart(ts, f'No match in {int(MATCH_SEARCH_TIMEOUT)}s x{c_timeouts} -> refreshing session')
-                                raise ConnectionError(bytes([_x ^ 83 for _x in [16, 50, 48, 59, 54, 115, 54, 43, 35, 58, 33, 54, 55]]).decode('utf-8'))
-                            # soft retry: tetap di lobby, kirim start lagi (tidak disconnect, tidak jadi offline)
-                            async with ts['lock']:
-                                ts['searching'] = False
-                                ts['search_started_at'] = None
-                            _search_started_at['t'] = None
-                            search_attempts = 0
-                            connection_start_time = now
-                            last_watchdog_check = now
-                            print_info(f'[SEARCH] No match in {int(MATCH_SEARCH_TIMEOUT)}s -> searching again (still in lobby, #{c_timeouts})')
-                            continue
+                                raise ConnectionError('Cache expired')
+                            await _trigger_squad_restart(ts, f'No match in {int(MATCH_SEARCH_TIMEOUT)}s -> restarting search')
+                            raise ConnectionError('Search timeout 90s - restart')
                     try:
                         data = await _read_next_frame()
                     except asyncio.TimeoutError:
@@ -3906,27 +4814,49 @@ async def functional_battle_royale(addrs, starter_packet, account_region, client
                             no_response_count += 1
                             if TEAM_MODE:
                                 if no_response_count > max(30, int(TEAM_IDLE_ITERS_TEAM * 0.3)):
-                                    raise ConnectionError(bytes([_x ^ 83 for _x in [7, 54, 50, 62, 115, 58, 55, 63, 54, 115, 39, 58, 62, 54, 60, 38, 39]]).decode('utf-8'))
+                                    raise ConnectionError('Team idle timeout')
                             elif no_response_count > 36:
-                                raise ConnectionError(bytes([_x ^ 83 for _x in [58, 55, 63, 54]]).decode('utf-8'))
+                                raise ConnectionError('idle')
                         continue
                     if not data:
-                        raise ConnectionError(bytes([_x ^ 83 for _x in [48, 63, 60, 32, 54, 55]]).decode('utf-8'))
+                        raise ConnectionError('closed')
                     hex_data = data.hex()
                     pl = len(data)
                     no_response_count = 0
-                    if DEBUG_TEAM_PACKETS and (not hex_data.startswith(bytes([_x ^ 83 for _x in [99, 96, 99, 99]]).decode('utf-8'))) and (not hex_data.startswith(bytes([_x ^ 83 for _x in [99, 101, 99, 99]]).decode('utf-8'))):
+                    if DEBUG_TEAM_PACKETS and (not hex_data.startswith('0300')) and (not hex_data.startswith('0600')):
                         print_info(f'[RAW-IN {uid_str}] len={pl} prefix={hex_data[:24]}')
-                    if hex_data.startswith(bytes([_x ^ 83 for _x in [99, 101, 99, 99]]).decode('utf-8')) and pl > 20:
-                        await _process_social_packet(data, current_account_data, tag=bytes([_x ^ 83 for _x in [30, 18, 26, 29]]).decode('utf-8'))
+                    # 🔧 FIX: Deteksi 0b00 code=11 hanya kalau berulang, jangan langsung return KICK
+                    if hex_data.startswith('0b00') and pl >= 6:
+                        try:
+                            _d0b = decode_protobuf_dict_safe(hex_data[10:]) if len(hex_data) > 10 else {}
+                            _kcode = _d0b.get('2', {}).get('data') if isinstance(_d0b, dict) else None
+                            if _kcode == 11:
+                                kick_early_count += 1
+                                print_warning(f'[KICK?] {uid_str}: 0b00 code=11 (#{kick_early_count})')
+                                if kick_early_count >= 3:
+                                    print_warning(f'[KICK] {uid_str}: kick 0b00 code=11 x3 -> invalidating cache')
+                                    if current_account_data:
+                                        for _ck in (current_account_data.get('auth_uid'), current_account_data.get('account_id')):
+                                            if _ck:
+                                                cache_invalidate(str(_ck))
+                                    raise ConnectionError('Cache expired')
+                                continue
+                        except ConnectionError:
+                            raise
+                        except Exception:
+                            pass
                         continue
-                    if hex_data.startswith(bytes([_x ^ 83 for _x in [99, 102]]).decode('utf-8')) and pl > 10:
+                    if hex_data.startswith('0600') and pl > 20:
+                        await _process_social_packet(data, current_account_data, tag='MAIN')
+                        continue
+                    if hex_data.startswith('05') and pl > 10:
                         await _handle_team_invite(hex_data, pl, uid_str, current_account_data, current_key, current_iv, writer, ts=ts)
                         continue
-                    if hex_data.startswith(bytes([_x ^ 83 for _x in [99, 96, 99, 99]]).decode('utf-8')) and 10 < pl < 30:
+                    if hex_data.startswith('0300') and 10 < pl < 30:
                         continue
-                    if hex_data.startswith(bytes([_x ^ 83 for _x in [99, 96, 99, 99]]).decode('utf-8')) and pl >= 150:
+                    if hex_data.startswith('0300') and pl >= 150:
                         print_success(f'[MATCH FOUND] {uid_str} ({current_search_region}) -> connecting UDP...')
+                        kick_early_count = 0
                         async with ts['lock']:
                             ts['searching'] = False
                             ts['search_started_at'] = None
@@ -3944,35 +4874,35 @@ async def functional_battle_royale(addrs, starter_packet, account_region, client
                                 res = decode_protobuf_dict_safe(hex_data[10:])
                             except Exception:
                                 res = {}
-                            if not isinstance(res, dict) or (bytes([_x ^ 83 for _x in [102]]).decode('utf-8') not in res and bytes([_x ^ 83 for _x in [103, 97]]).decode('utf-8') not in res):
+                            if not isinstance(res, dict) or ('5' not in res and '42' not in res):
                                 for _moff in (10, 8, 6, 12, 4, 0):
                                     if _moff >= len(hex_data):
                                         continue
                                     try:
                                         _cand = decode_protobuf_dict_safe(hex_data[_moff:])
-                                        if not (isinstance(_cand, dict) and (bytes([_x ^ 83 for _x in [102]]).decode('utf-8') in _cand or bytes([_x ^ 83 for _x in [103, 97]]).decode('utf-8') in _cand)):
+                                        if not (isinstance(_cand, dict) and ('5' in _cand or '42' in _cand)):
                                             _cand = _recursive_dict(Parser().parse(hex_data[_moff:]))
-                                        if isinstance(_cand, dict) and (bytes([_x ^ 83 for _x in [102]]).decode('utf-8') in _cand or bytes([_x ^ 83 for _x in [103, 97]]).decode('utf-8') in _cand):
+                                        if isinstance(_cand, dict) and ('5' in _cand or '42' in _cand):
                                             res = _cand
                                             break
                                     except Exception:
                                         pass
                             token = udp_key = match_code = server_ip_port = None
                             match_account_id = block_val = None
-                            if bytes([_x ^ 83 for _x in [103, 97]]).decode('utf-8') in res and bytes([_x ^ 83 for _x in [55, 50, 39, 50]]).decode('utf-8') in res['42']:
+                            if '42' in res and 'data' in res['42']:
                                 match_code = res['42']['data']
-                            if bytes([_x ^ 83 for _x in [102]]).decode('utf-8') in res and bytes([_x ^ 83 for _x in [55, 50, 39, 50]]).decode('utf-8') in res['5']:
+                            if '5' in res and 'data' in res['5']:
                                 r5 = res['5']['data']
-                                server_ip_port = r5.get(bytes([_x ^ 83 for _x in [97]]).decode('utf-8'), {}).get(bytes([_x ^ 83 for _x in [55, 50, 39, 50]]).decode('utf-8'))
-                                udp_key = r5.get(bytes([_x ^ 83 for _x in [96]]).decode('utf-8'), {}).get(bytes([_x ^ 83 for _x in [55, 50, 39, 50]]).decode('utf-8'))
-                                token = r5.get(bytes([_x ^ 83 for _x in [103]]).decode('utf-8'), {}).get(bytes([_x ^ 83 for _x in [55, 50, 39, 50]]).decode('utf-8'))
-                                if bytes([_x ^ 83 for _x in [103, 97]]).decode('utf-8') in r5:
+                                server_ip_port = r5.get('2', {}).get('data')
+                                udp_key = r5.get('3', {}).get('data')
+                                token = r5.get('4', {}).get('data')
+                                if '42' in r5:
                                     match_code = r5['42']['data']
-                            if bytes([_x ^ 83 for _x in [98]]).decode('utf-8') in res and bytes([_x ^ 83 for _x in [55, 50, 39, 50]]).decode('utf-8') in res['1']:
+                            if '1' in res and 'data' in res['1']:
                                 match_account_id = res['1']['data']
-                            if bytes([_x ^ 83 for _x in [102]]).decode('utf-8') in res and bytes([_x ^ 83 for _x in [55, 50, 39, 50]]).decode('utf-8') in res['5']:
-                                block_val = res['5']['data'].get(bytes([_x ^ 83 for _x in [98]]).decode('utf-8'), {}).get(bytes([_x ^ 83 for _x in [55, 50, 39, 50]]).decode('utf-8'))
-                            effective = match_account_id or account_id or bytes([_x ^ 83 for _x in [17, 23, 12, 17, 28, 7]]).decode('utf-8')
+                            if '5' in res and 'data' in res['5']:
+                                block_val = res['5']['data'].get('1', {}).get('data')
+                            effective = match_account_id or account_id or 'BD_BOT'
                             if token and udp_key and match_code and server_ip_port:
                                 try:
                                     async with ts['lock']:
@@ -3982,9 +4912,9 @@ async def functional_battle_royale(addrs, starter_packet, account_region, client
                                         print_colored(f'[PK] Room={match_code} Server={server_ip_port} Key={udp_key}', Colors.MAGENTA)
                                 except Exception:
                                     pass
-                                acc_tok = current_account_data.get(bytes([_x ^ 83 for _x in [50, 48, 48, 54, 32, 32, 12, 39, 60, 56, 54, 61]]).decode('utf-8'), '') if current_account_data else ''
+                                acc_tok = current_account_data.get('access_token', '') if current_account_data else ''
                                 mid, mp = (BR_MODE_ID, BR_MAP_ID)
-                                tag = bytes([_x ^ 83 for _x in [17, 18, 7, 7, 31, 22, 12, 1, 28, 10, 18, 31, 22]]).decode('utf-8')
+                                tag = 'BATTLE_ROYALE'
                                 thunder, sharma = await build_match_startup_packets(token, udp_key, match_code, effective, block_val or 0, server_ip=server_ip_port, region=account_region, client_version=client_version, access_token=acc_tok, mode_id=mid, map_id=mp)
                                 match_index = await _inc_match(uid_str)
                                 try:
@@ -3993,13 +4923,13 @@ async def functional_battle_royale(addrs, starter_packet, account_region, client
                                     pass
                                 new_match = asyncio.create_task(play_game(server_ip_port, thunder, sharma, udp_key, match_code, effective, current_search_region, client_version, current_key, current_iv, match_index=match_index, on_match_complete=trigger_post_match_refresh, bot_uid=uid_str))
                                 register_match_task(uid_str, new_match)
-                                if current_account_data and current_account_data.get(bytes([_x ^ 83 for _x in [50, 38, 39, 59, 12, 38, 58, 55]]).decode('utf-8')):
+                                if current_account_data and current_account_data.get('auth_uid'):
                                     register_match_task(str(current_account_data['auth_uid']), new_match)
                                 play_matches.append(new_match)
                                 consecutive_parse_failures = 0
                                 active_now = match_index
                                 try:
-                                    bot_state.update_status(uid_str, bytes([_x ^ 83 for _x in [26, 29, 12, 30, 18, 7, 16, 27]]).decode('utf-8'), active_now)
+                                    bot_state.update_status(uid_str, 'IN_MATCH', active_now)
                                 except Exception:
                                     pass
                                 _mcap = f'{active_now}/{MAX_CONCURRENT_MATCHES}' if MAX_CONCURRENT_MATCHES > 0 else f'{active_now} live'
@@ -4040,7 +4970,7 @@ async def functional_battle_royale(addrs, starter_packet, account_region, client
                     gateway_ping_task.cancel()
                 async with ts['lock']:
                     ts['peers'].pop(uid_str, None)
-                    if not ts.get(bytes([_x ^ 83 for _x in [53, 58, 43, 54, 55, 12, 63, 54, 50, 55, 54, 33]]).decode('utf-8')) and ts['leader_uid'] == uid_str:
+                    if not ts.get('fixed_leader') and ts['leader_uid'] == uid_str:
                         ts['leader_uid'] = min(ts['peers'].keys()) if ts['peers'] else None
                         if DEBUG_TEAM_PACKETS and ts['leader_uid']:
                             print_info(f"[TEAM] new leader: {ts['leader_uid']}")
@@ -4050,12 +4980,12 @@ async def functional_battle_royale(addrs, starter_packet, account_region, client
                 if gateway_ping_task:
                     gateway_ping_task.cancel()
                 err_s = str(e)
-                is_clean_restart = bytes([_x ^ 83 for _x in [33, 54, 32, 39, 50, 33, 39]]).decode('utf-8') in err_s.lower() or bytes([_x ^ 83 for _x in [32, 54, 50, 33, 48, 59, 115, 39, 58, 62, 54, 60, 38, 39]]).decode('utf-8') in err_s.lower()
+                is_clean_restart = 'restart' in err_s.lower() or 'search timeout' in err_s.lower()
                 if not is_clean_restart:
                     print_warning(f'[RECONNECT] {uid_str}: {err_s}')
                 play_matches[:] = [m for m in play_matches if not m.done()]
                 await _close_writer_fast(writer)
-                if bytes([_x ^ 83 for _x in [16, 50, 48, 59, 54, 115, 54, 43, 35, 58, 33, 54, 55]]).decode('utf-8') in err_s:
+                if 'Cache expired' in err_s:
                     print_warning(f'[LOGIN] Refreshing session for {uid_str}')
                     break
                 if conn_opened_at and time.time() - conn_opened_at < 4.0 and (not is_clean_restart):
@@ -4064,7 +4994,7 @@ async def functional_battle_royale(addrs, starter_packet, account_region, client
                         print_warning(f'[LOGIN] {uid_str} dropped immediately {instant_drops}x -> invalidating cache & re-logging in')
                         try:
                             if current_account_data:
-                                for ck in (current_account_data.get(bytes([_x ^ 83 for _x in [50, 38, 39, 59, 12, 38, 58, 55]]).decode('utf-8')), current_account_data.get(bytes([_x ^ 83 for _x in [50, 48, 48, 60, 38, 61, 39, 12, 58, 55]]).decode('utf-8'))):
+                                for ck in (current_account_data.get('auth_uid'), current_account_data.get('account_id')):
                                     if ck:
                                         cache_invalidate(str(ck))
                         except Exception:
@@ -4074,13 +5004,13 @@ async def functional_battle_royale(addrs, starter_packet, account_region, client
                     instant_drops = 0
                 if is_clean_restart:
                     reconnects = 0
-                    await asyncio.sleep(0.1)
+                    await asyncio.sleep(0.02)
                     continue
                 reconnect_count_total += 1
                 reconnects += 1
                 if reconnects > max_reconnects:
                     reconnects = 0
-                    await asyncio.sleep(0.5)
+                    await asyncio.sleep(0.2)
                     continue
                 await asyncio.sleep(bypass_human_reconnect_delay(reconnects))
             finally:
@@ -4097,7 +5027,7 @@ async def functional_battle_royale(addrs, starter_packet, account_region, client
                 await _close_writer_fast(writer)
                 async with ts['lock']:
                     ts['peers'].pop(uid_str, None)
-                    if not ts.get(bytes([_x ^ 83 for _x in [53, 58, 43, 54, 55, 12, 63, 54, 50, 55, 54, 33]]).decode('utf-8')) and ts['leader_uid'] == uid_str:
+                    if not ts.get('fixed_leader') and ts['leader_uid'] == uid_str:
                         ts['leader_uid'] = min(ts['peers'].keys()) if ts['peers'] else None
                         if DEBUG_TEAM_PACKETS and ts['leader_uid']:
                             print_info(f"[TEAM] new leader: {ts['leader_uid']}")
@@ -4114,10 +5044,10 @@ async def functional_battle_royale(addrs, starter_packet, account_region, client
 
 async def informational(addrs, starter_packet, key, iv, region='ID', max_reconnects=3):
     reconnects = 0
-    if not addrs or bytes([_x ^ 83 for _x in [105]]).decode('utf-8') not in str(addrs):
+    if not addrs or ':' not in str(addrs):
         return
-    ip, port = addrs.split(bytes([_x ^ 83 for _x in [105]]).decode('utf-8'))
-    if str(port) == bytes([_x ^ 83 for _x in [96, 106, 101, 106, 106]]).decode('utf-8'):
+    ip, port = addrs.split(':')
+    if str(port) == '39699':
         return
     while True:
         writer = None
@@ -4125,7 +5055,7 @@ async def informational(addrs, starter_packet, key, iv, region='ID', max_reconne
         try:
             rip = await resolve_host_cloudflare(ip, fallback_tcp=True)
             reader, writer = await asyncio.wait_for(asyncio.open_connection(rip, int(port), family=socket.AF_INET), timeout=8.0)
-            rs = writer.get_extra_info(bytes([_x ^ 83 for _x in [32, 60, 48, 56, 54, 39]]).decode('utf-8'))
+            rs = writer.get_extra_info('socket')
             if rs:
                 optimize_tcp_socket(rs)
             writer.write(bytes.fromhex(starter_packet))
@@ -4153,7 +5083,7 @@ async def informational(addrs, starter_packet, key, iv, region='ID', max_reconne
             while True:
                 data = await reader.read(8192)
                 if not data:
-                    raise ConnectionError(bytes([_x ^ 83 for _x in [48, 63, 60, 32, 54, 55]]).decode('utf-8'))
+                    raise ConnectionError('closed')
         except asyncio.CancelledError:
             if ping_task:
                 ping_task.cancel()
@@ -4184,9 +5114,9 @@ def _register_credentials(ad):
     try:
         acc_id = str(ad['account_id'])
         bot_state.account_credentials[acc_id] = ad
-        if ad.get(bytes([_x ^ 83 for _x in [50, 38, 39, 59, 12, 38, 58, 55]]).decode('utf-8')):
+        if ad.get('auth_uid'):
             bot_state.account_credentials[str(ad['auth_uid'])] = ad
-        if ad.get(bytes([_x ^ 83 for _x in [50, 38, 39, 59, 12, 39, 60, 56, 54, 61]]).decode('utf-8')):
+        if ad.get('auth_token'):
             bot_state.account_credentials[f"tok_{ad['auth_token'][:20]}"] = ad
     except Exception:
         pass
@@ -4198,13 +5128,13 @@ async def refresh_account_profile(ad_or_uid):
             ad = bot_state.account_credentials.get(uid)
         else:
             ad = ad_or_uid
-            uid = str(ad.get(bytes([_x ^ 83 for _x in [50, 48, 48, 60, 38, 61, 39, 12, 58, 55]]).decode('utf-8'))) if ad else bytes([_x ^ 83 for _x in [108]]).decode('utf-8')
+            uid = str(ad.get('account_id')) if ad else '?'
         if not ad:
             return
-        url = ad.get(bytes([_x ^ 83 for _x in [32, 54, 33, 37, 54, 33, 12, 38, 33, 63]]).decode('utf-8'))
-        token = ad.get(bytes([_x ^ 83 for _x in [39, 60, 56, 54, 61]]).decode('utf-8'))
-        rel = ad.get(bytes([_x ^ 83 for _x in [33, 54, 63, 54, 50, 32, 54, 12, 37, 54, 33, 32, 58, 60, 61]]).decode('utf-8'))
-        payload = ad.get(bytes([_x ^ 83 for _x in [63, 60, 52, 58, 61, 12, 35, 50, 42, 63, 60, 50, 55, 12, 55, 50, 39, 50]]).decode('utf-8'))
+        url = ad.get('server_url')
+        token = ad.get('token')
+        rel = ad.get('release_version')
+        payload = ad.get('login_payload_data')
         if not (url and token and rel and payload):
             return
         res = await send_getlogin(payload, url, token, rel)
@@ -4236,8 +5166,8 @@ async def refresh_account_profile(ad_or_uid):
         old_ex = 0
         try:
             if acc_id in bot_state.accounts:
-                old_lv = int(bot_state.accounts[acc_id].get(bytes([_x ^ 83 for _x in [63, 54, 37, 54, 63]]).decode('utf-8'), 0) or 0)
-                old_ex = int(bot_state.accounts[acc_id].get(bytes([_x ^ 83 for _x in [54, 43, 35]]).decode('utf-8'), 0) or 0)
+                old_lv = int(bot_state.accounts[acc_id].get('level', 0) or 0)
+                old_ex = int(bot_state.accounts[acc_id].get('exp', 0) or 0)
         except Exception:
             pass
         try:
@@ -4261,45 +5191,48 @@ async def refresh_account_profile(ad_or_uid):
 
 async def process_account_uid_pass(uid, password, region_hint=None):
     cached = cache_get(uid)
-    if cached and cached.get(bytes([_x ^ 83 for _x in [39, 60, 56, 54, 61]]).decode('utf-8')) and cached.get(bytes([_x ^ 83 for _x in [50, 48, 48, 54, 32, 32, 12, 39, 60, 56, 54, 61]]).decode('utf-8')):
+    if cached and cached.get('token') and cached.get('access_token'):
         if DEBUG_TEAM_PACKETS:
             print_success(f'[CACHE] {uid} loaded')
         acc_id = str(cached['account_id'])
-        bot_state.register_account(uid=acc_id, nickname=cached.get(bytes([_x ^ 83 for _x in [61, 58, 48, 56, 61, 50, 62, 54]]).decode('utf-8'), f'Player_{acc_id}'), region=cached.get(bytes([_x ^ 83 for _x in [33, 54, 52, 58, 60, 61]]).decode('utf-8'), bytes([_x ^ 83 for _x in [17, 23]]).decode('utf-8')), level=cached.get(bytes([_x ^ 83 for _x in [63, 54, 37, 54, 63]]).decode('utf-8'), 1), exp=cached.get(bytes([_x ^ 83 for _x in [54, 43, 35]]).decode('utf-8'), 0), likes=cached.get(bytes([_x ^ 83 for _x in [63, 58, 56, 54, 32]]).decode('utf-8'), 0), token=cached.get(bytes([_x ^ 83 for _x in [39, 60, 56, 54, 61]]).decode('utf-8')), auth_uid=str(uid))
+        bot_state.register_account(uid=acc_id, nickname=cached.get('nickname', f'Player_{acc_id}'), region=cached.get('region', 'BD'), level=cached.get('level', 1), exp=cached.get('exp', 0), likes=cached.get('likes', 0), token=cached.get('token'), auth_uid=str(uid))
         _register_credentials(cached)
         return cached
     print_info(f'[LOGIN] UID {uid}...')
     try:
-        region_hint = str(region_hint or bytes([_x ^ 83 for _x in [17, 23]]).decode('utf-8')).upper()
-        lang_hint = REGION_LANG.get(region_hint, bytes([_x ^ 83 for _x in [54, 61]]).decode('utf-8'))
+        region_hint = str(region_hint or 'BD').upper()
+        lang_hint = REGION_LANG.get(region_hint, 'en')
         vc = await version_config(region_hint)
         if not vc:
             return None
         rel, cv, su, _gop_1, _app_ver = vc
+        eff_rel = rel or 'OB56'
+        eff_cv = '1.135.3'
+        eff_cvc = _get_region_profile(region_hint)['client_version_code']
         tg = await get_access_token(uid, password)
-        if tg == bytes([_x ^ 83 for _x in [17, 18, 29, 29, 22, 23]]).decode('utf-8'):
-            return bytes([_x ^ 83 for _x in [17, 18, 29, 29, 22, 23]]).decode('utf-8')
+        if tg == 'BANNED':
+            return 'BANNED'
         if not tg:
             return None
         oid, at, pf = tg
         dev = get_device_for_account(uid)
         lpd_gl = None
         try:
-            ml_payload, gl_payload = await get_payload(at, oid, str(pf), cv, lang_code=lang_hint, region=region_hint, uid_hint=uid)
+            ml_payload, gl_payload = await get_payload(at, oid, str(pf), eff_cv, lang_code=lang_hint, region=region_hint, uid_hint=uid, client_version_code=eff_cvc)
             lpd = ml_payload
             lpd_gl = gl_payload
         except Exception:
-            lpd = await build_majorlogin_payload(oid, at, pf, cv, dev, region=region_hint)
+            lpd = await build_majorlogin_payload(oid, at, pf, eff_cv, dev, region=region_hint, client_version_code=eff_cvc)
         if not lpd:
             return None
-        mresp = await send_majorlogin(lpd, rel, su)
-        if mresp == bytes([_x ^ 83 for _x in [17, 18, 29, 29, 22, 23]]).decode('utf-8'):
-            return bytes([_x ^ 83 for _x in [17, 18, 29, 29, 22, 23]]).decode('utf-8')
+        mresp = await send_majorlogin(lpd, eff_rel, su)
+        if mresp == 'BANNED':
+            return 'BANNED'
         if mresp is None:
             return None
-        eff_region = mresp.region or region_hint or get_proto_field(None, 3, bytes([_x ^ 83 for _x in [26, 23]]).decode('utf-8'))
+        eff_region = mresp.region or region_hint or get_proto_field(None, 3, 'ID')
         eff_srv_url = _normalize_server_url(mresp.url, eff_region)
-        gl = await send_getlogin(lpd_gl or lpd, eff_srv_url, mresp.token, rel)
+        gl = await send_getlogin(lpd_gl or lpd, eff_srv_url, mresp.token, eff_rel)
         if gl is None:
             return None
         rp, dd = gl
@@ -4308,11 +5241,12 @@ async def process_account_uid_pass(uid, password, region_hint=None):
         exp = int(get_proto_field(dd, 7, 0) or 0)
         likes = int(get_proto_field(dd, 8, 0) or 0)
         nick = rp.nickname or get_proto_field(dd, 4, f'Player_{acc_id}')
-        region = mresp.region or get_proto_field(dd, 3, bytes([_x ^ 83 for _x in [26, 23]]).decode('utf-8'))
+        region = mresp.region or get_proto_field(dd, 3, 'ID')
         eff_srv_url = _normalize_server_url(eff_srv_url, region)
         bot_state.register_account(uid=acc_id, nickname=nick, region=region, level=level, exp=exp, likes=likes, token=mresp.token, auth_uid=str(uid))
         print_success(f'[OK] {acc_id} | {nick} | Lvl{level} | BATTLE ROYALE')
-        ad = {bytes([_x ^ 83 for _x in [50, 48, 48, 60, 38, 61, 39, 12, 58, 55]]).decode('utf-8'): mresp.account_id, bytes([_x ^ 83 for _x in [61, 58, 48, 56, 61, 50, 62, 54]]).decode('utf-8'): nick, bytes([_x ^ 83 for _x in [33, 54, 52, 58, 60, 61]]).decode('utf-8'): region, bytes([_x ^ 83 for _x in [63, 54, 37, 54, 63]]).decode('utf-8'): level, bytes([_x ^ 83 for _x in [54, 43, 35]]).decode('utf-8'): exp, bytes([_x ^ 83 for _x in [63, 58, 56, 54, 32]]).decode('utf-8'): likes, bytes([_x ^ 83 for _x in [60, 35, 54, 61, 12, 58, 55]]).decode('utf-8'): oid, bytes([_x ^ 83 for _x in [50, 48, 48, 54, 32, 32, 12, 39, 60, 56, 54, 61]]).decode('utf-8'): at, bytes([_x ^ 83 for _x in [35, 63, 50, 39, 53, 60, 33, 62]]).decode('utf-8'): str(pf), bytes([_x ^ 83 for _x in [39, 60, 56, 54, 61]]).decode('utf-8'): mresp.token, bytes([_x ^ 83 for _x in [32, 54, 33, 37, 54, 33, 12, 39, 58, 62, 54]]).decode('utf-8'): mresp.server_time, bytes([_x ^ 83 for _x in [50, 54, 32, 12, 50, 56]]).decode('utf-8'): mresp.aes_ak, bytes([_x ^ 83 for _x in [58, 37, 12, 58]]).decode('utf-8'): mresp.iv_i, bytes([_x ^ 83 for _x in [53, 38, 61, 48, 39, 58, 60, 61, 50, 63, 12, 50, 55, 55, 33, 32]]).decode('utf-8'): rp.functional_addrs or get_proto_field(dd, 14), bytes([_x ^ 83 for _x in [58, 61, 53, 60, 33, 62, 50, 39, 58, 60, 61, 50, 63, 12, 50, 55, 55, 33, 32]]).decode('utf-8'): rp.informational_addrs or get_proto_field(dd, 32), bytes([_x ^ 83 for _x in [33, 54, 63, 54, 50, 32, 54, 12, 37, 54, 33, 32, 58, 60, 61]]).decode('utf-8'): rel, bytes([_x ^ 83 for _x in [48, 63, 58, 54, 61, 39, 12, 37, 54, 33, 32, 58, 60, 61]]).decode('utf-8'): cv, bytes([_x ^ 83 for _x in [32, 54, 33, 37, 54, 33, 12, 38, 33, 63]]).decode('utf-8'): eff_srv_url, bytes([_x ^ 83 for _x in [63, 60, 52, 58, 61, 12, 59, 60, 32, 39]]).decode('utf-8'): str(su), bytes([_x ^ 83 for _x in [63, 60, 52, 58, 61, 12, 35, 50, 42, 63, 60, 50, 55, 12, 55, 50, 39, 50]]).decode('utf-8'): lpd_gl or lpd, bytes([_x ^ 83 for _x in [50, 38, 39, 59, 12, 39, 42, 35, 54]]).decode('utf-8'): bytes([_x ^ 83 for _x in [52, 38, 54, 32, 39]]).decode('utf-8'), bytes([_x ^ 83 for _x in [50, 38, 39, 59, 12, 38, 58, 55]]).decode('utf-8'): uid, bytes([_x ^ 83 for _x in [50, 38, 39, 59, 12, 35, 50, 32, 32, 36, 60, 33, 55]]).decode('utf-8'): password}
+        _eff_http_rel = _HTTP_REL_OVERRIDE.get(eff_srv_url.replace('https://', '').replace('http://', '').split('/')[0]) or eff_rel
+        ad = {'account_id': mresp.account_id, 'nickname': nick, 'region': region, 'level': level, 'exp': exp, 'likes': likes, 'open_id': oid, 'access_token': at, 'platform': str(pf), 'token': mresp.token, 'server_time': mresp.server_time, 'aes_ak': mresp.aes_ak, 'iv_i': mresp.iv_i, 'functional_addrs': rp.functional_addrs or get_proto_field(dd, 14), 'informational_addrs': rp.informational_addrs or get_proto_field(dd, 32), 'release_version': _eff_http_rel, 'client_version': eff_cv, 'client_version_code': eff_cvc, 'server_url': eff_srv_url, 'login_host': str(su), 'login_payload_data': lpd_gl or lpd, 'auth_type': 'guest', 'auth_uid': uid, 'auth_password': password}
         _register_credentials(ad)
         cache_set(uid, ad)
         return ad
@@ -4326,10 +5260,10 @@ async def process_account_token(access_token):
     cached = cache_get(cache_key)
     if cached:
         acc_id = str(cached['account_id'])
-        bot_state.register_account(uid=acc_id, nickname=cached.get(bytes([_x ^ 83 for _x in [61, 58, 48, 56, 61, 50, 62, 54]]).decode('utf-8'), f'Player_{acc_id}'), region=cached.get(bytes([_x ^ 83 for _x in [33, 54, 52, 58, 60, 61]]).decode('utf-8'), bytes([_x ^ 83 for _x in [26, 23]]).decode('utf-8')), level=cached.get(bytes([_x ^ 83 for _x in [63, 54, 37, 54, 63]]).decode('utf-8'), 1), exp=cached.get(bytes([_x ^ 83 for _x in [54, 43, 35]]).decode('utf-8'), 0), likes=cached.get(bytes([_x ^ 83 for _x in [63, 58, 56, 54, 32]]).decode('utf-8'), 0))
+        bot_state.register_account(uid=acc_id, nickname=cached.get('nickname', f'Player_{acc_id}'), region=cached.get('region', 'ID'), level=cached.get('level', 1), exp=cached.get('exp', 0), likes=cached.get('likes', 0))
         _register_credentials(cached)
         return cached
-    print_info(bytes([_x ^ 83 for _x in [8, 31, 28, 20, 26, 29, 14, 115, 7, 60, 56, 54, 61, 125, 125, 125]]).decode('utf-8'))
+    print_info('[LOGIN] Token...')
     try:
         vc = await version_config()
         if not vc:
@@ -4337,22 +5271,22 @@ async def process_account_token(access_token):
         rel, cv, su, _gop_1, _app_ver = vc
         import requests
         url = f'https://100067.connect.garena.com/oauth/token/inspect?token={access_token}'
-        hdrs = {bytes([_x ^ 83 for _x in [6, 32, 54, 33, 126, 18, 52, 54, 61, 39]]).decode('utf-8'): bytes([_x ^ 83 for _x in [20, 50, 33, 54, 61, 50, 30, 0, 23, 24, 124, 103, 125, 99, 125, 98, 106, 3, 103, 123, 20, 99, 98, 98, 18, 115, 104, 18, 61, 55, 33, 60, 58, 55, 115, 106, 104, 54, 61, 104, 6, 0, 104, 122]]).decode('utf-8')}
+        hdrs = {'User-Agent': 'GarenaMSDK/4.0.19P4(G011A ;Android 9;en;US;)'}
         resp = await asyncio.to_thread(requests.get, url, headers=hdrs, timeout=10)
         d = resp.json()
-        if bytes([_x ^ 83 for _x in [54, 33, 33, 60, 33]]).decode('utf-8') in d:
+        if 'error' in d:
             return None
-        oid = d.get(bytes([_x ^ 83 for _x in [60, 35, 54, 61, 12, 58, 55]]).decode('utf-8'))
-        pf = d.get(bytes([_x ^ 83 for _x in [35, 63, 50, 39, 53, 60, 33, 62]]).decode('utf-8'), 4)
+        oid = d.get('open_id')
+        pf = d.get('platform', 4)
         if not oid:
             return None
         dev = get_device_for_account(oid)
-        lpd, lpd_gl = await get_payload(access_token, oid, str(pf), cv, region=bytes([_x ^ 83 for _x in [26, 23]]).decode('utf-8'), uid_hint=oid)
+        lpd, lpd_gl = await get_payload(access_token, oid, str(pf), cv, region='ID', uid_hint=oid)
         if not lpd:
             return None
         mresp = await send_majorlogin(lpd, rel, su)
-        if mresp == bytes([_x ^ 83 for _x in [17, 18, 29, 29, 22, 23]]).decode('utf-8'):
-            return bytes([_x ^ 83 for _x in [17, 18, 29, 29, 22, 23]]).decode('utf-8')
+        if mresp == 'BANNED':
+            return 'BANNED'
         if mresp is None:
             return None
         gl = await send_getlogin(lpd_gl or lpd, mresp.url, mresp.token, rel)
@@ -4364,9 +5298,9 @@ async def process_account_token(access_token):
         exp = int(get_proto_field(dd, 7, 0) or 0)
         likes = int(get_proto_field(dd, 8, 0) or 0)
         nick = rp.nickname or get_proto_field(dd, 4, f'Player_{acc_id}')
-        region = mresp.region or get_proto_field(dd, 3, bytes([_x ^ 83 for _x in [26, 23]]).decode('utf-8'))
+        region = mresp.region or get_proto_field(dd, 3, 'ID')
         bot_state.register_account(uid=acc_id, nickname=nick, region=region, level=level, exp=exp, likes=likes, token=mresp.token)
-        ad = {bytes([_x ^ 83 for _x in [50, 48, 48, 60, 38, 61, 39, 12, 58, 55]]).decode('utf-8'): mresp.account_id, bytes([_x ^ 83 for _x in [61, 58, 48, 56, 61, 50, 62, 54]]).decode('utf-8'): nick, bytes([_x ^ 83 for _x in [33, 54, 52, 58, 60, 61]]).decode('utf-8'): region, bytes([_x ^ 83 for _x in [63, 54, 37, 54, 63]]).decode('utf-8'): level, bytes([_x ^ 83 for _x in [54, 43, 35]]).decode('utf-8'): exp, bytes([_x ^ 83 for _x in [63, 58, 56, 54, 32]]).decode('utf-8'): likes, bytes([_x ^ 83 for _x in [60, 35, 54, 61, 12, 58, 55]]).decode('utf-8'): oid, bytes([_x ^ 83 for _x in [50, 48, 48, 54, 32, 32, 12, 39, 60, 56, 54, 61]]).decode('utf-8'): access_token, bytes([_x ^ 83 for _x in [35, 63, 50, 39, 53, 60, 33, 62]]).decode('utf-8'): str(pf), bytes([_x ^ 83 for _x in [39, 60, 56, 54, 61]]).decode('utf-8'): mresp.token, bytes([_x ^ 83 for _x in [32, 54, 33, 37, 54, 33, 12, 39, 58, 62, 54]]).decode('utf-8'): mresp.server_time, bytes([_x ^ 83 for _x in [50, 54, 32, 12, 50, 56]]).decode('utf-8'): mresp.aes_ak, bytes([_x ^ 83 for _x in [58, 37, 12, 58]]).decode('utf-8'): mresp.iv_i, bytes([_x ^ 83 for _x in [53, 38, 61, 48, 39, 58, 60, 61, 50, 63, 12, 50, 55, 55, 33, 32]]).decode('utf-8'): rp.functional_addrs or get_proto_field(dd, 14), bytes([_x ^ 83 for _x in [58, 61, 53, 60, 33, 62, 50, 39, 58, 60, 61, 50, 63, 12, 50, 55, 55, 33, 32]]).decode('utf-8'): rp.informational_addrs or get_proto_field(dd, 32), bytes([_x ^ 83 for _x in [33, 54, 63, 54, 50, 32, 54, 12, 37, 54, 33, 32, 58, 60, 61]]).decode('utf-8'): rel, bytes([_x ^ 83 for _x in [48, 63, 58, 54, 61, 39, 12, 37, 54, 33, 32, 58, 60, 61]]).decode('utf-8'): cv, bytes([_x ^ 83 for _x in [32, 54, 33, 37, 54, 33, 12, 38, 33, 63]]).decode('utf-8'): mresp.url, bytes([_x ^ 83 for _x in [63, 60, 52, 58, 61, 12, 35, 50, 42, 63, 60, 50, 55, 12, 55, 50, 39, 50]]).decode('utf-8'): lpd, bytes([_x ^ 83 for _x in [50, 38, 39, 59, 12, 39, 42, 35, 54]]).decode('utf-8'): bytes([_x ^ 83 for _x in [39, 60, 56, 54, 61]]).decode('utf-8'), bytes([_x ^ 83 for _x in [50, 38, 39, 59, 12, 39, 60, 56, 54, 61]]).decode('utf-8'): access_token}
+        ad = {'account_id': mresp.account_id, 'nickname': nick, 'region': region, 'level': level, 'exp': exp, 'likes': likes, 'open_id': oid, 'access_token': access_token, 'platform': str(pf), 'token': mresp.token, 'server_time': mresp.server_time, 'aes_ak': mresp.aes_ak, 'iv_i': mresp.iv_i, 'functional_addrs': rp.functional_addrs or get_proto_field(dd, 14), 'informational_addrs': rp.informational_addrs or get_proto_field(dd, 32), 'release_version': rel, 'client_version': cv, 'server_url': mresp.url, 'login_payload_data': lpd, 'auth_type': 'token', 'auth_token': access_token}
         _register_credentials(ad)
         cache_set(cache_key, ad)
         return ad
@@ -4380,23 +5314,25 @@ async def run_account_worker(ad, label, group_id=None, clan_id=None):
     exp_task = None
     ping_task = None
     cap_task = None
-    if not ad.get(bytes([_x ^ 83 for _x in [39, 60, 56, 54, 61]]).decode('utf-8')):
+    kick_detected = False
+    result = "OFFLINE"
+
+    if not ad.get('token'):
         print_warning(f'[CACHE] {label} missing JWT token -> re-login')
-        cache_invalidate(str(ad.get(bytes([_x ^ 83 for _x in [50, 38, 39, 59, 12, 38, 58, 55]]).decode('utf-8')) or label))
-        return
+        cache_invalidate(str(ad.get('auth_uid') or label))
+        return "ERROR"
+
     try:
-        reg = ad.get(bytes([_x ^ 83 for _x in [33, 54, 52, 58, 60, 61]]).decode('utf-8'), bytes([_x ^ 83 for _x in [26, 23]]).decode('utf-8'))
-        ad['server_url'] = _normalize_server_url(ad.get(bytes([_x ^ 83 for _x in [32, 54, 33, 37, 54, 33, 12, 38, 33, 63]]).decode('utf-8')), reg)
-        tcp_online = await build_tcp_startup_packet(ad['account_id'], ad['token'], ad['server_time'], ad['aes_ak'], ad['iv_i'], region=reg, typ=bytes([_x ^ 83 for _x in [28, 61, 31, 58, 61, 54]]).decode('utf-8'))
-        tcp_chat = await build_tcp_startup_packet(ad['account_id'], ad['token'], ad['server_time'], ad['aes_ak'], ad['iv_i'], region=reg, typ=bytes([_x ^ 83 for _x in [16, 59, 50, 7]]).decode('utf-8'))
+        reg = ad.get('region', 'ID')
+        ad['server_url'] = _normalize_server_url(ad.get('server_url'), reg)
         _target_clan = str(clan_id or CLAN_ID or '').strip()
         if (AUTO_JOIN_CLAN or bool(clan_id)) and _target_clan:
-            _auid = str(ad.get(bytes([_x ^ 83 for _x in [50, 38, 39, 59, 12, 38, 58, 55]]).decode('utf-8')) or acc_id)
+            _auid = str(ad.get('auth_uid') or acc_id)
             with _clan_file_lock:
                 _done = set()
                 if os.path.exists(CLAN_STATE_FILE):
                     try:
-                        with open(CLAN_STATE_FILE, bytes([_x ^ 83 for _x in [33]]).decode('utf-8'), encoding=bytes([_x ^ 83 for _x in [38, 39, 53, 126, 107]]).decode('utf-8')) as _cf:
+                        with open(CLAN_STATE_FILE, 'r', encoding='utf-8') as _cf:
                             _done = set(json.load(_cf))
                     except Exception:
                         _done = set()
@@ -4406,13 +5342,15 @@ async def run_account_worker(ad, label, group_id=None, clan_id=None):
                 _okj = False
                 for _ct in range(2):
                     try:
-                        await asyncio.sleep(1.0 if _ct == 0 else 15.0)
-                        _okj, _errj = await join_clan(ad['token'], _target_clan, region_hint=reg, server_url=ad.get(bytes([_x ^ 83 for _x in [32, 54, 33, 37, 54, 33, 12, 38, 33, 63]]).decode('utf-8')))
+                        await asyncio.sleep(0.3 if _ct == 0 else 8.0)
+                        _okj, _errj = await join_clan(ad['token'], _target_clan, region_hint=reg, server_url=ad.get('server_url'), release_version=ad.get('release_version'))
                         if _okj:
                             break
-                        if bytes([_x ^ 83 for _x in [18, 31, 1, 22, 18, 23, 10, 12, 26, 29]]).decode('utf-8') in str(_errj).upper():
+                        if 'ALREADY_IN' in str(_errj).upper():
                             print_info(f'[CLAN] {_auid} already in a clan - done')
                             _okj = True
+                            break
+                        if 'PROTOCOL_NOT_AVAILABLE' in str(_errj).upper() or 'CLAN_IS_FULL' in str(_errj).upper():
                             break
                     except Exception as _ce:
                         print_warning(f'[CLAN] {_ce}')
@@ -4421,39 +5359,58 @@ async def run_account_worker(ad, label, group_id=None, clan_id=None):
                         _done2 = set()
                         if os.path.exists(CLAN_STATE_FILE):
                             try:
-                                with open(CLAN_STATE_FILE, bytes([_x ^ 83 for _x in [33]]).decode('utf-8'), encoding=bytes([_x ^ 83 for _x in [38, 39, 53, 126, 107]]).decode('utf-8')) as _cf:
+                                with open(CLAN_STATE_FILE, 'r', encoding='utf-8') as _cf:
                                     _done2 = set(json.load(_cf))
                             except Exception:
                                 _done2 = set()
                         _done2.add(_auid)
                         try:
-                            with open(CLAN_STATE_FILE, bytes([_x ^ 83 for _x in [36]]).decode('utf-8'), encoding=bytes([_x ^ 83 for _x in [38, 39, 53, 126, 107]]).decode('utf-8')) as _cf:
+                            with open(CLAN_STATE_FILE, 'w', encoding='utf-8') as _cf:
                                 json.dump(sorted(_done2), _cf)
                         except Exception:
                             pass
-        if USER_GAME_UID:
 
+        tcp_online = await build_tcp_startup_packet(ad['account_id'], ad['token'], ad['server_time'], ad['aes_ak'], ad['iv_i'], region=reg, typ='OnLine')
+        tcp_chat = await build_tcp_startup_packet(ad['account_id'], ad['token'], ad['server_time'], ad['aes_ak'], ad['iv_i'], region=reg, typ='ChaT')
+
+        if USER_GAME_UID:
             async def _cap_friend_loop():
                 while True:
                     await asyncio.sleep(20)
                     try:
-                        _url = f"{ad['server_url'].rstrip(bytes([_x ^ 83 for _x in [124]]).decode('utf-8'))}/ConfirmFriendRequest"
-                        _pl = bytes.fromhex(encrypt_api(create_proto({bytes([_x ^ 83 for _x in [98]]).decode('utf-8'): int(USER_GAME_UID), bytes([_x ^ 83 for _x in [97]]).decode('utf-8'): int(acc_id)}).hex()))
-                        _hd = {bytes([_x ^ 83 for _x in [50, 38, 39, 59, 60, 33, 58, 41, 50, 39, 58, 60, 61]]).decode('utf-8'): f"Bearer {ad['token']}", bytes([_x ^ 83 for _x in [59, 60, 32, 39]]).decode('utf-8'): ad['server_url'].replace(bytes([_x ^ 83 for _x in [59, 39, 39, 35, 32, 105, 124, 124]]).decode('utf-8'), '').split(bytes([_x ^ 83 for _x in [124]]).decode('utf-8'))[0], bytes([_x ^ 83 for _x in [43, 126, 52, 50]]).decode('utf-8'): bytes([_x ^ 83 for _x in [37, 98, 115, 98]]).decode('utf-8'), bytes([_x ^ 83 for _x in [48, 60, 61, 39, 54, 61, 39, 126, 39, 42, 35, 54]]).decode('utf-8'): bytes([_x ^ 83 for _x in [50, 35, 35, 63, 58, 48, 50, 39, 58, 60, 61, 124, 43, 126, 36, 36, 36, 126, 53, 60, 33, 62, 126, 38, 33, 63, 54, 61, 48, 60, 55, 54, 55]]).decode('utf-8'), bytes([_x ^ 83 for _x in [50, 48, 48, 54, 35, 39, 126, 54, 61, 48, 60, 55, 58, 61, 52]]).decode('utf-8'): bytes([_x ^ 83 for _x in [55, 54, 53, 63, 50, 39, 54, 127, 115, 52, 41, 58, 35]]).decode('utf-8'), bytes([_x ^ 83 for _x in [33, 54, 63, 54, 50, 32, 54, 37, 54, 33, 32, 58, 60, 61]]).decode('utf-8'): str(ad.get(bytes([_x ^ 83 for _x in [33, 54, 63, 54, 50, 32, 54, 12, 37, 54, 33, 32, 58, 60, 61]]).decode('utf-8'), bytes([_x ^ 83 for _x in [28, 17, 102, 102]]).decode('utf-8'))), bytes([_x ^ 83 for _x in [38, 32, 54, 33, 126, 50, 52, 54, 61, 39]]).decode('utf-8'): bytes([_x ^ 83 for _x in [6, 61, 58, 39, 42, 3, 63, 50, 42, 54, 33, 124, 97, 99, 98, 107, 125, 103, 125, 98, 97, 53, 98, 115, 123, 6, 61, 58, 39, 42, 4, 54, 49, 1, 54, 34, 38, 54, 32, 39, 124, 98, 125, 99, 127, 115, 63, 58, 49, 48, 38, 33, 63, 124, 107, 125, 102, 125, 99, 126, 23, 22, 5, 122]]).decode('utf-8'), bytes([_x ^ 83 for _x in [50, 48, 48, 54, 35, 39]]).decode('utf-8'): bytes([_x ^ 83 for _x in [121, 124, 121]]).decode('utf-8'), bytes([_x ^ 83 for _x in [43, 126, 38, 61, 58, 39, 42, 126, 37, 54, 33, 32, 58, 60, 61]]).decode('utf-8'): bytes([_x ^ 83 for _x in [97, 99, 98, 107, 125, 103, 125, 98, 97, 53, 98]]).decode('utf-8')}
+                        _url = f"{ad['server_url'].rstrip('/')}/ConfirmFriendRequest"
+                        _pl = bytes.fromhex(encrypt_api(create_proto({'1': int(USER_GAME_UID), '2': int(acc_id)}).hex()))
+                        _hd = {
+                            'authorization': f"Bearer {ad['token']}",
+                            'host': ad['server_url'].replace('https://', '').split('/')[0],
+                            'x-ga': 'v1 1',
+                            'content-type': 'application/x-www-form-urlencoded',
+                            'accept-encoding': 'deflate, gzip',
+                            'releaseversion': str(ad.get('release_version', 'OB56')),
+                            'user-agent': 'UnityPlayer/2018.4.12f1 (UnityWebRequest/1.0, libcurl/8.5.0-DEV)',
+                            'accept': '*/*',
+                            'x-unity-version': '2018.4.12f1'
+                        }
                         await client.post(_url, headers=_hd, content=_pl, timeout=8.0)
                     except Exception:
                         pass
             cap_task = asyncio.create_task(_cap_friend_loop())
+
         info_task = None
-        if ad.get(bytes([_x ^ 83 for _x in [58, 61, 53, 60, 33, 62, 50, 39, 58, 60, 61, 50, 63, 12, 50, 55, 55, 33, 32]]).decode('utf-8')) and ad['informational_addrs'] != ad.get(bytes([_x ^ 83 for _x in [53, 38, 61, 48, 39, 58, 60, 61, 50, 63, 12, 50, 55, 55, 33, 32]]).decode('utf-8')):
+        if ad.get('informational_addrs') and ad['informational_addrs'] != ad.get('functional_addrs'):
             try:
-                info_task = asyncio.create_task(informational(ad['informational_addrs'], tcp_chat, ad['aes_ak'], ad['iv_i'], region=reg))
+                info_task = asyncio.create_task(
+                    informational(ad['informational_addrs'], tcp_chat, ad['aes_ak'], ad['iv_i'], region=reg)
+                )
             except Exception:
                 info_task = None
+
         if ENABLE_HTTP_PING:
-            _phost = str(ad.get(bytes([_x ^ 83 for _x in [63, 60, 52, 58, 61, 12, 59, 60, 32, 39]]).decode('utf-8')) or PING_URL).rstrip(bytes([_x ^ 83 for _x in [124]]).decode('utf-8'))
-            _purl = _phost if _phost.endswith(bytes([_x ^ 83 for _x in [124, 3, 58, 61, 52]]).decode('utf-8')) else _phost + bytes([_x ^ 83 for _x in [124, 3, 58, 61, 52]]).decode('utf-8')
-            ping_task = asyncio.create_task(ping_worker(acc_id, ad['token'], ad.get(bytes([_x ^ 83 for _x in [33, 54, 63, 54, 50, 32, 54, 12, 37, 54, 33, 32, 58, 60, 61]]).decode('utf-8'), bytes([_x ^ 83 for _x in [28, 17, 102, 102]]).decode('utf-8')), region=reg, ping_url=_purl))
+            _phost = str(ad.get('login_host') or PING_URL).rstrip('/')
+            _purl = _phost if _phost.endswith('/Ping') else _phost + '/Ping'
+            ping_task = asyncio.create_task(
+                ping_worker(acc_id, ad['token'], ad.get('release_version', 'OB56'), region=reg, ping_url=_purl)
+            )
             if DEBUG_TEAM_PACKETS:
                 print_success(f'[PING] Started {acc_id}')
 
@@ -4473,67 +5430,131 @@ async def run_account_worker(ad, label, group_id=None, clan_id=None):
                 except Exception:
                     pass
         exp_task = asyncio.create_task(exp_refresher())
-        await functional_battle_royale(ad['functional_addrs'], tcp_online, ad.get(bytes([_x ^ 83 for _x in [33, 54, 52, 58, 60, 61]]).decode('utf-8'), bytes([_x ^ 83 for _x in [17, 23]]).decode('utf-8')), ad.get(bytes([_x ^ 83 for _x in [48, 63, 58, 54, 61, 39, 12, 37, 54, 33, 32, 58, 60, 61]]).decode('utf-8'), bytes([_x ^ 83 for _x in [98, 125, 98, 96, 97, 125, 97, 98]]).decode('utf-8')), ad['aes_ak'], ad['iv_i'], account_id=acc_id, account_data=ad, account_level=int(ad.get(bytes([_x ^ 83 for _x in [63, 54, 37, 54, 63]]).decode('utf-8'), 2) or 2), group_id=group_id)
+
+        result = await functional_battle_royale(
+            ad['functional_addrs'], tcp_online, ad.get('region', 'BD'),
+            ad.get('client_version', '1.135.3'), ad['aes_ak'], ad['iv_i'],
+            account_id=acc_id, account_data=ad,
+            account_level=int(ad.get('level', 2) or 2),
+            group_id=group_id
+        )
+
+        if result == "KICK":
+            kick_detected = True
+            print_warning(f'[KICK] {label}: server kick detected (bb00) -> invalidating cache')
+            try:
+                cache_invalidate(str(ad.get('auth_uid') or acc_id))
+            except Exception:
+                pass
+
     except asyncio.CancelledError:
         raise
     except Exception as e:
         print_error(f'run_account_worker {label}: {e}')
+        result = "ERROR"
     finally:
-        for t in (info_task, exp_task, ping_task, cap_task):
-            if t and (not t.done()):
+        _bg_tasks = [t for t in (info_task, exp_task, ping_task, cap_task) if t]
+        for t in _bg_tasks:
+            if not t.done():
                 t.cancel()
-        for t in (info_task, exp_task, ping_task, cap_task):
-            if t:
-                try:
-                    await t
-                except Exception:
-                    pass
+        if _bg_tasks:
+            await asyncio.gather(*_bg_tasks, return_exceptions=True)
+
+    return "KICK" if kick_detected else result
+
 
 async def account_loop_guest(uid, password, region_override=None, clan_override=None, group_id=None):
+    uid_str = str(uid)
+    kick_count = 0
+    kick_window_start = time.time()
+    KICK_THRESHOLD = 4
+    KICK_WINDOW = 60.0
+    KICK_COOLDOWN = 45.0
+
     while True:
         try:
-            print_info(f'[LOGIN] Guest {uid}...')
+            print_info(f'[LOGIN] Guest {uid_str}...')
             try:
-                bot_state.update_status(str(uid), bytes([_x ^ 83 for _x in [16, 28, 29, 29, 22, 16, 7, 26, 29, 20]]).decode('utf-8'), None)
+                bot_state.update_status(uid_str, 'CONNECTING', None)
             except Exception:
                 pass
-            try:
-                ad = await asyncio.wait_for(process_account_uid_pass(uid, password, region_hint=region_override), timeout=LOGIN_TIMEOUT)
-            except asyncio.TimeoutError:
-                print_warning(f'[LOGIN] {uid} login timed out after {int(LOGIN_TIMEOUT)}s -> retrying')
-                ad = None
-            if ad == bytes([_x ^ 83 for _x in [17, 18, 29, 29, 22, 23]]).decode('utf-8'):
-                print_error(f'[BANNED] Account {uid} permanently banned — stopping worker')
+
+            ad = await process_account_uid_pass(uid, password, region_hint=region_override)
+
+            if ad == 'BANNED':
+                print_error(f'[BANNED] Account {uid_str} permanently banned — stopping worker')
                 try:
-                    bot_state.update_status(str(uid), bytes([_x ^ 83 for _x in [22, 1, 1, 28, 1]]).decode('utf-8'))
+                    bot_state.update_status(uid_str, 'ERROR')
                 except Exception:
                     pass
                 break
+
             if not ad:
-                print_error(f'Login failed {uid}, retry 2s')
+                print_error(f'Login failed {uid_str}, retry 2s')
                 try:
-                    bot_state.update_status(str(uid), bytes([_x ^ 83 for _x in [22, 1, 1, 28, 1]]).decode('utf-8'))
+                    bot_state.update_status(uid_str, 'ERROR')
                 except Exception:
                     pass
                 await asyncio.sleep(2)
                 continue
+
             if region_override:
                 ad['region'] = region_override
-            if ad.get(bytes([_x ^ 83 for _x in [50, 48, 48, 60, 38, 61, 39, 12, 58, 55]]).decode('utf-8')):
-                bot_state.register_account(uid=str(ad['account_id']), nickname=ad.get(bytes([_x ^ 83 for _x in [61, 58, 48, 56, 61, 50, 62, 54]]).decode('utf-8'), f"Player_{ad['account_id']}"), region=ad.get(bytes([_x ^ 83 for _x in [33, 54, 52, 58, 60, 61]]).decode('utf-8'), bytes([_x ^ 83 for _x in [17, 23]]).decode('utf-8')), level=ad.get(bytes([_x ^ 83 for _x in [63, 54, 37, 54, 63]]).decode('utf-8'), 1), exp=ad.get(bytes([_x ^ 83 for _x in [54, 43, 35]]).decode('utf-8'), 0), likes=ad.get(bytes([_x ^ 83 for _x in [63, 58, 56, 54, 32]]).decode('utf-8'), 0), token=ad.get(bytes([_x ^ 83 for _x in [39, 60, 56, 54, 61]]).decode('utf-8')), auth_uid=str(uid))
-            await run_account_worker(ad, uid, group_id=group_id, clan_id=clan_override)
-            print_warning(f'Session end {uid}, reconnect 0.15s')
-            await asyncio.sleep(0.15)
+
+            if ad.get('account_id'):
+                bot_state.register_account(
+                    uid=str(ad['account_id']),
+                    nickname=ad.get('nickname', f"Player_{ad['account_id']}"),
+                    region=ad.get('region', 'BD'),
+                    level=ad.get('level', 1),
+                    exp=ad.get('exp', 0),
+                    likes=ad.get('likes', 0),
+                    token=ad.get('token'),
+                    auth_uid=uid_str
+                )
+
+            if time.time() - kick_window_start > KICK_WINDOW:
+                kick_count = 0
+                kick_window_start = time.time()
+
+            result = await run_account_worker(ad, uid_str, group_id=group_id, clan_id=clan_override)
+
+            if result == "KICK":
+                kick_count += 1
+                print_warning(f'[KICK #{kick_count}/{KICK_THRESHOLD}] {uid_str} kicked by server')
+
+                if kick_count >= KICK_THRESHOLD:
+                    print_error(
+                        f'[CIRCUIT BREAKER] {uid_str} kicked {kick_count}x in {KICK_WINDOW}s. '
+                        f'Cooldown {KICK_COOLDOWN}s...'
+                    )
+                    try:
+                        bot_state.update_status(uid_str, 'ERROR')
+                    except Exception:
+                        pass
+                    await asyncio.sleep(KICK_COOLDOWN)
+                    kick_count = 0
+                    kick_window_start = time.time()
+                    continue
+
+                backoff = min(10.0, 0.5 * (2 ** (kick_count - 1)))
+                print_info(f'[BACKOFF] {uid_str} retry in {backoff:.1f}s')
+                await asyncio.sleep(backoff)
+                continue
+
+            print_warning(f'Session end {uid_str}, reconnect 0.5s')
+            await asyncio.sleep(0.5)
+
         except asyncio.CancelledError:
-            print_warning(f'Worker {uid} stopped')
-            cancel_matches_for_uid(uid)
+            print_warning(f'Worker {uid_str} stopped')
+            cancel_matches_for_uid(uid_str, force=False)
             try:
-                bot_state.update_status(str(uid), bytes([_x ^ 83 for _x in [28, 21, 21, 31, 26, 29, 22]]).decode('utf-8'), 0)
+                bot_state.update_status(uid_str, 'OFFLINE', 0)
             except Exception:
                 pass
             break
         except Exception as e:
-            print_error(f'Error {uid}: {e}, retry 1.5s')
+            print_error(f'Error {uid_str}: {e}, retry 1.5s')
             await asyncio.sleep(1.5)
 
 async def account_loop_token(token):
@@ -4542,7 +5563,7 @@ async def account_loop_token(token):
         try:
             ad = await process_account_token(token)
             if not ad:
-                print_error(bytes([_x ^ 83 for _x in [31, 60, 52, 58, 61, 115, 39, 60, 56, 54, 61, 115, 53, 50, 58, 63, 127, 115, 33, 54, 39, 33, 42, 115, 97, 32]]).decode('utf-8'))
+                print_error('Login token fail, retry 2s')
                 await asyncio.sleep(2)
                 continue
             acc_id = str(ad['account_id'])
@@ -4559,51 +5580,51 @@ def load_accounts():
     accounts = []
     if os.path.exists(ACCOUNTS_FILE):
         try:
-            with open(ACCOUNTS_FILE, bytes([_x ^ 83 for _x in [33]]).decode('utf-8'), encoding=bytes([_x ^ 83 for _x in [38, 39, 53, 126, 107]]).decode('utf-8')) as f:
+            with open(ACCOUNTS_FILE, 'r', encoding='utf-8') as f:
                 data = json.load(f)
                 if isinstance(data, list):
                     accounts = data
         except Exception as e:
             print_error(f'load: {e}')
     if not accounts and FALLBACK_UID and FALLBACK_PASSWORD:
-        accounts.append({bytes([_x ^ 83 for _x in [38, 58, 55]]).decode('utf-8'): FALLBACK_UID, bytes([_x ^ 83 for _x in [35, 50, 32, 32, 36, 60, 33, 55]]).decode('utf-8'): FALLBACK_PASSWORD})
+        accounts.append({'uid': FALLBACK_UID, 'password': FALLBACK_PASSWORD})
     return accounts
 
 async def main():
     global TEAM_BOTS, USER_GAME_UID, CLAN_ID, AUTO_JOIN_CLAN, GEN_NAME_PREFIX
-    print_colored(bytes([_x ^ 83 for _x in [25, 11, 22, 115, 17, 1, 115, 1, 18, 29, 24, 115, 20, 31, 28, 1, 10, 115, 17, 28, 7]]).decode('utf-8'))
+    print_colored('CGU BR RANK GLORY BOT')
     loop = asyncio.get_running_loop()
 
     async def _ask(prompt: str) -> str:
         return (await loop.run_in_executor(None, input, prompt)).strip()
-    print_info(bytes([_x ^ 83 for _x in [98, 122, 115, 30, 54, 33, 54, 115, 32, 50, 50, 39, 59, 115, 56, 59, 54, 63, 60, 115, 115, 115, 123, 96, 115, 49, 60, 39, 32, 115, 120, 115, 39, 38, 62, 115, 126, 115, 53, 33, 58, 54, 61, 55, 115, 33, 54, 34, 38, 54, 32, 39, 115, 120, 115, 58, 61, 37, 58, 39, 54, 122]]).decode('utf-8'))
-    print_info(bytes([_x ^ 83 for _x in [97, 122, 115, 29, 60, 33, 62, 50, 63, 115, 115, 115, 115, 115, 115, 115, 115, 115, 115, 115, 115, 115, 123, 103, 115, 49, 60, 39, 32, 115, 50, 50, 35, 50, 32, 115, 62, 54, 58, 61, 115, 56, 59, 54, 63, 54, 61, 52, 54, 122]]).decode('utf-8'))
-    _mode = (await _ask(bytes([_x ^ 83 for _x in [28, 35, 39, 58, 60, 61, 115, 48, 59, 38, 61, 60, 115, 123, 98, 124, 97, 122, 105, 115]]).decode('utf-8'))).lower()
-    if _mode.startswith(bytes([_x ^ 83 for _x in [98]]).decode('utf-8')) or bytes([_x ^ 83 for _x in [62, 54, 33, 54]]).decode('utf-8') in _mode or bytes([_x ^ 83 for _x in [62, 54]]).decode('utf-8') == _mode:
+    print_info('1) Mere saath khelo   (3 bots + tum - friend request + invite)')
+    print_info('2) Normal             (4 bots aapas mein khelenge)')
+    _mode = (await _ask('Option chuno (1/2): ')).lower()
+    if _mode.startswith('1') or 'mere' in _mode or 'me' == _mode:
         TEAM_BOTS = 3
-        USER_GAME_UID = await _ask(bytes([_x ^ 83 for _x in [18, 35, 61, 50, 115, 52, 50, 62, 54, 115, 6, 26, 23, 115, 55, 60, 105, 115]]).decode('utf-8'))
+        USER_GAME_UID = await _ask('Apna game UID do: ')
         if not USER_GAME_UID.isdigit():
-            print_warning(bytes([_x ^ 83 for _x in [6, 26, 23, 115, 32, 50, 59, 58, 115, 61, 50, 59, 58, 115, 126, 115, 61, 60, 33, 62, 50, 63, 115, 62, 60, 55, 54, 115, 123, 103, 115, 49, 60, 39, 32, 122]]).decode('utf-8'))
+            print_warning('UID sahi nahi - normal mode (4 bots)')
             TEAM_BOTS, USER_GAME_UID = (4, '')
         else:
             print_success(f'[MODE] 3 bots + captain {USER_GAME_UID}')
-            print_info(bytes([_x ^ 83 for _x in [8, 58, 14, 115, 96, 115, 49, 60, 39, 32, 115, 56, 60, 115, 53, 33, 58, 54, 61, 55, 115, 33, 54, 34, 38, 54, 32, 39, 115, 49, 59, 54, 57, 60, 115, 126, 115, 36, 60, 115, 50, 38, 39, 60, 126, 50, 48, 48, 54, 35, 39, 115, 56, 50, 33, 54, 61, 52, 54]]).decode('utf-8'))
+            print_info('[i] 3 bots ko friend request bhejo - wo auto-accept karenge')
     else:
         TEAM_BOTS = 4
-        print_success(bytes([_x ^ 83 for _x in [8, 30, 28, 23, 22, 14, 115, 61, 60, 33, 62, 50, 63, 115, 126, 115, 103, 115, 49, 60, 39, 32]]).decode('utf-8'))
-    _clan = await _ask(bytes([_x ^ 83 for _x in [16, 63, 50, 61, 115, 6, 26, 23, 115, 123, 56, 59, 50, 63, 58, 115, 110, 115, 32, 56, 58, 35, 122, 105, 115]]).decode('utf-8'))
+        print_success('[MODE] normal - 4 bots')
+    _clan = await _ask('Clan UID (khali = skip): ')
     if _clan.isdigit():
         CLAN_ID, AUTO_JOIN_CLAN = (_clan, True)
         print_success(f'[CLAN] clan {_clan} set - sab bots join karenge')
     print_info(f'Match interval: {START_MATCH_INTERVAL}s | Offline: {NEW_MATCH_DELAY}s')
-    print_info(bytes([_x ^ 83 for _x in [30, 60, 55, 54, 105, 115, 17, 18, 7, 7, 31, 22, 115, 1, 28, 10, 18, 31, 22, 115, 28, 29, 31, 10]]).decode('utf-8'))
+    print_info('Mode: BATTLE ROYALE ONLY')
     print_info(f'GLORY counter resumed: {GLORY_COUNT}')
     _accs = load_accounts()
     if len(_accs) < TEAM_BOTS:
         _need = TEAM_BOTS - len(_accs)
-        _pfx = await _ask(bytes([_x ^ 83 for _x in [17, 60, 39, 115, 61, 50, 50, 62, 115, 35, 33, 54, 53, 58, 43, 115, 123, 56, 59, 50, 63, 58, 115, 110, 115, 25, 11, 22, 12, 122, 105, 115]]).decode('utf-8'))
+        _pfx = await _ask('Bot naam prefix (khali = CGU_): ')
         if _pfx:
-            GEN_NAME_PREFIX = _pfx if _pfx.endswith(bytes([_x ^ 83 for _x in [12]]).decode('utf-8')) else _pfx + bytes([_x ^ 83 for _x in [12]]).decode('utf-8')
+            GEN_NAME_PREFIX = _pfx if _pfx.endswith('_') else _pfx + '_'
         print_info(f'[GEN] accounts {len(_accs)}/{TEAM_BOTS} - {_need} naye {GEN_NAME_PREFIX}xxxx accounts ban rahe...')
         try:
             _gen = await auto_generate_accounts(_need)
@@ -4613,11 +5634,11 @@ async def main():
     _accs = load_accounts()[:TEAM_BOTS]
 
     async def on_account_added(data):
-        if bytes([_x ^ 83 for _x in [39, 60, 56, 54, 61]]).decode('utf-8') in data and data['token']:
+        if 'token' in data and data['token']:
             t = str(data['token']).strip()
             task = asyncio.create_task(account_loop_token(t))
             bot_state.account_workers[t[:10]] = task
-        elif bytes([_x ^ 83 for _x in [38, 58, 55]]).decode('utf-8') in data and bytes([_x ^ 83 for _x in [35, 50, 32, 32, 36, 60, 33, 55]]).decode('utf-8') in data:
+        elif 'uid' in data and 'password' in data:
             u = str(data['uid']).strip()
             p = str(data['password']).strip()
             task = asyncio.create_task(account_loop_guest(u, p))
@@ -4633,10 +5654,10 @@ async def main():
     if not _accs:
         print_warning(f'No accounts in {ACCOUNTS_FILE}.')
     for acc in _accs:
-        if acc.get(bytes([_x ^ 83 for _x in [39, 60, 56, 54, 61]]).decode('utf-8')):
+        if acc.get('token'):
             t = asyncio.create_task(account_loop_token(acc['token']))
             bot_state.account_workers[acc['token'][:10]] = t
-        elif acc.get(bytes([_x ^ 83 for _x in [38, 58, 55]]).decode('utf-8')) and acc.get(bytes([_x ^ 83 for _x in [35, 50, 32, 32, 36, 60, 33, 55]]).decode('utf-8')):
+        elif acc.get('uid') and acc.get('password'):
             u = str(acc['uid'])
             t = asyncio.create_task(account_loop_guest(u, acc['password']))
             bot_state.account_workers[u] = t
@@ -4644,13 +5665,13 @@ async def main():
         while True:
             await asyncio.sleep(1)
     except (KeyboardInterrupt, asyncio.CancelledError):
-        print_warning(bytes([_x ^ 83 for _x in [0, 59, 38, 39, 39, 58, 61, 52, 115, 55, 60, 36, 61, 125, 125, 125]]).decode('utf-8'))
+        print_warning('Shutting down...')
         for t in list(bot_state.account_workers.values()):
             t.cancel()
         await asyncio.gather(*bot_state.account_workers.values(), return_exceptions=True)
-        print_success(bytes([_x ^ 83 for _x in [16, 63, 60, 32, 54, 55, 125]]).decode('utf-8'))
-if __name__ == bytes([_x ^ 83 for _x in [12, 12, 62, 50, 58, 61, 12, 12]]).decode('utf-8'):
+        print_success('Closed.')
+if __name__ == '__main__':
     try:
         asyncio.run(main())
     except KeyboardInterrupt:
-        print_warning(bytes([_x ^ 83 for _x in [32, 39, 60, 35, 35, 54, 55]]).decode('utf-8'))
+        print_warning('stopped')
