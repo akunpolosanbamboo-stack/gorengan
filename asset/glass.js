@@ -63,8 +63,8 @@
       /* HP / tanpa library: hanya opacity + transform lewat WAAPI (jalan di compositor) */
       els.slice(0, 8).forEach(function(el, i){
         if(!el.animate) return;
-        el.animate([{ opacity:0, transform:"translate3d(0,14px,0)" }, { opacity:1, transform:"none" }],
-          { duration:380, delay:i*40, easing:"cubic-bezier(.22,1,.36,1)", fill:"backwards" });
+        el.animate([{ opacity:0, transform:"translate3d(0,8px,0)" }, { opacity:1, transform:"none" }],
+          { duration:200, delay:i*18, easing:"cubic-bezier(.22,1,.36,1)", fill:"backwards" });
       });
       return;
     }
