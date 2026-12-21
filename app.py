@@ -1159,7 +1159,7 @@ def _CGU_br_prefix(region="BD") -> str:
     return "0515"
 
 
-def CGU_create_team(key: bytes, iv: bytes, game_version="1.135.3", region="BD") -> bytes:
+def CGU_create_team(key: bytes, iv: bytes, game_version="1.135.4", region="BD") -> bytes:
     """Create a BR Ranked squad room."""
     reg = str(region or "BD").upper()
     fields = {
@@ -1176,7 +1176,7 @@ def CGU_create_team(key: bytes, iv: bytes, game_version="1.135.3", region="BD") 
                 3: bytes.fromhex(_BRR_14_3),
                 4: "vYY]", 6: 12,
                 7: bytes.fromhex(_BRR_14_7),
-                8: str(game_version or "1.135.3"), 9: 6, 10: 1,
+                8: str(game_version or "1.135.4"), 9: 6, 10: 1,
                 11: b"\x03" + _BRR_14_11.encode(),
             },
             19: 329, 21: bytes.fromhex("374f521955"),
@@ -1187,7 +1187,7 @@ def CGU_create_team(key: bytes, iv: bytes, game_version="1.135.3", region="BD") 
     return create_packet(create_proto(fields).hex(), _CGU_br_prefix(reg), key, iv)
 
 
-def CGU_join_match(account_id: int, group_id: str, key: bytes, iv: bytes, region="BD", game_version="1.135.3") -> bytes:
+def CGU_join_match(account_id: int, group_id: str, key: bytes, iv: bytes, region="BD", game_version="1.135.4") -> bytes:
     """BR Ranked - join match room packet."""
     reg = str(region or "BD").upper()
     fields = {
@@ -1198,7 +1198,7 @@ def CGU_join_match(account_id: int, group_id: str, key: bytes, iv: bytes, region
             9: {
                 1: _BRR_14_1,
                 2: 235, 3: {14: 80, 11: 86}, 4: "{Y\\R", 6: 13, 7: {2: 4},
-                8: str(game_version or "1.135.3"), 9: 2, 10: 1, 11: "0362625351"
+                8: str(game_version or "1.135.4"), 9: 2, 10: 1, 11: "0362625351"
             },
             10: str(group_id), 11: {1: "IDC1", 2: 107, 3: reg},
             13: "en", 16: "374f5219", 20: {1: 21}, 23: "a_6534489873065906362",
@@ -1586,14 +1586,14 @@ async def _get_version_config_cached() -> Tuple[str, str, str]:
         if r.status_code == 200:
                 d = r.json()
                 rel = d.get("latest_release_version") or "OB56"
-                cv = d.get("remote_version") or "1.135.3"
+                cv = d.get("remote_version") or "1.135.4"
                 su = d.get("server_url") or "https://loginbp.ppmainecoonghj.com/"
                 _VER_CACHE = (rel, cv, su)
                 _VER_CACHE_TIME = time.time()
                 return _VER_CACHE
     except Exception:
         pass
-    return ("OB56", "1.135.3", "https://loginbp.ppmainecoonghj.com/")
+    return ("OB56", "1.135.4", "https://loginbp.ppmainecoonghj.com/")
 
 
 def _extract_raw_key_iv(resp_bytes: bytes, offset: int = 0) -> Tuple[bytes, bytes]:
@@ -2199,7 +2199,7 @@ async def run_account_worker(account_data: dict, auth_uid: str, region_override:
                             block_val=block_val,
                             server_ip=server_ip_port,
                             region=region,
-                            client_version="1.135.3",
+                            client_version="1.135.4",
                         )
 
                         match_index = await _inc_match(uid_str)
@@ -2214,7 +2214,7 @@ async def run_account_worker(account_data: dict, auth_uid: str, region_override:
                             match_code=match_code,
                             account_id=account_id,
                             player_region=region,
-                            client_version="1.135.3",
+                            client_version="1.135.4",
                             key=key,
                             iv=iv,
                             match_index=match_index,
@@ -2387,7 +2387,7 @@ async def create_four_accounts(region: str, clan_id: str, count: int = 4, passwo
                 "aes_ak": a.get("aes_ak", ""),
                 "iv_i": a.get("iv_i", ""),
                 "release_version": "OB56",
-                "client_version": str(a.get("client_version") or "1.135.3"),
+                "client_version": str(a.get("client_version") or "1.135.4"),
                 "client_version_code": str(a.get("client_version_code") or "2019121489"),
             }
             for a in accounts
@@ -2434,7 +2434,7 @@ async def create_four_accounts(region: str, clan_id: str, count: int = 4, passwo
                 "auth_uid": uid_s,
                 "auth_password": str(a["password"]),
                 "release_version": "OB56",
-                "client_version": str(a.get("client_version") or "1.135.3"),
+                "client_version": str(a.get("client_version") or "1.135.4"),
                 "client_version_code": str(a.get("client_version_code") or "2019121489"),
                 "aes_ak": ak_val,
                 "iv_i": iv_val,
@@ -5167,7 +5167,7 @@ async def main():
                         "auth_uid": uid,
                         "auth_password": pwd,
                         "release_version": "OB56",
-                        "client_version": str(a.get("client_version") or "1.135.3"),
+                        "client_version": str(a.get("client_version") or "1.135.4"),
                         "client_version_code": str(a.get("client_version_code") or "2019121489"),
                         "aes_ak": ak_val,
                         "iv_i": iv_val,
