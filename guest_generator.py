@@ -58,7 +58,7 @@ class Config:
     CLIENT_SECRET = "2ee44819e9b4598845141067b281621874d0d5d7af9d8f7e00c1e54715b7d1e3"
     APP_ID = 100067
     RELEASE_VER = "OB56"
-    GAME_VERSION = "1.135.3"
+    GAME_VERSION = "1.135.4"
     GAME_VERSION_CODE = "2019121229"
     GA_SV = "1794926872"
     UNITY_VERSION = "2018.4.12f1"
@@ -272,11 +272,11 @@ DEVICES = [
 ]
 
 USER_AGENTS = [
-    "GarenaMSDK/4.0.44(Redmi Note 12 Pro;Android 13;bn;BD;app 1.135.3 2019121229;)",
-    "GarenaMSDK/4.0.44(Samsung SM-M135F;Android 13;bn;BD;app 1.135.3 2019121229;)",
-    "GarenaMSDK/4.0.44(Realme RMX3630;Android 12;bn;BD;app 1.135.3 2019121229;)",
-    "GarenaMSDK/4.0.44(Vivo V2149;Android 13;en;BD;app 1.135.3 2019121229;)",
-    "GarenaMSDK/4.0.44(OnePlus CPH2411;Android 13;en;BD;app 1.135.3 2019121229;)",
+    "GarenaMSDK/4.0.44(Redmi Note 12 Pro;Android 13;bn;BD;app 1.135.4 2019121229;)",
+    "GarenaMSDK/4.0.44(Samsung SM-M135F;Android 13;bn;BD;app 1.135.4 2019121229;)",
+    "GarenaMSDK/4.0.44(Realme RMX3630;Android 12;bn;BD;app 1.135.4 2019121229;)",
+    "GarenaMSDK/4.0.44(Vivo V2149;Android 13;en;BD;app 1.135.4 2019121229;)",
+    "GarenaMSDK/4.0.44(OnePlus CPH2411;Android 13;en;BD;app 1.135.4 2019121229;)",
 ]
 
 FIELD_22 = bytes.fromhex(
@@ -791,7 +791,7 @@ class GarenaClient:
             14: _xor_open_id(open_id),
             15: lang,
             16: 2,
-            20: "1.135.3",
+            20: "1.135.4",
             21: 1,
             22: FIELD_22,
         }
